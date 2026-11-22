@@ -12,6 +12,25 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-11-22, after 0.7.0 (`master` `5fa8ddf0`, not pushed, not released, nothing
+  installed): the SVM refusal names the hooks; changing the whitelist is unsupported.** A user reported
+  `SVM compatibility failed (SVM ordinary callback bridge has an unreviewed outer hook topology); Arena admission
+  is disabled` without logs: something besides SVM and Arena hooks `MatchCallbacks.EndLocalRaidAsync`, which the
+  message did not name (the owner expects that the user's own whitelist file let an unreviewed mod in). The three refusals of
+  `ArenaSvmContract.ValidateReceipts` now append kind, type and method, assembly with version and Harmony id of
+  each hook behind them (up to four), and how often Arena's own wrapper is installed when that is not once; the
+  conditions are unchanged. At the owner's decision the shipped `arena-whitelist.json` carries a `_comment`
+  member saying that any whitelist change is unsupported (errors very likely, no support), as do the README and
+  the Forge text; CHANGELOG "Unreleased" has both entries. Checked: server build, a probe that ran the new
+  helpers against real Harmony patch info (`PROBE_OK`), and `Run-ArenaVerification.ps1 -Harness
+  ArenaGateChecks,ArenaSessionClientChecks,ArenaUiAssetChecks,CompactSessionUxChecks,DeployLayoutChecks` with
+  the suite: 6 of 6 passed (gate 705 checks and 40 mutants, session client 174 mutants, deploy layout 126 checks,
+  xunit 4,567 passed and 3 known skips). **`tools/SvmCompatChecks` is stale and was not usable:** it is not
+  registered in the runner, unchanged since 2026-10-20, and its unmutated baseline fails at `ASSERT: persist sees
+  restored entry profile` on this commit and identically on `af02f95c` (before this change, run in a temporary
+  worktree that was removed); the new assertion and the mutant `unnamed-hook` added to it here have therefore not
+  run. It also needs `dotnet restore` before its first use in a checkout.
+
 - **Released, 2026-11-22: ArenaMode 0.7.0 (`v0.7.0` = `259d6dfb`) with Redeploy 1.1.4 (`v1.1.4` = Redeploy
   `50c3df0`) and shared Core 1.0.28; the release binaries were installed.** At the user's request ("merge,
   delete and push every ArenaMode and Redeploy branch and worktree, make sure the documents are current,
