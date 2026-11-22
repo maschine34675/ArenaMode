@@ -12,6 +12,40 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-11-22, after 0.7.0 (`master` `f7eb0f1e`, not pushed, not released, nothing
+  installed): `tools/SvmCompatChecks` repaired and registered; production unchanged.** The failing baseline
+  assertion `persist sees restored entry profile` was a **stale fixture, not a production defect.** Since
+  `4b813721` (2026-10-27, "Drain background profile writers across protected Arena end")
+  `ArenaProtectedRaidEndService.GetOrStart` restores the snapshot itself, inside the writer-drain window of
+  `ArenaProfilePersistenceWindow.RunAsync` (drain, restore, save, read back, complete);
+  `ArenaPostRaidPmcSkipPatch` only claims `FinalizingEnd` first (`ArenaNativeEndAdmission.TryClaim`, so a failed
+  restore can fall back to `InRaid`) and then calls `GetOrStart`. Before that commit the patch restored first
+  (`TryClaimAndRestore`). The harness replaces `GetOrStart` with its `Persist` stub and still expected a
+  restored entry profile on entry, so it broke on 2026-10-27, one week after its last change (`e4f37d60`), and
+  nobody saw it for a month because it was not in the runner. Production persists only after the restore
+  (`SaveAndConfirmRestoredAsync` refuses without the pending-persistence witness; `ArenaEndPersistenceTests` cover the
+  real service), so there was nothing to stop and report. **Fix, `tools/SvmCompatChecks/Program.cs` only:**
+  `Persist` now follows `FinalizeAsync`: on entry it asserts the claimed `FinalizingEnd` state and that the Arena profile and its
+  snapshot are still untouched (stricter than before: an SVM or wrapper path that restored or consumed early now
+  fails), restores through the real `ProfileSnapshotService`, asserts the entry profile and its witness (the old
+  assertion, at its new place), then completes `CompleteNativeEndFinalization` and `CompleteRestoredPersistence`; a
+  failed save keeps the witness and the exact retry saves without restoring again. No assertion was removed; the
+  caller-side ones also check that the witness is kept after a failed save and cleared after a completed one.
+  **Result:** baseline 136 checks, both fallbacks (8 each) and all 15 compiled negative controls, each rejected by its
+  intended assertion, including the new "late unknown hook is named with its method and assembly" and `unnamed-hook`
+  from `5fa8ddf0`; production sources unchanged (the script's own check). **Registration:** step `SvmCompatChecks` in
+  `tools/verification-steps.txt`; `-ChangedSince` selects it through `ArenaMode.Server` (any server change, the
+  Compat files included) and its harness folder (`-ListOnly` checked); `Run-ArenaVerification.ps1 -Harness
+  SvmCompatChecks -SkipUnitTests -NoCache` passes in 118 s in this checkout and in 134 s in a worker (`vw1`), and a
+  second run is served from the cache. To make it run without arguments, its default fixture is now the pinned SVM
+  2.2.3 DLL at `artifacts/optional-mod-releases/svm-2.2.3/ServerValueModifier.dll` (ignored; a registered artifacts
+  input; the SHA-256 `7a142971…cfcadb` stays pinned in `Program.cs`; copied from the installed `[SVM] Server Value
+  Modifier` folder, a fresh checkout has to supply it); `-PublishedAssembly` still overrides it, and a checkout that
+  was never restored now gets a message with the two `dotnet restore` commands. **Not run:** the xunit suite and the
+  other harnesses (only `tools/` changed). **Left alone:** the unused prefix
+  `artifacts/ammo-raid-health-compat-20261019/releases` stays in `$ArenaArtifactInputs` of
+  `tools/ArenaVerificationInputs.ps1`, harmless.
+
 - **Development, 2026-11-22, after 0.7.0 (`master` `5fa8ddf0`, not pushed, not released, nothing
   installed): the SVM refusal names the hooks; changing the whitelist is unsupported.** A user reported
   `SVM compatibility failed (SVM ordinary callback bridge has an unreviewed outer hook topology); Arena admission
@@ -25,11 +59,11 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   helpers against real Harmony patch info (`PROBE_OK`), and `Run-ArenaVerification.ps1 -Harness
   ArenaGateChecks,ArenaSessionClientChecks,ArenaUiAssetChecks,CompactSessionUxChecks,DeployLayoutChecks` with
   the suite: 6 of 6 passed (gate 705 checks and 40 mutants, session client 174 mutants, deploy layout 126 checks,
-  xunit 4,567 passed and 3 known skips). **`tools/SvmCompatChecks` is stale and was not usable:** it is not
-  registered in the runner, unchanged since 2026-10-20, and its unmutated baseline fails at `ASSERT: persist sees
-  restored entry profile` on this commit and identically on `af02f95c` (before this change, run in a temporary
-  worktree that was removed); the new assertion and the mutant `unnamed-hook` added to it here have therefore not
-  run. It also needs `dotnet restore` before its first use in a checkout.
+  xunit 4,567 passed and 3 known skips). **`tools/SvmCompatChecks` was stale and not usable when this was
+  written:** it was not registered in the runner, unchanged since 2026-10-20, and its unmutated baseline failed at
+  `ASSERT: persist sees restored entry profile` on this commit and identically on `af02f95c` (before this change,
+  run in a temporary worktree that was removed); the new assertion and the mutant `unnamed-hook` added to it here
+  had therefore not run. **Repaired and registered later the same day, see the entry above:** both now pass.
 
 - **Released, 2026-11-22: ArenaMode 0.7.0 (`v0.7.0` = `259d6dfb`) with Redeploy 1.1.4 (`v1.1.4` = Redeploy
   `50c3df0`) and shared Core 1.0.28; the release binaries were installed.** At the user's request ("merge,
