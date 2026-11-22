@@ -250,7 +250,11 @@ internal static class Program
         _releaseChild.SetResult();
         Check(_inheritedAuthority != null && !await _inheritedAuthority, "completed ordinary scope revokes inherited async authority");
         _nativeTask = null;
-        Check(ArenaSvmCompat.TryGetAdmissionFailure(out _), "late unknown hook blocks Arena admission");
+        Check(ArenaSvmCompat.TryGetAdmissionFailure(out string? lateReason), "late unknown hook blocks Arena admission");
+        Check(lateReason != null && lateReason.Contains("unreviewed outer hook topology")
+            && lateReason.Contains("prefix " + typeof(Program).FullName + "." + nameof(FallbackObserver))
+            && lateReason.Contains("from " + typeof(Program).Assembly.GetName().Name),
+            "late unknown hook is named with its method and assembly");
         c = _configCalls;
         await callbacks.EndLocalRaidAsync(ArenaSvmCompat.EndRoute, Request(_startIdentity), Session);
         Check(_configCalls == c, "captured completed retry suppresses SVM after original order restore");

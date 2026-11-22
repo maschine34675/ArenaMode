@@ -240,7 +240,10 @@ nothing has been reviewed for the mods it lets through), add `"unlisted": "allow
 `{ "schema": 1, "unlisted": "allow" }` alone is the testing override: everything loads
 except the default deny list, and the menu, the Arena session notice and the log say so
 (`policy override`). A file that does not parse is ignored as a whole with a warning. Fika
-is never filtered; with Fika, Arena stays unavailable. Full rules and the GPU acceptance
+is never filtered; with Fika, Arena stays unavailable. **Changing the whitelist is
+unsupported:** editing the shipped list or using your own file (above all `"unlisted":
+"allow"`) is at your own risk; Arena problems in such a setup get no support, and errors are
+very likely. Full rules and the GPU acceptance
 runs: README and `docs/ARENA-SESSION-20261021.md` in the repository.
 
 ### Compatibility

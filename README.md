@@ -140,6 +140,11 @@ denies are ORBIT, Questing Bots, Adaptive Bot Culling, ISB Special Forces and
 Aishi. An explicit user allow can lift a default deny. Whitelisting is not a
 compatibility guarantee. [Policy details](docs/ARENA-SESSION-20261021.md).
 
+**Changing the whitelist is unsupported.** Editing the shipped list or using your
+own file (above all `"unlisted": "allow"`, which switches the whitelist off) is at
+your own risk: Arena problems in such a setup get no support, and errors are very
+likely.
+
 The helper log is `%LOCALAPPDATA%\maschine-ArenaMode\session\helper.log`.
 Routine link details require `ARENAMODE_SESSION_DEBUG=1`; failures and lifecycle
 events remain visible. [Logging](docs/LOGGING.md).

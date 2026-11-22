@@ -1,4 +1,5 @@
 {
+  "_comment": "Do not edit. This is ArenaMode's reviewed list of the mods allowed in Arena, and every update replaces it. Any change to the whitelist, in this file or in BepInEx/config/com.maschine.ArenaMode.whitelist.json (above all \"unlisted\": \"allow\", which switches the whitelist off), is unsupported: Arena problems in such a setup get no support, and errors are very likely.",
   "schema": 1,
   "mods": [
     { "guid": "com.tarkovacola.server", "name": "Tarkova Cola", "kind": "mod", "clientVersion": "4.0.0", "serverVersion": "4.0.0" },

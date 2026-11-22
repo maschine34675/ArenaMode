@@ -61,6 +61,7 @@ Check 'late-topology' 'ArenaSvmCompat.cs' 'try { ValidateInstalled(); return tru
 Check 'frozen-retry-capture' 'ArenaSvmCompat.cs' '&& ArenaContext.OrdinaryRaids?.OwnsCapturedCallbackBridge(__2, __1.ServerId) == true)' '&& false)' 'captured completed retry suppresses SVM after original order restore'
 Check 'downstream-hook' 'ArenaSvmContract.cs' 'else if (foreign.Length != 0)' 'else if (false)' 'unreviewed downstream foreign hook rejects admission'
 Check 'unknown-outer-hook' 'ArenaSvmContract.cs' '|| info.Prefixes.Any(p => p.PatchMethod != ForeignPrefix' '|| false && info.Prefixes.Any(p => p.PatchMethod != ForeignPrefix' 'unavailable SVM does not enable callback bridge' 'unsupported'
+Check 'unnamed-hook' 'ArenaSvmContract.cs' 'if (named.Count == 0) return string.Empty;' 'return string.Empty;' 'late unknown hook is named with its method and assembly'
 Check 'after'
 foreach ($name in $files) { if ([IO.File]::ReadAllText((Join-Path $source $name)) -ne $original[$name]) { throw "Production source changed: $name" } }
 Write-Output "SVM_COMPAT_CHECKS_OK; $faults compiled negative controls; evidence: $evidence"

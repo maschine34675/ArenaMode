@@ -8,6 +8,17 @@ adapters were subsequently removed or moved to Redeploy.Core, as noted under
 0.2.0. See [Dependencies and compatibility](docs/DEPENDENCIES.md) for the current
 state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
+## Unreleased
+
+- When SVM is installed and Arena refuses to start because another mod hooks the same
+  raid end ("SVM compatibility failed ... unreviewed outer hook topology"), the message
+  now names each unexpected hook with its method, mod assembly and version and Harmony
+  id (up to four), so the log shows which mod it is.
+- Changing the whitelist is unsupported: the shipped `arena-whitelist.json` says so in
+  a `_comment` member, and so do the README and the Forge description. Editing that list
+  or using your own whitelist file (above all `"unlisted": "allow"`) is at your own
+  risk; Arena problems in such a setup get no support, and errors are very likely.
+
 ## [0.7.0] - 2026-11-22
 
 ArenaMode 0.7.0 is made for **ArenaMapPort 0.7.0**, which adds the map Block. Block needs it. With
