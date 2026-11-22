@@ -5,9 +5,17 @@ $project = Join-Path $PSScriptRoot 'SvmCompatChecks.csproj'
 $serverProject = Join-Path $repo 'ArenaMode.Server/ArenaMode.Server.csproj'
 $source = Join-Path $repo 'ArenaMode.Server/Compat'
 if (!$PublishedAssembly) {
-    $PublishedAssembly = Join-Path $repo 'artifacts/ammo-raid-health-compat-20261019/releases/svm/extracted/SPT_Runtime/user/mods/[SVM] Server Value Modifier/ServerValueModifier.dll'
+    # The reviewed SVM 2.2.3 release DLL as an ignored fixture, next to the Cola and VisualAssist releases (a registered
+    # artifacts/ input of the runner, so a changed DLL reruns the step). Program.cs pins its SHA-256: any other file fails there.
+    $PublishedAssembly = Join-Path $repo 'artifacts/optional-mod-releases/svm-2.2.3/ServerValueModifier.dll'
 }
-if (!(Test-Path -LiteralPath $PublishedAssembly -PathType Leaf)) { throw 'Supply the separately downloaded published SVM 2.2.3 DLL; no test mod is installed.' }
+if (!(Test-Path -LiteralPath $PublishedAssembly -PathType Leaf)) {
+    throw "Supply the published SVM 2.2.3 DLL (-PublishedAssembly, or copy it to $PublishedAssembly); no test mod is installed and the harness never reads the live install by itself."
+}
+# The builds below run with --no-restore (the runner restores the harness project in its worker checkouts first).
+foreach ($assets in @((Join-Path $PSScriptRoot 'obj/project.assets.json'), (Join-Path $repo 'ArenaMode.Server/obj/project.assets.json'))) {
+    if (!(Test-Path -LiteralPath $assets)) { throw "Not restored in this checkout: $assets is missing. Run 'dotnet restore tools/SvmCompatChecks/SvmCompatChecks.csproj' and 'dotnet restore ArenaMode.Server/ArenaMode.Server.csproj' once." }
+}
 $run = [Guid]::NewGuid().ToString('N')
 $evidence = Join-Path $repo "artifacts/svm-compat-checks/$run"
 [IO.Directory]::CreateDirectory($evidence) | Out-Null

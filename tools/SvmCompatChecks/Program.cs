@@ -143,9 +143,10 @@ internal static class Program
             await callbacks.EndLocalRaidAsync(ArenaSvmCompat.EndRoute, request, Session);
             Check(_configCalls == c, "protected Arena bypasses foreign config and mutation");
             Check(request.Results!.Result == ExitStatus.KILLED, "protected Arena result remains unchanged");
-            Check(!_snapshots.HasSnapshot(Session) && _sessions.GetStatus(Session).state == ArenaSessionState.Idle,
+            Check(!_snapshots.HasSnapshot(Session) && !_snapshots.HasPendingPersistence(Session)
+                && _sessions.GetStatus(Session).state == ArenaSessionState.Idle,
                 "protected Arena restores and completes");
-            Check(_saves.GetProfile(Session).ProfileInfo!.Username == "entry", "entry profile restored before persist");
+            Check(_saves.GetProfile(Session).ProfileInfo!.Username == "entry", "entry profile restored by the protected end");
             Check(_nativeEnds == n, "protected Arena skips native post-raid effects");
             int p = _persistCalls;
             await callbacks.EndLocalRaidAsync(ArenaSvmCompat.EndRoute, request, Session);
@@ -160,9 +161,12 @@ internal static class Program
         _failPersist = true;
         await Reject(callbacks, Request(retryId), "protected persistence failure reaches caller");
         Check(_sessions.GetStatus(Session).state == ArenaSessionState.FinalizingEnd, "failed persist remains retryable");
+        Check(_snapshots.HasPendingPersistence(Session) && _saves.GetProfile(Session).ProfileInfo!.Username == "entry",
+            "failed persist keeps the restored profile and its persistence witness for the retry");
         _failPersist = false;
         await callbacks.EndLocalRaidAsync(ArenaSvmCompat.EndRoute, Request(retryId), Session);
-        Check(_configCalls == c && _sessions.GetStatus(Session).state == ArenaSessionState.Idle, "finalizing retry reaches protected persistence");
+        Check(_configCalls == c && _sessions.GetStatus(Session).state == ArenaSessionState.Idle
+            && !_snapshots.HasPendingPersistence(Session), "finalizing retry reaches protected persistence");
 
         Initialize(); var armedId = Arm(); c = _configCalls;
         await Reject(callbacks, Request("unrelated.Pmc end"), "active protected arm rejects untagged wrong end");
@@ -423,12 +427,34 @@ internal static class Program
         }
         finally { value.SetValue(current, old); }
     }
+    // Stands in for ArenaProtectedRaidEndService.GetOrStart (its real save server, backup service and disk readback are not
+    // available here) in the order of the real FinalizeAsync. Since 4b813721 (2026-10-27) the service restores the entry
+    // snapshot itself, inside its profile-writer drain window: ArenaPostRaidPmcSkipPatch only claims FinalizingEnd
+    // (ArenaNativeEndAdmission.TryClaim) and calls GetOrStart, so the Arena profile and its snapshot are still untouched when
+    // this hook is entered. Before that commit the patch restored first and this fixture asserted a restored profile on
+    // entry; it failed silently for a month because the harness was not registered in the runner. A failed save keeps the
+    // detached persistence witness, and the exact retry saves again without restoring (ArenaProfilePersistenceWindow.RunAsync).
     private static bool Persist(MongoId sessionId, string nativeEndIdentity, ref Task __result)
     {
         _persistCalls++;
-        Check(!_snapshots.HasSnapshot(sessionId) && _saves.GetProfile(sessionId).ProfileInfo!.Username == "entry", "persist sees restored entry profile");
+        string Username() => _saves.GetProfile(sessionId).ProfileInfo!.Username!;
+        Check(_sessions.GetStatus(sessionId).state == ArenaSessionState.FinalizingEnd, "persist is entered under the claimed native end");
+        bool retry = _snapshots.HasPendingPersistence(sessionId);
+        if (!retry)
+        {
+            Check(_snapshots.HasSnapshot(sessionId) && Username() == "arena-temporary",
+                "persist is entered before any restore: snapshot held, Arena profile still active");
+            Check(_snapshots.RestoreSnapshot(sessionId), "protected end restores the entry snapshot");
+        }
+        Check(!_snapshots.HasSnapshot(sessionId) && _snapshots.HasPendingPersistence(sessionId) && Username() == "entry",
+            "persist sees restored entry profile");
         if (_failPersist) __result = Task.FromException(new InvalidOperationException("fixture persistence failure"));
-        else { Check(_sessions.CompleteNativeEndFinalization(sessionId, nativeEndIdentity), "exact protected finalization"); __result = Task.CompletedTask; }
+        else
+        {
+            Check(_sessions.CompleteNativeEndFinalization(sessionId, nativeEndIdentity), "exact protected finalization");
+            _snapshots.CompleteRestoredPersistence(sessionId);
+            __result = Task.CompletedTask;
+        }
         return false;
     }
     public class Logger : DispatchProxy
