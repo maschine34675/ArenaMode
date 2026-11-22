@@ -115,9 +115,9 @@ optional mods and ported maps are separate downloads.
 
 ## Arena sessions and direct start
 
-If your normal mod set prevents Arena play, **START ARENA SESSION** restarts EFT
+If your normal mod set prevents Arena play, **START ARENA · RESTART** restarts EFT
 with the allowed plugins and a private local server/profile copy. The supported
-local normal server saves and stops first. **RETURN TO SPT** restores the normal
+local normal server saves and stops first. **RETURN TO SPT · RESTART** restores the normal
 server/game launch. Closing EFT also asks the helper to stop the private server.
 
 You can start without opening normal EFT first: run
