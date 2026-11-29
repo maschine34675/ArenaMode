@@ -78,7 +78,9 @@ internal static class PitFireTeamPortedMapCombat
                 && !string.Equals(world.LocationId, "arena_bowl", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(world.LocationId, "arena_iceberg", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(world.LocationId, "arena_autoservice", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(world.LocationId, "arena_yard", StringComparison.OrdinalIgnoreCase))) return false;
+                && !string.Equals(world.LocationId, "arena_yard", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(world.LocationId, "arena_prison", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(world.LocationId, "arena_railwaystation", StringComparison.OrdinalIgnoreCase))) return false;
         var controller = ((IBotGame)game).BotsController;
         var player = bot?.GetPlayer;
         return bot != null && controller != null && ReferenceEquals(bot.BotsController, controller)

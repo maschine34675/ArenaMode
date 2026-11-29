@@ -190,6 +190,8 @@ public static class ConfigStore
                 && ExactMapSet(ArenaMapCatalog.IcebergDefaultClientAllowlist);
             bool autoServiceDefault = revision < 7
                 && ExactMapSet(ArenaMapCatalog.AutoServiceDefaultClientAllowlist);
+            bool yardDefault = revision < 8
+                && ExactMapSet(ArenaMapCatalog.YardDefaultClientAllowlist);
 
             // Detached defaults retain per-map field repair for existing entries,
             // including explicitly disabled or customized optional entries.
@@ -222,6 +224,18 @@ public static class ConfigStore
             if (!maps.ContainsKey(ArenaMapCatalog.YardId) && !nativeDefault && !equatorDefault && !bay5Default
                 && !airPitDefault && !bowlDefault && !icebergDefault && !autoServiceDefault)
                 defaults["maps"]!.AsObject().Remove(ArenaMapCatalog.YardId);
+            // Revision 7 with exactly the Chop Shop default (Block absent) is an intentional
+            // Block removal and gains none of Block, Fort and Skybridge; a revision-8 list
+            // without Fort or Skybridge is an intentional removal of that map. Only the exact
+            // Block default below revision 8, the exact Chop Shop default below revision 7
+            // and the older exact defaults below their own cutoffs gain Fort (arena_prison)
+            // and Skybridge (arena_railwaystation) here, both together.
+            foreach (string newMap in new[] { ArenaMapCatalog.PrisonId, ArenaMapCatalog.RailwayStationId })
+            {
+                if (!maps.ContainsKey(newMap) && !nativeDefault && !equatorDefault && !bay5Default
+                    && !airPitDefault && !bowlDefault && !icebergDefault && !autoServiceDefault && !yardDefault)
+                    defaults["maps"]!.AsObject().Remove(newMap);
+            }
             if (revision < ArenaMapCatalog.OptionalMapsRevision)
             {
                 root["optionalMapsRevision"] = ArenaMapCatalog.OptionalMapsRevision;

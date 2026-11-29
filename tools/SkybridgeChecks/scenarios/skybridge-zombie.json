@@ -1,0 +1,26 @@
+{
+  "name": "skybridge-zombie",
+  "description": "Skybridge solo Zombies under godmode (an idle player dies within half a minute). The player is placed on the installed arena_railwaystation-player-usec row (east pocket) and later on the arena_railwaystation-player-bear row (west pocket). The first wave has to fill (20 infected) without a dropped request (\"no usable spawn point\" must be absent), at the east row and again after the player moved west. No errors. Run natively on SPT-GPU-2 on 2026-11-29, passed (evidence artifacts/fort-skybridge-20261129/native/skybridge-zombie).",
+  "host": "host2",
+  "steps": [
+    {"step": "status", "name": "status"},
+    {"step": "raid", "name": "raid", "mode": "zombie", "map": "SKYBRIDGE", "mapFromMenu": true, "timeoutSeconds": 480},
+    {"step": "hook", "name": "godmode", "action": "godmode", "enabled": true},
+    {"step": "teleport", "name": "to-east", "x": 75.09, "y": -0.56, "z": -5.54, "reachable": false},
+    {"step": "sleep", "name": "first-wave", "seconds": 35},
+    {"step": "player", "name": "player-east"},
+    {"step": "bots", "name": "infected-east", "aliveOnly": true, "minCount": 20},
+    {"step": "expect", "name": "no-dropped-spawn", "what": "logAbsent", "contains": "no usable spawn point", "sinceStep": "raid"},
+    {"step": "teleport", "name": "to-west", "x": -58.73, "y": 0.53, "z": -7.28, "reachable": false},
+    {"step": "sleep", "name": "west", "seconds": 20},
+    {"step": "bots", "name": "infected-west", "aliveOnly": true, "minCount": 20, "onFail": "continue"},
+    {"step": "expect", "name": "no-dropped-spawn-moved", "what": "logAbsent", "contains": "no usable spawn point", "sinceStep": "raid"},
+    {"step": "still", "name": "still", "id": "zombie-west"},
+    {"step": "expect", "what": "logAbsent", "level": "error", "sinceStep": "raid", "onFail": "continue"},
+    {"step": "log-export", "name": "export", "onFail": "continue"}
+  ],
+  "finally": [
+    {"step": "hook", "name": "godmode-off", "action": "godmode", "enabled": false, "onFail": "continue"},
+    {"step": "leave", "whenStepStarted": "raid"}
+  ]
+}

@@ -16,7 +16,8 @@ internal static partial class Program
         var originalEnabled = ArenaClientConfig.Enabled;
         string[] ports = { ArenaMapCatalog.EquatorId, ArenaMapCatalog.Bay5Id,
             ArenaMapCatalog.AirPitId, ArenaMapCatalog.BowlId, ArenaMapCatalog.IcebergId,
-            ArenaMapCatalog.AutoServiceId, ArenaMapCatalog.YardId };
+            ArenaMapCatalog.AutoServiceId, ArenaMapCatalog.YardId,
+            ArenaMapCatalog.PrisonId, ArenaMapCatalog.RailwayStationId };
         try
         {
             Settings.Allowlist = ArenaMapCatalog.DefaultClientAllowlist;
@@ -46,6 +47,7 @@ internal static partial class Program
             foreach (string map in new[] { ArenaMapCatalog.FactoryDayId, ArenaMapCatalog.FactoryNightId,
                 ArenaMapCatalog.EquatorId, ArenaMapCatalog.Bay5Id, ArenaMapCatalog.AirPitId, ArenaMapCatalog.BowlId,
                 ArenaMapCatalog.IcebergId, ArenaMapCatalog.AutoServiceId, ArenaMapCatalog.YardId,
+                ArenaMapCatalog.PrisonId, ArenaMapCatalog.RailwayStationId,
                 ArenaMapCatalog.LaboratoryId, ArenaMapCatalog.LabyrinthId })
             {
                 ConfigureAreaNegotiation(); Select(map);

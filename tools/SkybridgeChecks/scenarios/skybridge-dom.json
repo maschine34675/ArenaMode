@@ -1,0 +1,27 @@
+{
+  "name": "skybridge-dom",
+  "description": "Skybridge Domination with its two capture points A (ground level) and B (the waiting-lounge level): both points verified on the NavMesh (B is the one to read first: its light root lies 0.164 m under the floor; the heights are the lead's decision; read natively on 2026-11-29: A y 1.400, B y 6.000), formation in the pockets, gates opened with all twenty paths revalidated, objective routes from both opened pockets verified, a minute of play. Run natively on SPT-GPU-2 on 2026-11-29, passed (evidence artifacts/fort-skybridge-20261129/native/skybridge-dom).",
+  "host": "host2",
+  "parameters": {
+    "participants": { "default": 8 },
+    "formationLine": { "default": "Team DM formation ready: 4v4" }
+  },
+  "steps": [
+    { "step": "status", "name": "status" },
+    { "step": "raid", "name": "raid", "mode": "domination", "map": "SKYBRIDGE", "mapFromMenu": true, "participants": { "$ref": "/parameters/participants" }, "timeoutSeconds": 480 },
+    { "step": "expect", "name": "point-a", "what": "log", "contains": "Domination points verified: A=", "sinceStep": "raid", "withinSeconds": 60 },
+    { "step": "expect", "name": "point-b", "what": "log", "contains": "; B=", "sinceStep": "raid", "withinSeconds": 60 },
+    { "step": "expect", "name": "formation", "what": "log", "contains": { "$ref": "/parameters/formationLine" }, "sinceStep": "raid", "withinSeconds": 60 },
+    { "step": "expect", "name": "gates-open", "what": "log", "contains": "Skybridge Team DM gates open: all twenty formation paths revalidated", "sinceStep": "raid", "withinSeconds": 150 },
+    { "step": "expect", "name": "routes", "what": "log", "contains": "Domination objective routes from both opened team boxes verified", "sinceStep": "raid", "withinSeconds": 60 },
+    { "step": "still", "name": "still-open", "id": "dom-gates-open" },
+    { "step": "sleep", "name": "play", "seconds": 60 },
+    { "step": "bots", "name": "all-bots", "aliveOnly": true, "minCount": 1, "onFail": "continue" },
+    { "step": "player", "name": "player" },
+    { "step": "still", "name": "still-play", "id": "dom-play" },
+    { "step": "screenshot", "name": "desktop", "id": "dom-desktop" },
+    { "step": "expect", "what": "logAbsent", "level": "error", "sinceStep": "raid", "onFail": "continue" },
+    { "step": "log-export", "name": "export", "onFail": "continue" }
+  ],
+  "finally": [ { "step": "leave", "whenStepStarted": "raid" } ]
+}

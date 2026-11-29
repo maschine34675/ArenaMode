@@ -31,11 +31,15 @@ public static class ArenaParticipantPolicy
     // ranges stay generic (2-24 solo, 4-20 through the boxes).
     // Block (arena_yard) joins the 8-group as well: 18 Bot/BotPmc rows (seven bots leave
     // eleven spare) on a main walkable component of about 4,500 m² (Iceberg 4,788, Bowl 4,987).
+    // Fort (arena_prison, 20 Bot/BotPmc rows in the installed data) and Skybridge
+    // (arena_railwaystation, 18 rows) join the 8-group too (the lead's decision of 2026-11-29,
+    // not yet confirmed by the owner; the maps are not yet measured natively).
     public static int DefaultTotal(string map, string mode)
         => ArenaMapCatalog.IsEquator(map) ? 4
             : ArenaMapCatalog.IsAutoService(map) ? 6
             : (ArenaMapCatalog.IsBay5(map) || ArenaMapCatalog.IsAirPit(map) || ArenaMapCatalog.IsBowl(map)
-                || ArenaMapCatalog.IsIceberg(map) || ArenaMapCatalog.IsYard(map)) ? 8
+                || ArenaMapCatalog.IsIceberg(map) || ArenaMapCatalog.IsYard(map)
+                || ArenaMapCatalog.IsPrison(map) || ArenaMapCatalog.IsRailwayStation(map)) ? 8
             : string.Equals(map, ArenaMapCatalog.LaboratoryId, StringComparison.OrdinalIgnoreCase) ? 16
             : string.Equals(map, ArenaMapCatalog.LabyrinthId, StringComparison.OrdinalIgnoreCase) ? 8 : 10;
 

@@ -172,6 +172,35 @@ internal sealed class DominationMapLayout
     private static readonly DominationMapLayout Block = new(false,
         new Point("A", -29.3245f, BlockControlPointY, 71.6287f),
         new Point("B", -62.5245f, BlockControlPointY, 72.1887f));
+    // Fort (arena_prison): two points, the CAPTURE_POINT/PRISON_CAPTURE_POINT_LIGHT (A) and
+    // PRISON_CAPTURE_POINT_LIGHT (1) (B) light roots of prison.modes.json (ArenaMapPort's
+    // unreleased feature/v1.0.0, not yet measured natively; the lead's decision of 2026-11-29,
+    // not confirmed by the owner). Same per-light source as the other ports; the sidecar's
+    // "capture_point" is their centroid (-17.5405, 2.8112, -54.1598), which lies inside a
+    // building and is not used. X/Z are the roots' own: A (1.1455, -52.4013), B (-36.2265,
+    // -55.9183). Each height is the collider floor under its root, not the root's: the roots
+    // lie 0.17 m (A, root y 3.9562) and 0.386 m (B, root y 1.6662) below the floor, and the
+    // shared projection allows |dy| <= 0.5, so the root height would leave B 0.07 m of
+    // margin. One constant per point, the one place to change after the native projection
+    // run. Do not move X/Z, add a relocation or loosen ArenaPickupGeometry.TryFloor: a
+    // refused point must keep aborting the protected match.
+    private const float FortControlPointAY = 4.126f;
+    private const float FortControlPointBY = 2.052f;
+    private static readonly DominationMapLayout Fort = new(false,
+        new Point("A", 1.1455f, FortControlPointAY, -52.4013f),
+        new Point("B", -36.2265f, FortControlPointBY, -55.9183f));
+    // Skybridge (arena_railwaystation): two points, the CAPTURE_POINT/YARD_CAPTURE_POINT_LIGHT_02
+    // (A) and YARD_CAPTURE_POINT_LIGHT_02 (1) (B) light roots of railwaystation.modes.json (the
+    // object names keep the Block map's "YARD" prefix). Same status and rules as Fort: the
+    // sidecar's centroid (9.074, 3.6162, -1.7198) hangs between the floors and is not used, X/Z
+    // are the roots' own, A (9.6025, 20.0387) and B (8.5455, -23.4783), and each height is
+    // the floor under its root (the roots lie at y 1.3962 and 5.8362). The two points stand
+    // on different levels; one constant per point, no relocation.
+    private const float SkybridgeControlPointAY = 1.40f;
+    private const float SkybridgeControlPointBY = 6.0003f;
+    private static readonly DominationMapLayout Skybridge = new(false,
+        new Point("A", 9.6025f, SkybridgeControlPointAY, 20.0387f),
+        new Point("B", 8.5455f, SkybridgeControlPointBY, -23.4783f));
 
     // The Lab (laboratory), floor 1, the main hall level. Seeds, not authority: measured natively on
     // GPU-2 on 13.11.2026 (installed master build 0.5.0+c64846fb, Team Deathmatch raids, UiBridge
@@ -232,7 +261,7 @@ internal sealed class DominationMapLayout
 
     /// <summary>
     /// Domination's own resolution, by (map, area): the whole map (<paramref name="areaId"/> null,
-    /// empty or <see cref="WholeMapAreaId"/>) of Factory, the seven ports, The Lab and The Labyrinth, or
+    /// empty or <see cref="WholeMapAreaId"/>) of Factory, the nine ports, The Lab and The Labyrinth, or
     /// one of the three surveyed Customs areas. <see cref="Resolve"/> and <see cref="ControlPointCount"/>
     /// keep their meaning and map list because Tactical's capture point reads them: Tactical gets no
     /// point on The Lab, The Labyrinth or Customs (docs/reviews/TACTICAL-OBJECTIVE-20261108.md).
@@ -295,6 +324,8 @@ internal sealed class DominationMapLayout
         "arena_iceberg" => Iceberg,
         "arena_autoservice" => ChopShop,
         "arena_yard" => Block,
+        "arena_prison" => Fort,
+        "arena_railwaystation" => Skybridge,
         _ => throw new InvalidOperationException("No fixed Domination layout exists for this map.")
     };
 
@@ -309,6 +340,7 @@ internal sealed class DominationMapLayout
             || ArenaMapCatalog.IsEquator(map) || ArenaMapCatalog.IsBay5(map)
             || ArenaMapCatalog.IsAirPit(map) || ArenaMapCatalog.IsBowl(map)
             || ArenaMapCatalog.IsIceberg(map) || ArenaMapCatalog.IsAutoService(map)
+            || ArenaMapCatalog.IsPrison(map) || ArenaMapCatalog.IsRailwayStation(map)
             || ArenaMapCatalog.IsYard(map))) return 0;
         return Resolve(map).Points.Count;
     }

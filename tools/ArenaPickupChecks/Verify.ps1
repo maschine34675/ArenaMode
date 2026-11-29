@@ -35,6 +35,16 @@ $pickupYard = Join-Path $SptPath 'SPT_Runtime/user/mods/ArenaMapPort/db/arena_ya
 if (!(Test-Path -LiteralPath $pickupYard)) {
     throw "Installed Block data missing: $pickupYard. ArenaPickupChecks requires an ArenaMapPort build that ships arena_yard."
 }
+# Fort (arena_prison) and Skybridge (arena_railwaystation) ship only in the unreleased ArenaMapPort feature/v1.0.0
+# build: fail loudly, never skip.
+$pickupPrison = Join-Path $SptPath 'SPT_Runtime/user/mods/ArenaMapPort/db/arena_prison/base.json'
+if (!(Test-Path -LiteralPath $pickupPrison)) {
+    throw "Installed Fort data missing: $pickupPrison. ArenaPickupChecks requires an ArenaMapPort build that ships arena_prison."
+}
+$pickupRailway = Join-Path $SptPath 'SPT_Runtime/user/mods/ArenaMapPort/db/arena_railwaystation/base.json'
+if (!(Test-Path -LiteralPath $pickupRailway)) {
+    throw "Installed Skybridge data missing: $pickupRailway. ArenaPickupChecks requires an ArenaMapPort build that ships arena_railwaystation."
+}
 $pickupInstalled = @{}
 foreach ($path in @('BepInEx/plugins/maschine-ArenaMode/maschine-ArenaMode.Client.dll','BepInEx/plugins/maschine-Redeploy.Core.dll',
     'SPT_Runtime/user/mods/ArenaMode/maschine-ArenaMode.Server.dll','EscapeFromTarkov_Data/Managed/Assembly-CSharp.dll',
@@ -43,7 +53,8 @@ foreach ($path in @('BepInEx/plugins/maschine-ArenaMode/maschine-ArenaMode.Clien
     'SPT_Runtime/SPT_Data/database/locations/bigmap/base.json','SPT_Runtime/user/mods/ArenaMapPort/db/arena_equator/base.json',
     'SPT_Runtime/user/mods/ArenaMapPort/db/arena_bay5/base.json','SPT_Runtime/user/mods/ArenaMapPort/db/arena_airpit/base.json',
     'SPT_Runtime/user/mods/ArenaMapPort/db/arena_bowl/base.json','SPT_Runtime/user/mods/ArenaMapPort/db/arena_iceberg/base.json','SPT_Runtime/user/mods/ArenaMapPort/db/arena_autoservice/base.json',
-    'SPT_Runtime/user/mods/ArenaMapPort/db/arena_yard/base.json')) {
+    'SPT_Runtime/user/mods/ArenaMapPort/db/arena_yard/base.json','SPT_Runtime/user/mods/ArenaMapPort/db/arena_prison/base.json',
+    'SPT_Runtime/user/mods/ArenaMapPort/db/arena_railwaystation/base.json')) {
     $pickupInstalled[$path] = (Get-ArenaObservedFileHash -LiteralPath (Join-Path $SptPath $path)).Hash
 }
 # The pickup sources the project compiles from $(PickupSourceRoot); a fault copies all of them into its own

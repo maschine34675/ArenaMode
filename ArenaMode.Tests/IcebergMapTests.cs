@@ -211,8 +211,10 @@ public sealed class IcebergMapTests
         Assert.Equal(ArenaMapCatalog.IcebergDefaultClientAllowlist + "," + ArenaMapCatalog.AutoServiceId,
             ArenaMapCatalog.AutoServiceDefaultClientAllowlist);
         Assert.Equal(ArenaMapCatalog.AutoServiceDefaultClientAllowlist + "," + ArenaMapCatalog.YardId,
-            ArenaMapCatalog.DefaultClientAllowlist);
-        Assert.Equal(7, ArenaMapCatalog.OptionalMapsRevision);
+            ArenaMapCatalog.YardDefaultClientAllowlist);
+        Assert.Equal(ArenaMapCatalog.YardDefaultClientAllowlist + "," + ArenaMapCatalog.PrisonId + ","
+            + ArenaMapCatalog.RailwayStationId, ArenaMapCatalog.DefaultClientAllowlist);
+        Assert.Equal(8, ArenaMapCatalog.OptionalMapsRevision);
         Assert.Equal(ArenaMapCatalog.OptionalMapsRevision, new ArenaModeConfig().OptionalMapsRevision);
     }
 }

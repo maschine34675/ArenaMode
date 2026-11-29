@@ -62,7 +62,8 @@ function Reject-Change([string]$name, [string]$path, [string]$from, [string]$to,
 }
 $maps = [ordered]@{ FactoryDayId='factory4_day'; FactoryNightId='factory4_night'; Bay5Id='arena_bay5';
     EquatorId='arena_equator'; AirPitId='arena_airpit'; BowlId='arena_bowl'; IcebergId='arena_iceberg';
-    AutoServiceId='arena_autoservice'; YardId='arena_yard'; LaboratoryId='laboratory'; LabyrinthId='labyrinth' }
+    AutoServiceId='arena_autoservice'; YardId='arena_yard'; PrisonId='arena_prison';
+    RailwayStationId='arena_railwaystation'; LaboratoryId='laboratory'; LabyrinthId='labyrinth' }
 foreach ($key in $maps.Keys) {
     Reject-Change ('reject-' + $maps[$key]) 'ArenaMode.Shared/ArenaAreaCatalog.cs' `
         "string.Equals(map, ArenaMapCatalog.$key, StringComparison.OrdinalIgnoreCase)" `
@@ -133,4 +134,4 @@ if ((Get-FileHash -LiteralPath $catalog -Algorithm SHA256).Hash -ne $sourceHash)
 $after = Snapshot-Installed
 $after | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $evidence 'installed-after.json')
 if (($before | ConvertTo-Json -Compress) -ne ($after | ConvertTo-Json -Compress)) { throw 'Installed Arena binaries changed during the test.' }
-Write-Output "DOMINATION_ADMISSION_VERIFIED: 20 compiled mutants, 8 wiring controls, installed hashes unchanged; evidence $evidence"
+Write-Output "DOMINATION_ADMISSION_VERIFIED: 22 compiled mutants, 8 wiring controls, installed hashes unchanged; evidence $evidence"

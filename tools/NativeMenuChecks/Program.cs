@@ -353,6 +353,12 @@ internal static partial class Program
         // allowlist is the former default, which lacks only Block.
         CheckPortedMapAdmission(ArenaMode.Shared.ArenaMapCatalog.YardId, ArenaMode.Shared.ArenaMapCatalog.AutoServiceDefaultClientAllowlist,
             pftTactical: true, pftZombie: true);
+        // Fort (arena_prison) and Skybridge (arena_railwaystation): the same, no refusal. The excluded allowlist is the exact
+        // Block default (YardDefault), the former default, which lacks both maps: each is absent from it and admitted by the current one.
+        CheckPortedMapAdmission(ArenaMode.Shared.ArenaMapCatalog.PrisonId, ArenaMode.Shared.ArenaMapCatalog.YardDefaultClientAllowlist,
+            pftTactical: true, pftZombie: true);
+        CheckPortedMapAdmission(ArenaMode.Shared.ArenaMapCatalog.RailwayStationId, ArenaMode.Shared.ArenaMapCatalog.YardDefaultClientAllowlist,
+            pftTactical: true, pftZombie: true);
         CheckEquatorBoxHookAdmission();
         CheckDeathmatchNegotiation();
         CheckDifficultyEcho();

@@ -11,7 +11,8 @@ public sealed class MapModeAccessTests
     public static IEnumerable<object[]> SupportedCases()
     {
         foreach (string map in new[] { ArenaMapCatalog.Bay5Id, ArenaMapCatalog.EquatorId, ArenaMapCatalog.AirPitId, ArenaMapCatalog.BowlId,
-                     ArenaMapCatalog.IcebergId, ArenaMapCatalog.AutoServiceId, ArenaMapCatalog.YardId })
+                     ArenaMapCatalog.IcebergId, ArenaMapCatalog.AutoServiceId, ArenaMapCatalog.YardId,
+                     ArenaMapCatalog.PrisonId, ArenaMapCatalog.RailwayStationId })
         foreach (string mode in new[] { "deathmatch", "gungame", "tactical", "teamdeathmatch", "zombie" })
             yield return [map, mode];
     }
@@ -63,6 +64,26 @@ public sealed class MapModeAccessTests
         }
     }
 
+    // Fort (arena_prison) and Skybridge (arena_railwaystation) follow Block's footprint: no
+    // refusal anywhere (the lead's decision of 2026-11-29, not confirmed by the owner).
+    [Theory]
+    [InlineData(ArenaMapCatalog.PrisonId)]
+    [InlineData(ArenaMapCatalog.RailwayStationId)]
+    public void FortAndSkybridgeAdmitSoloAndSquadFormatsInEveryMode(string map)
+    {
+        var pairs = SupportedCases().Select(c => ((string)c[0], (string)c[1])).ToArray();
+        foreach (string mode in new[] { "deathmatch", "gungame", "tactical", "teamdeathmatch", "zombie" })
+            Assert.Contains((map, mode), pairs);
+        foreach (string mode in new[] { "tactical", "zombie" })
+        foreach (bool pitFireTeam in new[] { false, true })
+        {
+            Assert.True(ArenaAreaCatalog.TryResolve(ArenaAreaCatalog.FullMapId, map, mode, pitFireTeam,
+                out var area, out var reason), $"{mode} pft={pitFireTeam}");
+            Assert.Null(area);
+            Assert.Null(reason);
+        }
+    }
+
     // Every formation names its two exits now (they stand in the pockets since ArenaMapPort
     // 2026-11-12), USEC's first, as in Equator's entry. The member is data: extraction is
     // isolated and nothing reads positions.
@@ -74,6 +95,8 @@ public sealed class MapModeAccessTests
     [InlineData(ArenaMapCatalog.IcebergId, "Iceberg West Gate", "Iceberg East Gate")]
     [InlineData(ArenaMapCatalog.AutoServiceId, "Chop Shop East Gate", "Chop Shop West Gate")]
     [InlineData(ArenaMapCatalog.YardId, "Block South Gate", "Block North Gate")]
+    [InlineData(ArenaMapCatalog.PrisonId, "Fort North Gate", "Fort South Gate")]
+    [InlineData(ArenaMapCatalog.RailwayStationId, "Skybridge East Gate", "Skybridge West Gate")]
     public void EveryFormationNamesItsTwoPocketExits(string map, string usecExit, string bearExit)
     {
         var formation = ArenaTeamBoxCatalog.Find(map)!;
@@ -108,6 +131,10 @@ public sealed class MapModeAccessTests
             original.SpawnPointParams = [ChopShopTeamSpawnTests.Donor()];
         else if (mapId == ArenaMapCatalog.YardId && mode == "teamdeathmatch")
             original.SpawnPointParams = [BlockTeamSpawnTests.Donor()];
+        else if (mapId == ArenaMapCatalog.PrisonId && mode == "teamdeathmatch")
+            original.SpawnPointParams = [FortTeamSpawnTests.Donor()];
+        else if (mapId == ArenaMapCatalog.RailwayStationId && mode == "teamdeathmatch")
+            original.SpawnPointParams = [SkybridgeTeamSpawnTests.Donor()];
         string before = JsonSerializer.Serialize(original);
         var clone = JsonSerializer.Deserialize<LocationBase>(before)!;
         var config = new ArenaModeConfig();

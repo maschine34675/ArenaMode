@@ -33,8 +33,16 @@ public static class ArenaMapCatalog
     // live location, never the ArenaMapPort version (the development builds that carry
     // the map are stamped 0.6.0 like the published 0.6.0 without it).
     public const string YardId = "arena_yard";
+    // Fort is the player-facing name (ArenaMapPort's "Arena: Fort"); arena_prison is
+    // MapPort's fixed location id. Same detection rule as Block: the live location, never
+    // the ArenaMapPort version (the unreleased feature/v1.0.0 build that carries the map
+    // still reports 0.7.0).
+    public const string PrisonId = "arena_prison";
+    // Skybridge is the player-facing name (ArenaMapPort's "Arena: Skybridge");
+    // arena_railwaystation is MapPort's fixed location id. Same detection rule as Fort.
+    public const string RailwayStationId = "arena_railwaystation";
     public const string ArenaMapPortPluginId = "com.maschine.ArenaMapPort";
-    public const int OptionalMapsRevision = 7;
+    public const int OptionalMapsRevision = 8;
 
     public const string LegacyDefaultClientAllowlist =
         FactoryDayId + "," + LabyrinthId + "," + LaboratoryId;
@@ -50,7 +58,8 @@ public static class ArenaMapCatalog
     public const string BowlDefaultClientAllowlist = AirPitDefaultClientAllowlist + "," + BowlId;
     public const string IcebergDefaultClientAllowlist = BowlDefaultClientAllowlist + "," + IcebergId;
     public const string AutoServiceDefaultClientAllowlist = IcebergDefaultClientAllowlist + "," + AutoServiceId;
-    public const string DefaultClientAllowlist = AutoServiceDefaultClientAllowlist + "," + YardId;
+    public const string YardDefaultClientAllowlist = AutoServiceDefaultClientAllowlist + "," + YardId;
+    public const string DefaultClientAllowlist = YardDefaultClientAllowlist + "," + PrisonId + "," + RailwayStationId;
 
     public static bool IsSupportedMap(string locationId)
         => string.Equals(locationId, FactoryDayId, StringComparison.OrdinalIgnoreCase)
@@ -81,13 +90,21 @@ public static class ArenaMapCatalog
     public static bool IsYard(string locationId)
         => string.Equals(locationId, YardId, StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsPrison(string locationId)
+        => string.Equals(locationId, PrisonId, StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsRailwayStation(string locationId)
+        => string.Equals(locationId, RailwayStationId, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Explicit canonical lookup; unknown names return empty, never another map's ID.</summary>
     public static string CanonicalOptionalMapId(string locationId)
         => IsEquator(locationId) ? EquatorId : IsBay5(locationId) ? Bay5Id
             : IsAirPit(locationId) ? AirPitId : IsBowl(locationId) ? BowlId
             : IsIceberg(locationId) ? IcebergId
             : IsAutoService(locationId) ? AutoServiceId
-            : IsYard(locationId) ? YardId : string.Empty;
+            : IsYard(locationId) ? YardId
+            : IsPrison(locationId) ? PrisonId
+            : IsRailwayStation(locationId) ? RailwayStationId : string.Empty;
 
     public static bool IsOptionalMap(string locationId) => CanonicalOptionalMapId(locationId).Length != 0;
 
@@ -123,20 +140,24 @@ public static class ArenaMapCatalog
         => UpgradeOptionalClientAllowlist(allowlist, 0, false);
 
     /// <summary>
-    /// Revision 7 extends the exact Chop Shop default with Block (arena_yard). Earlier
-    /// revisions keep their own cutoffs and gain everything up to the current default:
+    /// Revision 8 extends the exact Block default with Fort (arena_prison) and Skybridge
+    /// (arena_railwaystation) together. Earlier revisions keep their own cutoffs and gain
+    /// everything up to the current default: the Chop Shop default only below revision 7,
+    /// because at revision 7 a Chop Shop list without Block means Block was removed, and
+    /// must acquire none of Block, Fort and Skybridge;
     /// the Iceberg default only below revision 6, because at revision 6 an Iceberg
-    /// list without Chop Shop means Chop Shop was removed, and must acquire neither
-    /// Chop Shop nor Block; the Bowl default only below revision 5 (Iceberg removed);
+    /// list without Chop Shop means Chop Shop was removed, and must acquire none of
+    /// Chop Shop, Block, Fort and Skybridge; the Bowl default only below revision 5 (Iceberg removed);
     /// the same reasoning holds for the AirPit default below revision 4 (Bowl
-    /// removed), the Bay5 default below 3 and the Equator default below 2. A Chop
-    /// Shop default at revision 7 lacking Block is an intentional Block removal and
+    /// removed), the Bay5 default below 3 and the Equator default below 2. A Block
+    /// default at revision 8 lacking Fort and Skybridge is an intentional removal and
     /// stays as it is. The old boolean protects an intentional Equator removal that
     /// resembles a pre-Equator default.
     /// </summary>
     public static string UpgradeOptionalClientAllowlist(string allowlist, int revision, bool equatorMigrationRecorded)
         => revision < OptionalMapsRevision
-           && (string.Equals(allowlist, AutoServiceDefaultClientAllowlist, StringComparison.Ordinal)
+           && (string.Equals(allowlist, YardDefaultClientAllowlist, StringComparison.Ordinal)
+               || revision < 7 && string.Equals(allowlist, AutoServiceDefaultClientAllowlist, StringComparison.Ordinal)
                || revision < 6 && string.Equals(allowlist, IcebergDefaultClientAllowlist, StringComparison.Ordinal)
                || revision < 5 && string.Equals(allowlist, BowlDefaultClientAllowlist, StringComparison.Ordinal)
                || revision < 4 && string.Equals(allowlist, AirPitDefaultClientAllowlist, StringComparison.Ordinal)
@@ -162,7 +183,9 @@ public static class ArenaMapCatalog
                || isAvailable(BowlId)
                || isAvailable(IcebergId)
                || isAvailable(AutoServiceId)
-               || isAvailable(YardId));
+               || isAvailable(YardId)
+               || isAvailable(PrisonId)
+               || isAvailable(RailwayStationId));
 
     /// <summary>
     /// EFT represents both Factory variants with the day tile. Keep the night

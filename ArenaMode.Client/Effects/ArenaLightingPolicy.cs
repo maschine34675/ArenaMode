@@ -116,7 +116,9 @@ internal static class ArenaLightingPolicy
            || string.Equals(locationId?.Trim(), "arena_bowl", StringComparison.OrdinalIgnoreCase)
            || string.Equals(locationId?.Trim(), "arena_iceberg", StringComparison.OrdinalIgnoreCase)
            || string.Equals(locationId?.Trim(), "arena_autoservice", StringComparison.OrdinalIgnoreCase)
-           || string.Equals(locationId?.Trim(), "arena_yard", StringComparison.OrdinalIgnoreCase);
+           || string.Equals(locationId?.Trim(), "arena_yard", StringComparison.OrdinalIgnoreCase)
+           || string.Equals(locationId?.Trim(), "arena_prison", StringComparison.OrdinalIgnoreCase)
+           || string.Equals(locationId?.Trim(), "arena_railwaystation", StringComparison.OrdinalIgnoreCase);
 
     internal static ArenaLightingFrame Evaluate(in ArenaLightingContext context)
     {

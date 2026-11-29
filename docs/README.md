@@ -76,7 +76,7 @@ Marks in the lists below: *(superseded)* means a newer document replaces this on
 - [Release 0.1.2: Arena availability notice, per-mod adapters and verification boundaries](RELEASE-0.1.2.md)
 - [Release 0.1.1: compatibility changes and verification boundaries](RELEASE-0.1.1.md)
 
-## Feature reviews and contracts (219)
+## Feature reviews and contracts (220)
 
 Sorted by file name.
 
@@ -172,6 +172,7 @@ Sorted by file name.
 - [Factory day/night team-spawn exclusions (ten courtyard and underground markers)](reviews/FACTORY-SPAWNS-REVIEW.md)
 - [Failed-start intro/exit ordering and the terminal result exit lease](reviews/FAILED-START-INTRO-REVIEW.md)
 - [Fork quick wins: named arrival gates, fixed seats, no bot backpacks, hold-to-peek table](reviews/FORK-QUICK-WINS-20261108.md)
+- [Fort (arena_prison) and Skybridge (arena_railwaystation) map admission, original pockets as team boxes, two-point Domination (decisions unconfirmed by the owner; offline checks plus the native acceptance of 2026-11-29, unmerged branch)](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)
 - [Team friendly fire: frozen decision, physical ownership and delayed projectiles](reviews/FRIENDLY-FIRE-REVIEW.md)
 - [Friendly markers: native output projection with DLSS](reviews/FRIENDLY-MARKERS-REVIEW.md)
 - [Arena GC threshold: design, measurements and offline checks](reviews/GC-THRESHOLD-REVIEW.md)
@@ -300,12 +301,13 @@ Sorted by file name.
 - [Zombie wave completion and pending spawn ownership](reviews/ZOMBIE-WAVE-PENDING-REVIEW.md)
 - [Zombie opening countdown and protected squad gear refill](reviews/ZOMBIE-WAVE-REFILL-20261015.md)
 
-## Reports (310)
+## Reports (311)
 
 Dated records, newest month first, sorted by file name within a month. Check the cited source commit, installed hashes and stated limits before carrying a result forward.
 
 ### 2026-11
 
+- [Fort and Skybridge native acceptance on GPU-2, 2026-11-29: menu labels, Team DM 4v4 and 10v10, Domination, Deathmatch, Zombies, solo Tactical and a PMC control on both maps (Skybridge without a separate 4v4); capacity 10/10 per side, gates open 2.00 to 3.01 s after the release, the gate-wait question answered, the contract's native items closed or open, the UiBridge sweep false positive](reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)
 - [Release cycle 0.7.0 / Redeploy 1.1.4 on GPU-2, 2026-11-22: Chop Shop Deathmatch with six, Block Team DM with the published ArenaMapPort 0.7.0, a Redeploy respawn on Factory, the Arena session round trip](reports/2026-11/GPU-RELEASE-070-20261122.md)
 - [Branch and worktree collection, 2026-11-22: feature/yard (Block) merged, two branches and nine ArenaMode worktrees plus one Redeploy worktree removed (Fika left out), their ignored files archived, Chop Shop's recommendation back to six](reports/2026-11/WORKTREE-CLEANUP-20261122.md)
 - [Block native acceptance on GPU-2, 2026-11-21: menu, Deathmatch, Team DM 4v4 and 10v10, Domination, solo Zombies, solo Tactical and a PMC control; the first Team DM start refused with USEC 0/10 (seven south start heights) and the fixed build](reports/2026-11/GPU-BLOCK-20261121.md)

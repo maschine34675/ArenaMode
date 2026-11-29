@@ -301,7 +301,7 @@ without the component); a lookup that works is never replaced, and ordinary raid
 are untouched. The substitute is the live `Singleton<LevelSettings>` of the exact
 active raid or of its still-loading, server-armed local game and map; nothing is
 written into Graphics' scene table. Core owns the subsequent camera handoff. Only
-Factory and Labyrinth were run natively with Graphics; the seven ArenaMapPort
+Factory and Labyrinth were run natively with Graphics; the nine ArenaMapPort
 maps are covered by code and offline checks only (`tools/AmandsGraphicsSceneChecks`,
 with mutants) and have not been run natively. Open point: Graphics treats an unknown
 scene like the hideout and writes its own sky, equator and ground colours into the
@@ -452,12 +452,12 @@ must not depend on the selected triple. Read docs/reviews/DOMINATION-OPTIONS-ROU
 Domination owns separate score/time preferences, frozen at match start. Bot
 approaches must be capture-valid and fully reachable; keep the last successfully
 owned route destination separate from any failed alternative for exact cleanup.
-The seven ported maps use original anchors: Equator, Bay5 and Chop Shop one each, AirPit,
-Bowl and Block two each (CapturePointEntity for AirPit and Bowl, the YARD_CAPTURE_POINT_LIGHT roots for Block), Iceberg three, A/B/C. Chop Shop's "X" is the
+The nine ported maps use original anchors: Equator, Bay5 and Chop Shop one each, AirPit,
+Bowl, Block, Fort and Skybridge two each (CapturePointEntity for AirPit and Bowl, the YARD_CAPTURE_POINT_LIGHT roots for Block, the PRISON_CAPTURE_POINT_LIGHT roots for Fort, the YARD_CAPTURE_POINT_LIGHT_02 roots for Skybridge; Fort and Skybridge take the collider floor under each root as height, one constant per point), Iceberg three, A/B/C. Chop Shop's "X" is the
 CAPTURE_POINT light root with all three of its own coordinates (GPU-2 accepted it exactly on
 2026-11-12 and the protected match verified (-369.290, -3.805, 499.490); nothing is substituted); keep the shared projection as it is, see
 docs/reviews/CHOP-SHOP-INTEGRATION-20261112.md. Read docs/reviews/DOMINATION-PORTED-20261026.md.
-Never use the old MapPort modes.json capture_point centroid for AirPit/Bowl/Block: it
+Never use the old MapPort modes.json capture_point centroid for AirPit/Bowl/Block/Fort/Skybridge: it
 averages two distinct objectives (Iceberg's is null). Iceberg's A/B/C are the
 CheckPoint CAPTURE_POINT_LIGHT_02 trigger centres; A (in the pool) and B lie .5 m
 and .4 m below their floors. Never lift them, add a relocation or loosen the
@@ -554,7 +554,7 @@ elimination, then the point, then the timer. Read docs/reviews/TACTICAL-OBJECTIV
 before changing that order, the bridge contract, the lease teardown at every round end or the
 reward rule. The point applies wherever Tactical is admitted and the map has a fixed Domination layout (`Resolve`/`ControlPointCount`,
 not the surveyed layouts of The Lab, The Labyrinth and the Customs areas, which Domination alone uses): besides
-Factory, Bay 5, Air Pit, Bowl and Block (A/B as on Air Pit and Bowl; solo ran natively on 2026-11-21, a PitFireTeam squad did not), on Equator (X), Iceberg (one of A/B/C per round) and Chop Shop (X, solo)
+Factory, Bay 5, Air Pit, Bowl, Block, Fort and Skybridge (A/B as on Air Pit and Bowl; Block solo ran natively on 2026-11-21, a PitFireTeam squad did not; Fort and Skybridge ran solo natively on 2026-11-29, a PitFireTeam squad did not), on Equator (X), Iceberg (one of A/B/C per round) and Chop Shop (X, solo)
 since 2026-11-13, through the existing layout rows with the formation's Destination as navigation anchor.
 In the native runs of 2026-11-13 the point was resolved and announced in every round on those three maps; no
 hold was run (the test timing ends each round when the point appears).
@@ -747,6 +747,21 @@ on GPU-2 on 2026-11-21 (pre-release build 0.6.0+fb2b3af6): Deathmatch with eight
 4v4, solo Zombies, solo Tactical (three rounds, five opponents each) and an ordinary PMC raid all ran without a
 warning or error line; not run: PitFireTeam squads on this map, Gun Game, Deathmatch above eight participants, a
 match played to its result. See docs/reviews/BLOCK-INTEGRATION-20261121.md.
+Fort (arena_prison, MapPort's id and stem `prison`) and Skybridge (arena_railwaystation) are admitted since
+2026-11-29 on the unmerged branch `feature/fort-skybridge` (the lead's decisions, confirmed by the owner the same day): every
+mode, solo and with a PitFireTeam squad, no refusal and no picker hint. 20 and 18 Bot/BotPmc rows on main walkable
+components of 4,162.1 and 4,294.4 m2 (survey read of MapPort's built meshes); MapPort's own coverage check found at
+least 10 rows beyond the 25 m floor on every mesh cell outside the pockets (not run with ArenaMode's selector; the
+FORT-GRID and SKYBRIDGE-GRID pins in `MapModeAdmissionChecks` hold GridMinimum >= 5, ran offline (11 and 10), and if one
+fails the PFT decision in `ArenaAreaCatalog` is to be re-taken, not the number re-pinned). Default eight participants.
+One optional-map revision, 8, covers both: the exact Block default gains both maps, the exact Chop Shop default gains
+Block, Fort and Skybridge only below revision 7 (the Chop Shop alternative of `UpgradeOptionalClientAllowlist` carries
+a `revision < 7` guard, so a Chop Shop default at revision 7, Block removed, stays). Both need an ArenaMapPort build
+that ships them (today only the unreleased `feature/v1.0.0`, which reports 0.7.0 like the published 0.7.0 that has
+neither); detect them by the live location, never by the MapPort version, and name them in no README, Forge text or
+whitelist before an ArenaMapPort release ships them. **Native acceptance ran on 2026-11-29** (every mode solo on
+SPT-GPU-2, no PitFireTeam squad; docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); the owner confirmed the
+decisions on 2026-11-29. See docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md.
 Zombies: a failed infected dispatch reported with its time (`ZombieWavePolicy.ReportFailedDispatch(ref
 state, now)`) holds the wave's next attempt for `FailedDispatchBackoffSeconds` (2 s); the slot is still
 retried. Found on Chop Shop with the seven-row data of 2026-11-12, where the yard centre had no Bot row
@@ -821,7 +836,7 @@ Area selection shares the existing F12 `ExperimentalArea` setting. Map/time/mode
 
 ## Spawns, team boxes and spawn gates
 
-Independent TDM bots on catalog-backed team-box maps (Equator, Bay5, Air Pit, Bowl, Iceberg, Chop Shop and Block)
+Independent TDM bots on catalog-backed team-box maps (Equator, Bay5, Air Pit, Bowl, Iceberg, Chop Shop, Block, Fort and Skybridge)
 own finite exact-body spawn damage shields with first-attack release. Domination has the
 same scope (box maps only, Factory none) and reads its phase through `MatchPhase`: the Team DM
 kill policy `_rules` is null there, so a `_rules?.Phase` read in the shield code silently disables
@@ -916,7 +931,30 @@ scale 1.0) after the release, all twenty formation paths revalidated. Not run: a
 pocket (the test profile is BEAR), a held gate walked into by a player, the north corridor walked during a hold,
 anything heard.
 
-Independent Equator, Bay5, AirPit, Bowl, Iceberg, Chop Shop and Block Team DM use their original team boxes for initial
+**Fort and Skybridge team boxes** (docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md; checked offline and natively accepted on 2026-11-29, see
+docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md; the lead's decisions, confirmed by the owner on 2026-11-29):
+
+Both maps are optional in every mode. Independent TDM and Domination use their authored pockets with twenty private
+`arena-prison-tdm-v1-` / `arena-railwaystation-tdm-v1-` markers each, at the authored heights (no Block-style
+substitution: the offline floors lie within 0.007 m). Fort: USEC north (the corridor behind the portcullis
+`DOORS/SPAWN_GATE_DEF`; x -4.226 .. 8.128, z -6.598 .. 8.656, y 2.3037 .. 6.5; the z minimum is the gate clip, the
+leaf's pocket-side face -6.948 + .35) / BEAR south (the tower room behind `DOORS/Tower_spawn_gate`): an ORIENTED box as
+Bowl's (yaw 285.2254, origin (-9.0134, -103.4461), local half sizes 10.1212 x 16.56735, y -4.9377 .. 2.5) with **no gate
+clip**, because `Bounds` cannot cut an oriented box with a world-aligned plane and the leaf is itself yawed 8.72 degrees;
+about 38.2 m2 of yard in front of the gate therefore lie inside the box and on no complete held path, which only
+removes pickup seeds there. Do not add a world-aligned clip without re-reading the contract. Skybridge: USEC east
+(yaw 90, an exact AABB: x 69.821 .. 82.692, z -14.367 .. -.240, y -1.9425 .. 3.6459) / BEAR west (x -67.360 ..
+-49.560, z -14.201 .. 6.258, y -.3125 .. 5.2759); the gate faces are clips (leaf pocket-side face +/- .35), no height cut
+is needed, and the west x maximum lies 0.010 m inside MapPort's own model edge of the sealed room (-49.55). Known native
+risks: Fort `Bear house (7)` and `(12)` (south-03, south-08), where MapPort's built NavMesh lies 0.31 and 0.16 m above
+the authored y and `Connected` allows 0.3; do not loosen `FloorAndClear`, measure the floors and substitute them as for
+Block if the first start is refused (the first starts on 2026-11-29 were not: 10/10 per side with the authored
+heights, no substitution). Donors `arena_prison-bot-core-01` and `arena_railwaystation-bot-core-04`; anchors
+north-05 / south-02 and east-05 / west-03; the gate watchdog is the ordinary 10 s (drives of 2.0 .. 2.1 s); exits "Fort
+North Gate" / "Fort South Gate" and "Skybridge East Gate" / "Skybridge West Gate" (Fort North Gate's box contains
+north-06 and north-07).
+
+Independent Equator, Bay5, AirPit, Bowl, Iceberg, Chop Shop, Block, Fort and Skybridge Team DM use their original team boxes for initial
 placement and respawns (4–20 total participants). Equator is north USEC / south
 BEAR; Bay5 is east warehouse USEC / southwest depot BEAR. Read
 docs/reviews/BAY5-TEAM-BOXES-REVIEW.md for the map-keyed catalog/runtime. The exact
@@ -934,7 +972,7 @@ team-box opening must never replay deferred native extraction entries.
 Ordinary PMC/Scav extraction and manual Arena match exit remain native.
 Since ArenaMapPort's build of 2026-11-12 every port's two exits stand inside the team pockets (Equator's
 always did; Air Pit South Gate sits at the pocket mouth, its box edge 0.4 m and its centre 2.4 m outside the pocket bound); `Formation.BoothExits` names them
-for all seven formations (USEC pocket first) and stays data: the isolation matches by object and exit name,
+for all nine formations (USEC pocket first) and stays data: the isolation matches by object and exit name,
 nothing reads the positions, and the flares only mark the pockets. A first spawn or a respawn can stand in an
 exit box (Iceberg's Bear house (9) does); that it never extracts is MapPort's observation in Team DM on Bowl
 and Iceberg. This repository's Team DM run on Chop Shop of 2026-11-13 spawned 0.4 m and respawned 0.9 m
@@ -1026,7 +1064,7 @@ Bot pickup objectives (BigBrain companion): before changing them read PICKUP-OBJ
 
 *(handoff lines 2914-2917)*
 
-Participant totals (map screen minus/value/plus, including the player, stored per map and mode under BepInEx 'Map participants'): DM/GG 2-24. Independent Team DM uses even values, 4-24, or 4-20 on team-box maps (`ArenaParticipantPolicy.MaximumFor`); team-box TDM requires an explicit count. Defaults come from `ArenaParticipantPolicy.DefaultTotal`: Equator 4 (an older preset of 2026-09-21, not derived from rows); Bay5/AirPit/Bowl/Iceberg/Block 8; Chop Shop 6 (6 until 2026-11-13, 8 until 2026-11-22, 6 again by the owner's decision; a saved value is not migrated); Labs 16; Labyrinth 8; Factory and others 10.
+Participant totals (map screen minus/value/plus, including the player, stored per map and mode under BepInEx 'Map participants'): DM/GG 2-24. Independent Team DM uses even values, 4-24, or 4-20 on team-box maps (`ArenaParticipantPolicy.MaximumFor`); team-box TDM requires an explicit count. Defaults come from `ArenaParticipantPolicy.DefaultTotal`: Equator 4 (an older preset of 2026-09-21, not derived from rows); Bay5/AirPit/Bowl/Iceberg/Block/Fort/Skybridge 8; Chop Shop 6 (6 until 2026-11-13, 8 until 2026-11-22, 6 again by the owner's decision; a saved value is not migrated); Labs 16; Labyrinth 8; Factory and others 10.
 
 *(handoff lines 2966-2969)*
 

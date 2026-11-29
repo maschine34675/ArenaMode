@@ -25,6 +25,20 @@ $faults = @(
     @{ Name='block-lifted-point'; Path=$layout; Property='LayoutSource';
        Find='private const float BlockControlPointY = 6.1262f;'; Replace='private const float BlockControlPointY = 6.6262f;';
        Failure='individual source anchors and labels are preserved instead of aggregate centroids' },
+    # Fort and Skybridge carry one height constant per point (the floor under each light root), so each point has its own
+    # lifted-point mutant; the same per-point assertion (authored coordinates, exact) rejects every one of them.
+    @{ Name='fort-lifted-point-a'; Path=$layout; Property='LayoutSource';
+       Find='private const float FortControlPointAY = 4.126f;'; Replace='private const float FortControlPointAY = 4.626f;';
+       Failure='individual source anchors and labels are preserved instead of aggregate centroids' },
+    @{ Name='fort-lifted-point-b'; Path=$layout; Property='LayoutSource';
+       Find='private const float FortControlPointBY = 2.052f;'; Replace='private const float FortControlPointBY = 2.552f;';
+       Failure='individual source anchors and labels are preserved instead of aggregate centroids' },
+    @{ Name='skybridge-lifted-point-a'; Path=$layout; Property='LayoutSource';
+       Find='private const float SkybridgeControlPointAY = 1.40f;'; Replace='private const float SkybridgeControlPointAY = 1.90f;';
+       Failure='individual source anchors and labels are preserved instead of aggregate centroids' },
+    @{ Name='skybridge-lifted-point-b'; Path=$layout; Property='LayoutSource';
+       Find='private const float SkybridgeControlPointBY = 6.0003f;'; Replace='private const float SkybridgeControlPointBY = 6.5003f;';
+       Failure='individual source anchors and labels are preserved instead of aggregate centroids' },
     @{ Name='one-point-renamed'; Path=$layout; Property='LayoutSource';
        Find='new Point("X", 1.28f, .25f, 4.22f)'; Replace='new Point("A", 1.28f, .25f, 4.22f)';
        Failure='individual source anchors and labels are preserved instead of aggregate centroids' },
@@ -125,10 +139,10 @@ $faults = @(
        Find='!string.Equals(_areaId, ActiveAreaId, StringComparison.Ordinal)'; Replace='false';
        Failure='bounded area cannot borrow a full map objective layout' },
     # Admission (ArenaAreaCatalog) and the layout (DominationMapLayout) answer one question from two files.
-    # Dropping the last whole-map exclusion (the Block link now) admits maps for which the layout has no row. (An unconditional
+    # Dropping the last whole-map exclusion (the Skybridge link now) admits maps for which the layout has no row. (An unconditional
     # `return true` in the same block dies earlier, at 'the shared catalogue admits the area under test'.)
     @{ Name='catalogue-admits-map-without-layout'; Path=$catalog; Property='AreaCatalogSource';
-       Find='&& !string.Equals(map, ArenaMapCatalog.YardId, StringComparison.OrdinalIgnoreCase)'; Replace='&& false';
+       Find='&& !string.Equals(map, ArenaMapCatalog.RailwayStationId, StringComparison.OrdinalIgnoreCase)))'; Replace='&& false))';
        Failure='the catalogue admits Domination exactly where the layout has points' }
 )
 Test-ArenaSourceFaults -Project (Join-Path $PSScriptRoot 'DominationRuntimeChecks.csproj') -Token 'DOMINATION_RUNTIME_CHECKS_PASSED' -Properties @() -Faults $faults

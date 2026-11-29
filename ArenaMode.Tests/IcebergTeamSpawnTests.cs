@@ -264,6 +264,7 @@ public sealed class IcebergTeamSpawnTests
     [Theory]
     [InlineData("arena_equator")] [InlineData("arena_bay5")] [InlineData("arena_airpit")] [InlineData("arena_bowl")]
     [InlineData("arena_autoservice")] [InlineData("arena_yard")]
+    [InlineData("arena_prison")] [InlineData("arena_railwaystation")]
     public void ForeignPrivateMarkerCannotEnterTheIcebergFormation(string foreignMap)
     {
         var foreign = ArenaTeamBoxCatalog.Find(foreignMap)!;
