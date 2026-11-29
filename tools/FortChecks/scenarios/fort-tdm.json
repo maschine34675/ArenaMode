@@ -1,6 +1,6 @@
 {
   "name": "fort-tdm",
-  "description": "Fort Team Deathmatch in the original TeamFight pockets (USEC north on the pier behind the portcullis, BEAR south in the sealed tower room): markers restored, formation ready, gates held then opened with all twenty paths revalidated, both factions alive, the routes from the field to both capture points and to the donor row, player death and respawn into the pocket. Prepared for the first native run; not run.",
+  "description": "Fort Team Deathmatch in the original TeamFight pockets (USEC north on the pier behind the portcullis, BEAR south in the sealed tower room): markers restored, formation ready, gates held then opened with all twenty paths revalidated, both factions alive, the routes from the field to both capture points and to the donor row, player death and respawn into the pocket. Run natively on SPT-GPU-2 on 2026-11-29, passed, 4v4 (evidence artifacts/fort-skybridge-20261129/native/fort-tdm-4v4) and with participants=20 at MapPort drive scale 1.0 (evidence artifacts/fort-skybridge-20261129/native/fort-tdm-10v10-scale1).",
   "host": "host2",
   "parameters": {
     "participants": { "default": 8 },

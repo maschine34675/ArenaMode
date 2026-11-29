@@ -1,6 +1,6 @@
 {
   "name": "fort-pmc",
-  "description": "Ordinary PMC raid on Fort as the isolation control: no Team DM, Domination or pickup lines, player alive, no errors. The raid ends through the map's own exit \"Fort South Gate\": the player is placed in its box (-12.5, -0.42, -99.95) in the sealed south tower room and extracts after its 8 s, so the test profile keeps its gear. Needs a gpu-run catalogue entry for the map key \"fort\" in UiBridge's arenaCatalog.mjs, which is NOT added yet (UiBridge was not edited); without it this scenario cannot start. Prepared for the first native run; not run.",
+  "description": "Ordinary PMC raid on Fort as the isolation control: no Team DM, Domination or pickup lines, player alive, no errors. The raid ends through the map's own exit \"Fort South Gate\": the player is placed in its box (-12.5, -0.42, -99.95) in the sealed south tower room and extracts after its 8 s, so the test profile keeps its gear. Needs a gpu-run catalogue entry for the map key \"fort\" in UiBridge's arenaCatalog.mjs, which now has it (UiBridge c9df9bc, local, not pushed). Run natively on SPT-GPU-2 on 2026-11-29, passed (evidence artifacts/fort-skybridge-20261129/native/fort-pmc).",
   "host": "host2",
   "steps": [
     { "step": "status", "name": "status" },

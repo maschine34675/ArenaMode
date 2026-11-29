@@ -554,7 +554,7 @@ elimination, then the point, then the timer. Read docs/reviews/TACTICAL-OBJECTIV
 before changing that order, the bridge contract, the lease teardown at every round end or the
 reward rule. The point applies wherever Tactical is admitted and the map has a fixed Domination layout (`Resolve`/`ControlPointCount`,
 not the surveyed layouts of The Lab, The Labyrinth and the Customs areas, which Domination alone uses): besides
-Factory, Bay 5, Air Pit, Bowl, Block, Fort and Skybridge (A/B as on Air Pit and Bowl; Block solo ran natively on 2026-11-21, a PitFireTeam squad did not; Fort and Skybridge have not run natively), on Equator (X), Iceberg (one of A/B/C per round) and Chop Shop (X, solo)
+Factory, Bay 5, Air Pit, Bowl, Block, Fort and Skybridge (A/B as on Air Pit and Bowl; Block solo ran natively on 2026-11-21, a PitFireTeam squad did not; Fort and Skybridge ran solo natively on 2026-11-29, a PitFireTeam squad did not), on Equator (X), Iceberg (one of A/B/C per round) and Chop Shop (X, solo)
 since 2026-11-13, through the existing layout rows with the formation's Destination as navigation anchor.
 In the native runs of 2026-11-13 the point was resolved and announced in every round on those three maps; no
 hold was run (the test timing ends each round when the point appears).
@@ -752,16 +752,16 @@ Fort (arena_prison, MapPort's id and stem `prison`) and Skybridge (arena_railway
 mode, solo and with a PitFireTeam squad, no refusal and no picker hint. 20 and 18 Bot/BotPmc rows on main walkable
 components of 4,162.1 and 4,294.4 m2 (survey read of MapPort's built meshes); MapPort's own coverage check found at
 least 10 rows beyond the 25 m floor on every mesh cell outside the pockets (not run with ArenaMode's selector; the
-FORT-GRID and SKYBRIDGE-GRID pins in `MapModeAdmissionChecks` hold GridMinimum >= 5, have not been run yet, and if one
+FORT-GRID and SKYBRIDGE-GRID pins in `MapModeAdmissionChecks` hold GridMinimum >= 5, ran offline (11 and 10), and if one
 fails the PFT decision in `ArenaAreaCatalog` is to be re-taken, not the number re-pinned). Default eight participants.
 One optional-map revision, 8, covers both: the exact Block default gains both maps, the exact Chop Shop default gains
 Block, Fort and Skybridge only below revision 7 (the Chop Shop alternative of `UpgradeOptionalClientAllowlist` carries
 a `revision < 7` guard, so a Chop Shop default at revision 7, Block removed, stays). Both need an ArenaMapPort build
 that ships them (today only the unreleased `feature/v1.0.0`, which reports 0.7.0 like the published 0.7.0 that has
 neither); detect them by the live location, never by the MapPort version, and name them in no README, Forge text or
-whitelist before an ArenaMapPort release ships them. **No native run has happened on either map**: the owner asked
-for the in-game tests to wait until MapPort finishes the maps. See
-docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md.
+whitelist before an ArenaMapPort release ships them. **Native acceptance ran on 2026-11-29** (every mode solo on
+SPT-GPU-2, no PitFireTeam squad; docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); the decisions are still
+unconfirmed by the owner. See docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md.
 Zombies: a failed infected dispatch reported with its time (`ZombieWavePolicy.ReportFailedDispatch(ref
 state, now)`) holds the wave's next attempt for `FailedDispatchBackoffSeconds` (2 s); the slot is still
 retried. Found on Chop Shop with the seven-row data of 2026-11-12, where the yard centre had no Bot row
@@ -931,8 +931,8 @@ scale 1.0) after the release, all twenty formation paths revalidated. Not run: a
 pocket (the test profile is BEAR), a held gate walked into by a player, the north corridor walked during a hold,
 anything heard.
 
-**Fort and Skybridge team boxes** (docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md; offline only, the lead's
-decisions, not confirmed by the owner, no native run):
+**Fort and Skybridge team boxes** (docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md; checked offline and natively accepted on 2026-11-29, see
+docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md; the lead's decisions, not confirmed by the owner):
 
 Both maps are optional in every mode. Independent TDM and Domination use their authored pockets with twenty private
 `arena-prison-tdm-v1-` / `arena-railwaystation-tdm-v1-` markers each, at the authored heights (no Block-style
@@ -948,7 +948,8 @@ removes pickup seeds there. Do not add a world-aligned clip without re-reading t
 is needed, and the west x maximum lies 0.010 m inside MapPort's own model edge of the sealed room (-49.55). Known native
 risks: Fort `Bear house (7)` and `(12)` (south-03, south-08), where MapPort's built NavMesh lies 0.31 and 0.16 m above
 the authored y and `Connected` allows 0.3; do not loosen `FloorAndClear`, measure the floors and substitute them as for
-Block if the first start is refused. Donors `arena_prison-bot-core-01` and `arena_railwaystation-bot-core-04`; anchors
+Block if the first start is refused (the first starts on 2026-11-29 were not: 10/10 per side with the authored
+heights, no substitution). Donors `arena_prison-bot-core-01` and `arena_railwaystation-bot-core-04`; anchors
 north-05 / south-02 and east-05 / west-03; the gate watchdog is the ordinary 10 s (drives of 2.0 .. 2.1 s); exits "Fort
 North Gate" / "Fort South Gate" and "Skybridge East Gate" / "Skybridge West Gate" (Fort North Gate's box contains
 north-06 and north-07).

@@ -14,7 +14,7 @@ row inside one, the donor row exact); both are registered in `tools/verification
 `BlockTeamBoxChecks` are.
 
 Status: Fort is admitted in code, tests and these harnesses since 2026-11-29 on the branch `feature/fort-skybridge`
-(the lead's decisions, not confirmed by the owner). **No native run has happened.** ArenaMapPort's `feature/v1.0.0`
+(the lead's decisions, not confirmed by the owner). **Native acceptance ran on SPT-GPU-2 on 2026-11-29 and passed** ([report](../../docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); evidence in the ignored `artifacts/fort-skybridge-20261129/native/`). ArenaMapPort's `feature/v1.0.0`
 (installed as `0.7.0+...`, not a release) still carries both maps, and ArenaMode detects them by the live location id,
 never by the MapPort version. Nothing announces the map: README, the Forge description and the whitelist stay as they are
 until an ArenaMapPort release ships it. These checks are offline evidence only (database rules, selector grid, virtual
@@ -30,9 +30,8 @@ Tactical and Zombies with a PitFireTeam squad is to be re-taken, the number is n
 ## Scenarios
 
 `scenarios/` holds six gpu-run scenario files for the native run on SPT-GPU-2, shaped like the files of
-`tools/BlockChecks/scenarios`. **They are prepared and have not been run**; their literals depend on the final marker and
-point coordinates and on the log wording (`Formation.DisplayName`, `TeamDescription`), so read them again once ArenaMapPort
-has finished the map.
+`tools/BlockChecks/scenarios`. **All six ran natively on SPT-GPU-2 on 2026-11-29 and passed** (the 10v10 Team DM run with `--param participants=20`); their literals depend on the marker and
+point coordinates and on the log wording (`Formation.DisplayName`, `TeamDescription`), so read them again if MapPort changes the map.
 
 | File | What it does |
 |---|---|
@@ -51,9 +50,9 @@ not stop them):
 node ../UiBridge/tools/gpu-run/gpu-run.mjs scenario <file> --host host2
 ```
 
-**`fort-pmc.json` cannot start yet.** It names the map by its gpu-run catalogue key `fort`, and UiBridge's
-`arenaCatalog.mjs` has no entry for it: UiBridge was not edited in this work (the lead's decision). Add the catalogue
-entry (the tile text is "ARENA: FORT") before the first run. The other five scenarios use `mapFromMenu` and tolerate a
+**`fort-pmc.json` needs a catalogue entry.** It names the map by its gpu-run catalogue key `fort`; UiBridge's
+`arenaCatalog.mjs` got the entry (the tile text is "ARENA: FORT") during the native cycle, committed as UiBridge `c9df9bc`
+(local, not pushed), and the scenario ran with it. The other five scenarios use `mapFromMenu` and tolerate a
 missing entry.
 
 What the scenarios assume, as on Block:
@@ -69,9 +68,14 @@ What the scenarios assume, as on Block:
 
 Coordinates used: the Team DM routes go to capture point A (1.1455, 4.126, -52.4013), capture point B (-36.2265, 2.052, -55.9183) and the donor row
 (5.45, 4.14, -45.82); the Zombies scenario places the player on the installed `arena_prison-player-usec` row and later on the
-`arena_prison-player-bear` row. The capture-point heights are the floor values of the lead's decision, not measured.
+`arena_prison-player-bear` row. The capture-point heights are the floor values of the lead's decision; the native run of 2026-11-29 read A y 4.126 and
+B y 2.069 (the constant is 2.052, +0.017 m), and the scenario's route points keep the constants.
 
-## What the first native run must check (from the survey and the decisions, none of it measured)
+## What the first native run had to check (the plan from the survey and the decisions, written before the run)
+
+The run of 2026-11-29 closed most of this list; the closed and open items are in the report. Still open after it: a body-and-ray
+survey of the marker heights (capacity 10/10 per side passed without one), a start on `Usec house (10)` or `(11)` inside
+the exit box, the yard strip during a hold, the dry run from the USEC anchor, and every PitFireTeam variant.
 
 - The height of every formation point (`Usec house (n)` and `Bear house (n)`): a body stood on the point, ray down.
   Known risk: `Bear house (7)` (south-03) and `(12)` (south-08), where MapPort's built NavMesh lies about +0.31 m and

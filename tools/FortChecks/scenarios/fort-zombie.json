@@ -1,6 +1,6 @@
 {
   "name": "fort-zombie",
-  "description": "Fort solo Zombies under godmode (an idle player dies within half a minute). The player is placed on the installed arena_prison-player-usec row (north pocket) and later on the arena_prison-player-bear row (south pocket). The first wave has to fill (20 infected) without a dropped request (\"no usable spawn point\" must be absent), at the north row and again after the player moved south. No errors. Prepared for the first native run; not run.",
+  "description": "Fort solo Zombies under godmode (an idle player dies within half a minute). The player is placed on the installed arena_prison-player-usec row (north pocket) and later on the arena_prison-player-bear row (south pocket). The first wave has to fill (20 infected) without a dropped request (\"no usable spawn point\" must be absent), at the north row and again after the player moved south. No errors. Run natively on SPT-GPU-2 on 2026-11-29, passed (evidence artifacts/fort-skybridge-20261129/native/fort-zombie).",
   "host": "host2",
   "steps": [
     {"step": "status", "name": "status"},

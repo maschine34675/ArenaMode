@@ -1,6 +1,6 @@
 {
   "name": "skybridge-zombie",
-  "description": "Skybridge solo Zombies under godmode (an idle player dies within half a minute). The player is placed on the installed arena_railwaystation-player-usec row (east pocket) and later on the arena_railwaystation-player-bear row (west pocket). The first wave has to fill (20 infected) without a dropped request (\"no usable spawn point\" must be absent), at the east row and again after the player moved west. No errors. Prepared for the first native run; not run.",
+  "description": "Skybridge solo Zombies under godmode (an idle player dies within half a minute). The player is placed on the installed arena_railwaystation-player-usec row (east pocket) and later on the arena_railwaystation-player-bear row (west pocket). The first wave has to fill (20 infected) without a dropped request (\"no usable spawn point\" must be absent), at the east row and again after the player moved west. No errors. Run natively on SPT-GPU-2 on 2026-11-29, passed (evidence artifacts/fort-skybridge-20261129/native/skybridge-zombie).",
   "host": "host2",
   "steps": [
     {"step": "status", "name": "status"},

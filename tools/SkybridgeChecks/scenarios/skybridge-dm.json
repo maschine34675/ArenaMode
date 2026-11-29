@@ -1,6 +1,6 @@
 {
   "name": "skybridge-dm",
-  "description": "Skybridge Deathmatch with 8 participants (the default of the map): generic admission (no team boxes), bots alive, in-game still, no dropped spawn request, no errors. Prepared for the first native run; not run.",
+  "description": "Skybridge Deathmatch with 8 participants (the default of the map): generic admission (no team boxes), bots alive, in-game still, no dropped spawn request, no errors. Run natively on SPT-GPU-2 on 2026-11-29, passed (evidence artifacts/fort-skybridge-20261129/native/skybridge-dm).",
   "host": "host2",
   "parameters": { "participants": { "default": 8 }, "minBots": { "default": 3 } },
   "steps": [

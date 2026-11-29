@@ -1,6 +1,6 @@
 {
   "name": "fort-tactical-solo",
-  "description": "Solo Tactical on Fort (arena map; the map parameter also takes the other Arena map names): three rounds under short timings (set Tactical/BuySeconds 5 and Tactical/RoundSeconds 60 through the bridge with persist=false first). Round 1 starts from a Player row; it ends by the timer or by the player's death, whichever the bots manage (the report's log shows which); round 2 is ended by a test-hook death. Every round has to go live with five opponents, with no dropped or partial squad. No errors. Prepared for the first native run; not run.",
+  "description": "Solo Tactical on Fort (arena map; the map parameter also takes the other Arena map names): three rounds under short timings (set Tactical/BuySeconds 5 and Tactical/RoundSeconds 60 through the bridge with persist=false first). Round 1 starts from a Player row; it ends by the timer or by the player's death, whichever the bots manage (the report's log shows which); round 2 is ended by a test-hook death. Every round has to go live with five opponents, with no dropped or partial squad. No errors. Run natively on SPT-GPU-2 on 2026-11-29, passed (evidence artifacts/fort-skybridge-20261129/native/fort-tactical-solo).",
   "host": "host2",
   "parameters": {"map": {"default": "FORT"}},
   "steps": [

@@ -14,7 +14,7 @@ row inside one, the donor row exact); both are registered in `tools/verification
 `BlockTeamBoxChecks` are.
 
 Status: Skybridge is admitted in code, tests and these harnesses since 2026-11-29 on the branch `feature/fort-skybridge`
-(the lead's decisions, not confirmed by the owner). **No native run has happened.** ArenaMapPort's `feature/v1.0.0`
+(the lead's decisions, not confirmed by the owner). **Native acceptance ran on SPT-GPU-2 on 2026-11-29 and passed** ([report](../../docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); evidence in the ignored `artifacts/fort-skybridge-20261129/native/`). ArenaMapPort's `feature/v1.0.0`
 (installed as `0.7.0+...`, not a release) still carries both maps, and ArenaMode detects them by the live location id,
 never by the MapPort version. Nothing announces the map: README, the Forge description and the whitelist stay as they are
 until an ArenaMapPort release ships it. These checks are offline evidence only (database rules, selector grid, virtual
@@ -30,9 +30,8 @@ Tactical and Zombies with a PitFireTeam squad is to be re-taken, the number is n
 ## Scenarios
 
 `scenarios/` holds six gpu-run scenario files for the native run on SPT-GPU-2, shaped like the files of
-`tools/BlockChecks/scenarios`. **They are prepared and have not been run**; their literals depend on the final marker and
-point coordinates and on the log wording (`Formation.DisplayName`, `TeamDescription`), so read them again once ArenaMapPort
-has finished the map.
+`tools/BlockChecks/scenarios`. **All six ran natively on SPT-GPU-2 on 2026-11-29 and passed** (the 10v10 Team DM run with `--param participants=20`); their literals depend on the marker and
+point coordinates and on the log wording (`Formation.DisplayName`, `TeamDescription`), so read them again if MapPort changes the map.
 
 | File | What it does |
 |---|---|
@@ -51,9 +50,9 @@ not stop them):
 node ../UiBridge/tools/gpu-run/gpu-run.mjs scenario <file> --host host2
 ```
 
-**`skybridge-pmc.json` cannot start yet.** It names the map by its gpu-run catalogue key `skybridge`, and UiBridge's
-`arenaCatalog.mjs` has no entry for it: UiBridge was not edited in this work (the lead's decision). Add the catalogue
-entry (the tile text is "ARENA: SKYBRIDGE") before the first run. The other five scenarios use `mapFromMenu` and tolerate a
+**`skybridge-pmc.json` needs a catalogue entry.** It names the map by its gpu-run catalogue key `skybridge`; UiBridge's
+`arenaCatalog.mjs` got the entry (the tile text is "ARENA: SKYBRIDGE") during the native cycle, committed as UiBridge `c9df9bc`
+(local, not pushed), and the scenario ran with it. The other five scenarios use `mapFromMenu` and tolerate a
 missing entry.
 
 What the scenarios assume, as on Block:
@@ -69,9 +68,16 @@ What the scenarios assume, as on Block:
 
 Coordinates used: the Team DM routes go to capture point A (9.6025, 1.40, 20.0387), capture point B (8.5455, 6.0003, -23.4783) and the donor row
 (-0.9, 1.43, 30.44); the Zombies scenario places the player on the installed `arena_railwaystation-player-usec` row and later on the
-`arena_railwaystation-player-bear` row. The capture-point heights are the floor values of the lead's decision, not measured.
+`arena_railwaystation-player-bear` row. The capture-point heights are the floor values of the lead's decision; the native run of 2026-11-29 read A y 1.400 and
+B y 6.000 (B's constant is 6.0003).
 
-## What the first native run must check (from the survey and the decisions, none of it measured)
+## What the first native run had to check (the plan from the survey and the decisions, written before the run)
+
+The run of 2026-11-29 closed most of this list; the closed and open items are in the report. Still open after it: a start on
+`Usec house (5)` or `Bear house (6)` inside an exit box, bot spawns at `core-01` and `core-07`, gates (3) and (4) walked with a
+bot, the small mesh components and the east roof component, the dry run from the USEC anchor, and every PitFireTeam variant.
+UiBridge's sweep rejected capture point B in the 10v10 run as `crosses_geometry` (a stair ramp, a false positive); the
+check of B itself passed (`Domination points verified`).
 
 - Hold the gates natively and read the held NavMesh path corners against the clipped faces: west x max -49.560 (MapPort's
   own model edge of the sealed room is -49.55, so the face lies 0.010 m inside it) and east x min 69.821 (the model's

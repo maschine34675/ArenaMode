@@ -16,11 +16,12 @@ SKYBRIDGE"; Arena's own location row calls the second one "SkyBridge"). The C# m
 (`Prison`), the tests, harnesses and log labels follow the player-facing names (`FortMapTests`, `tools/FortChecks`,
 `FORT-GRID`, ...), as Block's do.
 
-**Status in one line.** Admission, team boxes and Domination for both maps are implemented and were checked offline only
-(the xunit suite and the verification runner over 113 selected steps, see "Verification"); native acceptance waits until
-ArenaMapPort finishes both maps, at the owner's word. **No native run exists for either map, and no ArenaMode build that
-knows them was ever installed or started.** Every decision under "Decisions" is the lead's and has not been confirmed by
-the owner.
+**Status in one line.** Admission, team boxes and Domination for both maps are implemented and were first checked offline
+(the xunit suite and the verification runner over 113 selected steps, see "Verification"); native acceptance then ran on
+SPT-GPU-2 on 2026-11-29, once ArenaMapPort had finished both maps: thirteen scenarios passed (see "Native acceptance
+(2026-11-29)" and [the report](../reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)). The text of this document outside that
+section was written before the run and says "native" where it means the plan. Every decision under "Decisions" is the
+lead's and has not been confirmed by the owner.
 
 **MapPort requirement and detection.** Both maps exist only in an ArenaMapPort build that ships `arena_prison` and
 `arena_railwaystation`. Today that is MapPort's unreleased branch `feature/v1.0.0`: its `HEAD` was `8b6b6ff` (2026-11-29
@@ -58,7 +59,7 @@ under a new version number. This document is a record of work on two unreleased 
   live location is not available.
 - Presentation: gold **FORT** and **SKYBRIDGE** labels (`ArenaPortedMapPresentation.DisplayName`) at MapPort's own
   marker positions (Fort 234/731, Skybridge 867/300); there is no `_reposition` entry. The label position was not looked
-  at on a screen; MapPort's Skybridge marker is a default the owner has not seen. Server time, no relabel
+  at on a screen (seen on 2026-11-29: legible and overlapping nothing; see the native acceptance table, item 6); MapPort's Skybridge marker is a default the owner has not seen. Server time, no relabel
   (`UsesServerTime` is true for both in MapPort's descriptors).
 - Pickups (`ArenaPickupMapLayout.Supports`, built only from the current raid's Bot/BotPmc rows), phase lighting
   (`ArenaLightingPolicy.SupportsMap`) and both PitFireTeam coverless adapters (`PitFireTeamPortedMapSpawns`,
@@ -394,8 +395,8 @@ plan records the author's "Namen passen" of 2026-11-29 as settling "Arena: Fort"
    `ArenaBotSpawnFilter.IsExcludedPoint`) gave a grid minimum of 11 for Fort (near -16.8, -61.0) and 10 for Skybridge
    (near -31.5, 13.6), and at least 16 usable rows over the twenty start points of both maps; the same script reproduced
    Block's documented 9. `FORT-GRID`, `SKYBRIDGE-GRID`, `FORT-POCKETS`, `SKYBRIDGE-POCKETS`, `FORT-PLAYER-ROWS` and
-   `SKYBRIDGE-PLAYER-ROWS` in `MapModeAdmissionChecks` pin ArenaMode's real selector at five distant rows; **they have
-   not been run**. If a grid minimum comes out below five, the PitFireTeam decision in `ArenaAreaCatalog` is re-taken,
+   `SKYBRIDGE-PLAYER-ROWS` in `MapModeAdmissionChecks` pin ArenaMode's real selector at five distant rows; they ran
+   offline with grid minimums 11 (Fort) and 10 (Skybridge), see Verification. If a grid minimum comes out below five, the PitFireTeam decision in `ArenaAreaCatalog` is re-taken,
    not the number re-pinned. Neither mode ran on any PitFireTeam squad on these maps, and none has run on a map with
    Skybridge's three floors (the survey's inferred risk).
 5. **Both PitFireTeam adapter chains list both ids** (`PitFireTeamPortedMapSpawns`, `PitFireTeamPortedMapCombat`),
@@ -441,12 +442,13 @@ plan records the author's "Namen passen" of 2026-11-29 as settling "Arena: Fort"
 
 ## Native checks pending
 
-Nothing in this list has been measured. It is complete for a first native run once ArenaMapPort says both maps are
+Nothing in this list had been measured when it was written; the state of each item after the native run is in "Native
+acceptance (2026-11-29)" below. It was complete for a first native run once ArenaMapPort said both maps were
 finished; every item that depends on MapPort data must first re-read the settled build's rows, exits, bounds and gates,
 because MapPort still has bot rows, exits and gate numbers open ("a changed row, exit or bound is a MapPort change to
 re-decide here, not to re-pin silently"). Prepared scenarios: `tools/FortChecks/scenarios/` and
 `tools/SkybridgeChecks/scenarios/` (`*-dm`, `*-tdm`, `*-dom`, `*-zombie`, `*-tactical-solo`, `*-pmc`, shaped like Block's;
-none has run).
+none had run then; all twelve ran on 2026-11-29).
 
 Both maps:
 
@@ -497,7 +499,48 @@ Skybridge:
 
 UiBridge: the gpu-run catalogue (`arenaCatalog.mjs`) has no entry for the tiles "ARENA: FORT" and "ARENA: SKYBRIDGE".
 `fort-pmc.json` and `skybridge-pmc.json` name the map by the catalogue keys `fort` and `skybridge` and cannot start until
-they exist; the other five scenarios per map use `mapFromMenu`. UiBridge was not edited.
+they exist; the other five scenarios per map use `mapFromMenu`. UiBridge was not edited. (Closed on 2026-11-29: UiBridge `c9df9bc`, local, not pushed, carries the entries.)
+
+## Native acceptance (2026-11-29)
+
+The native cycle ran on SPT-GPU-2 on 2026-11-29 after ArenaMapPort finished both maps, at the owner's word ("die maps
+sind jetzt auch fertig und können ingame getestet werden"). The lead first re-read the installed data against MapPort's
+repository (byte-identical `base.json` files, no pinned value changed), then installed the test build
+`0.7.0+2c236aff` over MapPort `0.7.0+872db46a` (`feature/v1.0.0`, unreleased). Thirteen scenarios ran, seven on Fort and
+six on Skybridge, all steps ok; no exported log holds an error-level line and no scenario window holds a warning from
+ArenaMode or ArenaMapPort. The full record, with the decisive log lines, the gate timing and the warnings counted per
+run, is [GPU-FORT-SKYBRIDGE-20261129.md](../reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md). The state of each item of
+"Native checks pending" (the numbers are that list's):
+
+| # | State | What the run showed |
+|---|---|---|
+| 1 | **Open** | No pre-survey (body or ray on each marker) was run; the settled heights were not read. |
+| 2 | **Closed** | USEC 10/10 and BEAR 10/10 safe connected places on both maps, with 4 required (Fort 4v4, both Domination runs) and with 10 required (both 10v10 runs), counted under the hold; no refusal. |
+| 3 | **Closed** | Every probed gate sealed during the hold (2 parts Fort, 8 Skybridge), open after the release, all twenty paths revalidated; gates open 2.00 to 2.01 s after the release at drive scale 0.50 and 3.01 s at 1.0, against the 10 s watchdog. Corners not read one by one. |
+| 4 | **Partly open** | The route from the BEAR start to the donor-row point was accepted on both maps (Fort 78.1 m and 70.0 m, Skybridge 79.5 m); no dry run from the USEC anchor. |
+| 5 | **Closed** | Fort `A=(1.145, 4.126, -52.401); B=(-36.227, 2.069, -55.918)`, Skybridge `A=(9.602, 1.400, 20.039); B=(8.546, 6.000, -23.478)`; objective routes from both opened boxes verified on both; pickups `placed=6/6` on every run. |
+| 6 | **Closed** | FORT and SKYBRIDGE legible on the location screen with the Arena panel open, overlapping nothing; the tile offered under all five modes. |
+| 7 | **Closed**, PitFireTeam **open** | Deathmatch with 8, solo Tactical (5 opponents live in rounds 1 to 3) and solo Zombies (32 of 32 alive at both rows) passed on both maps; no PitFireTeam squad ran. |
+| 8 | **Open** | No Arena run stood inside an exit box; both PMC controls extracted through their map's own exit. |
+| 9 | **Partly open** | `Arena DynamicMaps: Domination objective overlay ready.` on both maps; nothing drawn was looked at. Gun Game, a match played to its result and anything heard are open. |
+| 10 | **Closed in effect** | BEAR 10/10 at 10 required accepted all ten south points, `Bear house (7)` and `(12)` among them, with the authored heights; no substitution. No individual height was read. |
+| 11 | **Closed in effect** | USEC 10/10 under the hold at 4 and 10 required; the held corners were not read. |
+| 12 | **Closed** for the hold and the formation | The south box without a clip passed: sealed, BEAR 10/10, formation complete. The pickup seeds lost in the 38.2 m2 yard strip were not read (`placed=6/6` on every Fort run). |
+| 13 | **Partly open** | 10 USEC bots in the north pocket at 10v10 after the release; the yard strip during a hold was not read. |
+| 14 | **Closed in effect** | The revalidation of all twenty paths passed with the south gate open; no path under it was read separately. |
+| 15 | **Closed** | Fort A at y 4.126 (the constant), B at **2.069** against the constant 2.052 (+0.017 m, the ballistic copy of the same floor). |
+| 16 | **Closed in effect** | BEAR 10/10 (west) and USEC 10/10 (east) under the hold; the 0.010 m margin at the west face was not read directly. |
+| 17 | **Closed** | Skybridge B verified at y 6.000 (constant 6.0003) although its light root lies 0.164 m under the floor; A at 1.400. |
+| 18 | **Closed in effect** | The route to the donor-row point (-0.9, 1.43, 30.44) was accepted (79.5 m); no fall-back needed. |
+| 19 | **Open** | No bot spawn at `core-01` or `core-07` was read; gates (3) and (4) were not walked by a bot. |
+| 20 | **Open** | The small mesh components and the east roof component were not looked at. |
+| UiBridge | **Closed** | The catalogue entries exist as UiBridge `c9df9bc` (local, not pushed); `fort-pmc.json` and `skybridge-pmc.json` ran with them. |
+
+One thing the run showed that the contract did not expect: UiBridge's dry-run sweep rejected Skybridge capture point B as
+`crosses_geometry` (a stair ramp, `Train_mainzone_stairs_COLLIDER`, surface normal (0.00, 0.89, 0.46)) although the path
+was complete; a limit of the sweep, not of ArenaMode (the report's section "The UiBridge sweep false positive"). The
+Decisions above are unchanged and still unconfirmed by the owner; the longest observed gate opening, 3.01 s, supports the
+10 s watchdog (decision 8) without confirming it. The test build stays installed; the branch is not merged and not pushed.
 
 ## Verification
 
@@ -578,6 +621,8 @@ Where a source or a constraint gave a different number or placement than the dec
 
 ## Not claimed
 
+(Written before the native run of 2026-11-29; what that run did not cover is listed in its report under "Not run".)
+
 - **Everything native.** No ArenaMode build that knows either map was installed or started; the team boxes, the gates, the
   heights, the Domination projection, the pickups, every mode and every PitFireTeam variant are offline arguments.
 - The 40 authored marker heights, Fort's `Bear house (7)` and `(12)`, the Fort south box without a clip (and the 38.2 m2
@@ -589,7 +634,8 @@ Where a source or a constraint gave a different number or placement than the dec
 - **The harnesses are offline models.** `FORT-GRID` and `SKYBRIDGE-GRID` run ArenaMode's selector over the installed
   rows, not over a live raid; the team-box harnesses check the catalogue and the installed rows, not the game's physics
   (`FloorAndClear` and `Connected` need the game).
-- The migration was not read back on an installed configuration; the client `Settings.cs` path has no unit test.
+- The migration was not read back on an installed configuration (read back on 2026-11-29: optional-map revision 7 to 8,
+  arena_prison and arena_railwaystation added to General/Maps); the client `Settings.cs` path has no unit test.
 - Nothing was heard or looked at: labels, gate sounds, crowd, monitors, the DynamicMaps overlay; Fika, the killcam and
   AmandsGraphics were not run on these maps.
 - **MapPort release:** neither map may be announced in an ArenaMode release before an ArenaMapPort release ships it under a

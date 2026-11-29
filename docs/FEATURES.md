@@ -169,7 +169,7 @@ Sources: [routes and options](reviews/DOMINATION-OPTIONS-ROUTES-20261027.md),
 - Eliminate the opposing squad to win a round. Solo defaults to **1v5**;
   advanced settings can change the solo squad and timing.
 - Optional **capture point** (default on, `Tactical/Objective`), solo and PitFireTeam: on
-  Factory, Bay 5, Air Pit, Bowl, Block, Fort and Skybridge (Block: solo ran natively on 2026-11-21, a PitFireTeam squad did not; Fort and Skybridge have not run natively), and since 2026-11-13 on Equator, Iceberg and (solo) Chop Shop (there the
+  Factory, Bay 5, Air Pit, Bowl, Block, Fort and Skybridge (Block: solo ran natively on 2026-11-21, a PitFireTeam squad did not; Fort and Skybridge ran solo natively on 2026-11-29, a PitFireTeam squad did not), and since 2026-11-13 on Equator, Iceberg and (solo) Chop Shop (there the
   point was resolved and announced in every round of the native runs of 2026-11-13; no hold was run), one
   verified point of the Domination layout appears after
   60 s of combat (`ObjectiveAfterSeconds`, 0-300); the side that holds it alone for 10 s
@@ -750,9 +750,10 @@ Sources: [replay selection](reviews/KILLCAM-MODES-REVIEW.md),
   eight participants by default (20 and 18 Bot rows), the ordinary 10 s gate watchdog. They need an ArenaMapPort build
   that ships them (today only the unreleased `feature/v1.0.0`, which reports 0.7.0), are detected by the live location,
   never by version, and are not named in the README, the Forge text or the whitelist until an ArenaMapPort release
-  ships them. **Checked offline only; no native run has happened on either map** (waiting for MapPort to finish them), so
-  the start heights (Fort `Bear house (7)` and `(12)` above all), the gate faces, the Domination heights and every
-  PitFireTeam variant are unmeasured ([contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)).
+  ships them. **Checked offline, then natively on SPT-GPU-2 on 2026-11-29** (every mode solo, no PitFireTeam squad: 10/10 safe
+  places per side, gates open 2.00 to 3.01 s after the release, Domination points verified, no error line;
+  [report](reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)); every PitFireTeam variant, Gun Game and a match played to
+  its result are unmeasured ([contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)).
 - Labs excludes bot starts behind both locked extraction gates, preserving
   ordinary player starts.
 - Factory day and night exclude the known unsafe courtyard/underground bot

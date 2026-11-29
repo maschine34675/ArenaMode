@@ -5,7 +5,7 @@ in der Server-Vorbereitung. Historische pauschale Sperren sind entfernt; konkret
 Grenzen der Spawn- und Arealverwaltung bleiben erhalten. Tabelle am 31.10.2026 um
 Bowl, Iceberg und Domination, am 12.11.2026 um Chop Shop ergänzt, am 13.11.2026 bei Tactical auf Equator, Iceberg
 und Chop Shop nach den neuen Botpunkten von ArenaMapPort (Stand 12.11.2026) neu entschieden, am 13.11.2026 bei Domination um Labs,
-Labyrinth und die drei Customs-Areale erweitert, am 14.11.2026 auf ArenaMapPort 0.6.0 bezogen, am 21.11.2026 um Block ergänzt, am 22.11.2026 auf ArenaMapPort 0.7.0 bezogen, am 29.11.2026 um Fort und Skybridge ergänzt (nur im Code und offline geprüft, nativ nicht gelaufen); der übrige Text ist
+Labyrinth und die drei Customs-Areale erweitert, am 14.11.2026 auf ArenaMapPort 0.6.0 bezogen, am 21.11.2026 um Block ergänzt, am 22.11.2026 auf ArenaMapPort 0.7.0 bezogen, am 29.11.2026 um Fort und Skybridge ergänzt (offline geprüft, am 29.11.2026 nativ auf SPT-GPU-2 abgenommen, ohne PFT-Trupp); der übrige Text ist
 der Stand vom 17.10.2026, wo nicht anders vermerkt.
 
 | Karte | Deathmatch / Gun Game | Team DM | Domination | Tactical solo / PFT | Zombies solo / PFT |
@@ -17,8 +17,8 @@ der Stand vom 17.10.2026, wo nicht anders vermerkt.
 | Iceberg (Karte seit ArenaMapPort 0.5.0; die 17 Botpunkte für Tactical ab ArenaMapPort 0.6.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, drei Punkte (A/B/C) | Ja / Ja: 17 Botpunkte, in der alten Kartenmitte mindestens neun über 25 m (bis 12.11.: Nein) | Ja / Ja |
 | Chop Shop (Karte und Botpunkte ab ArenaMapPort 0.6.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, ein Punkt (X) | Solo ja; PFT nein: in der Hofmitte nur drei bis fünf entfernte Botpunkte (bis 12.11.: Nein) | Solo ja; PFT nein: zu wenig Platz für den Fünfertrupp mit Zombie-Welle |
 | Block (Karte seit ArenaMapPort 0.7.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 18 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens elf über 25 m; solo nativ gelaufen, PFT-Trupp nicht | Ja / Ja; solo nativ gelaufen, PFT-Trupp nicht |
-| Fort (Karte nur im noch nicht veröffentlichten ArenaMapPort-Build `feature/v1.0.0`) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 20 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens zehn über 25 m; nativ nicht gelaufen | Ja / Ja; nativ nicht gelaufen |
-| Skybridge (Karte nur im noch nicht veröffentlichten ArenaMapPort-Build `feature/v1.0.0`) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 18 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens zehn über 25 m; nativ nicht gelaufen | Ja / Ja; nativ nicht gelaufen |
+| Fort (Karte nur im noch nicht veröffentlichten ArenaMapPort-Build `feature/v1.0.0`) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 20 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens zehn über 25 m; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht | Ja / Ja; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht |
+| Skybridge (Karte nur im noch nicht veröffentlichten ArenaMapPort-Build `feature/v1.0.0`) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 18 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens zehn über 25 m; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht | Ja / Ja; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht |
 | Equator (Tactical: 16 Botpunkte ab ArenaMapPort 0.6.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, ein Punkt | Ja / Ja: 16 Botpunkte, neun über 25 m vom Atrium, überall mindestens sechs (bis 12.11.: Nein) | Solo ja; PFT nein: zu wenig Platz für den Fünfertrupp mit Zombie-Welle |
 | Customs, ganze Karte | Nein | Nein | Nein | Nein | Nein |
 | Drei begrenzte Customs-Areale | Ja, mit Teilnehmerzahl | Ja, 2v2–5v5 | Ja, je Areal drei Punkte (A/B/C), 2v2–5v5; ohne PitFireTeam | Ja, standardmäßig 1v5 / PMC + 1–4 Begleiter gegen fünf | Ja, solo / PMC + 1–4 Begleiter |
@@ -171,16 +171,18 @@ heute der noch nicht veröffentlichte Zweig `feature/v1.0.0`; er meldet sich wie
 aktivierten Location, nie an der Version, und ohne einen solchen Build werden sie nicht angeboten. Alle Modi sind
 freigegeben, auch Tactical und Zombies mit PFT-Trupp: Fort hat 20, Skybridge 18 Botpunkte, und nach ArenaMapPorts
 eigener Prüfung auf dem gebauten Netz liegen von jeder Stelle außerhalb der Taschen mindestens zehn davon weiter als
-25 m entfernt (mit ArenaModes Auswahlcode ist das nicht gelaufen; die Prüfungen `FORT-GRID` und `SKYBRIDGE-GRID` sind
-geschrieben, aber noch nicht gelaufen, und fällt eine unter fünf, wird die PFT-Freigabe neu entschieden, die Zahl
-nicht neu gesetzt). Team DM und Domination nutzen die ursprünglichen Taschen: Fort USEC Nord (Gang hinter dem
+25 m entfernt (mit ArenaModes Auswahlcode ist das nicht gelaufen; die Prüfungen `FORT-GRID` und `SKYBRIDGE-GRID` liefen offline
+mit 11 und 10, und fällt eine unter fünf, wird die PFT-Freigabe neu entschieden, die Zahl nicht neu gesetzt; ein
+PFT-Trupp lief auf keiner der beiden Karten nativ). Team DM und Domination nutzen die ursprünglichen Taschen: Fort USEC Nord (Gang hinter dem
 Fallgitter) / BEAR Süd (Turmraum hinter dem Tor; die Box ist gedreht und hat keinen Torschnitt, rund 38 m² Hof vor dem
 Tor liegen darin), Skybridge USEC Ost / BEAR West (je ein Raum hinter zwei Schiebetüren). Domination hat auf beiden
-Karten zwei Punkte (A und B). Standard sind acht Teilnehmer, der Tor-Watchdog beträgt die üblichen 10 s. **Nativ ist auf
-keiner der beiden Karten etwas gelaufen**, weil der Besitzer die Spieltests erst nach Abschluss der Arbeiten an den
-Karten will. Offen sind unter anderem die Startpunkt-Höhen (bei Fort `Bear house (7)` und `(12)`), die Torgrenzen gegen
-das gehaltene Netz (bei Skybridge West liegt die Grenze 0,010 m innerhalb von MapPorts Modellrand), die Höhen der
-Domination-Punkte und alle PFT-Läufe. README, Forge-Text und Whitelist nennen die Karten erst, wenn ein
+Karten zwei Punkte (A und B). Standard sind acht Teilnehmer, der Tor-Watchdog beträgt die üblichen 10 s. **Nativ abgenommen**
+wurde am 29.11.2026 auf SPT-GPU-2 gegen den unveröffentlichten MapPort-Build `0.7.0+872db46a`, nachdem die Arbeiten an den
+Karten fertig waren: Team DM (Fort 4v4 und 10v10, Skybridge 10v10), Domination, Deathmatch, Zombies solo, Tactical solo
+und eine normale PMC-Runde liefen auf beiden Karten, mit zehn von zehn sicheren Plätzen je Seite, Toröffnung 2,00 bis
+3,01 s nach der Freigabe und ohne Fehlerzeile ([Bericht](reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)). Nicht
+gelaufen sind unter anderem jeder PFT-Trupp, Gun Game, ein Start in einer Ausgangsbox, ein Spieler auf einem
+USEC-Startpunkt und ein bis zum Ergebnis gespieltes Match. README, Forge-Text und Whitelist nennen die Karten erst, wenn ein
 ArenaMapPort-Release sie ausliefert. Siehe [Fort-und-Skybridge-Integration](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md).
 
 Quellprüfung, Daten und Offline-Nachweise: `CUSTOMS-ALL-MODES-REVIEW.md`,

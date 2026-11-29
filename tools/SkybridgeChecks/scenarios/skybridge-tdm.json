@@ -1,6 +1,6 @@
 {
   "name": "skybridge-tdm",
-  "description": "Skybridge Team Deathmatch in the original TeamFight pockets (USEC east, BEAR west, each a sealed room behind sliding doors): markers restored, formation ready, gates held then opened with all twenty paths revalidated, both factions alive, the routes from the field to both capture points and to the donor row, player death and respawn into the pocket. Prepared for the first native run; not run.",
+  "description": "Skybridge Team Deathmatch in the original TeamFight pockets (USEC east, BEAR west, each a sealed room behind sliding doors): markers restored, formation ready, gates held then opened with all twenty paths revalidated, both factions alive, the routes from the field to both capture points and to the donor row, player death and respawn into the pocket. Run natively on SPT-GPU-2 on 2026-11-29, passed, with participants=20 at MapPort drive scale 1.0 (evidence artifacts/fort-skybridge-20261129/native/skybridge-tdm-10v10-scale1); its routes step showed capture point B rejected by UiBridge's sweep as crosses_geometry, a false positive on a stair ramp (see docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md).",
   "host": "host2",
   "parameters": {
     "participants": { "default": 8 },

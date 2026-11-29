@@ -1,6 +1,6 @@
 {
   "name": "skybridge-dom",
-  "description": "Skybridge Domination with its two capture points A (ground level) and B (the waiting-lounge level): both points verified on the NavMesh (B is the one to read first: its light root lies 0.164 m under the floor; the heights are the lead's decision, not yet measured natively), formation in the pockets, gates opened with all twenty paths revalidated, objective routes from both opened pockets verified, a minute of play. Prepared for the first native run; not run.",
+  "description": "Skybridge Domination with its two capture points A (ground level) and B (the waiting-lounge level): both points verified on the NavMesh (B is the one to read first: its light root lies 0.164 m under the floor; the heights are the lead's decision; read natively on 2026-11-29: A y 1.400, B y 6.000), formation in the pockets, gates opened with all twenty paths revalidated, objective routes from both opened pockets verified, a minute of play. Run natively on SPT-GPU-2 on 2026-11-29, passed (evidence artifacts/fort-skybridge-20261129/native/skybridge-dom).",
   "host": "host2",
   "parameters": {
     "participants": { "default": 8 },
