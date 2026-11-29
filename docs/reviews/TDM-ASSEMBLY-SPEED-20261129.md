@@ -96,3 +96,52 @@ xunit `TeamAssemblySpeedTests` (cadence decision, elapsed formatting, probe line
 `TeamDeathmatchRuntimeChecks/AssemblyCadenceChecks.cs` (fast ready, countdown never shortened, gate polling, refill stays
 at 1 Hz, clean-tick gate, timer text for Team DM and Domination, one summary) with seven mutants in
 `Verify-Regression.ps1`; `BurstIntegration` pins the probe's bracket around `Create` (two mutants).
+
+## Native run (2026-11-29, SPT-GPU-2)
+
+Test build `0.7.0+74aaced3` (client and server, NoDeploy, against Core 1.0.28; ArenaMapPort `0.7.0+872db46`),
+installed on the VM and both GPU hosts (backup of the previous state: `D:\SPT41-Backups\team-assembly\20261129-213940\`),
+driven on SPT-GPU-2 in the Arena session (the host carries mods outside the whitelist). Nine scenarios, all passed; evidence
+(ignored) under `artifacts/team-assembly-20261129/native/<run>/`. Times below are local (UTC+1); the evidence is UTC.
+
+**A works on the real path.** Every team-bot request logged its probe line, for example (Fort 10v10, 21:44:30):
+`Team Deathmatch preparation probe: request 2 (BEAR): create=12.438s = backend 0.853s (LoadBots round trip) + bundles
+11.585s (134 prefab keys) + other 0.000s; frames=1309, mean frame 9.5 ms, max frame 705.7 ms; load boost active during
+it.` and later `request 3 (BEAR): create=2.122s = backend 0.000s (pool hit, no backend call) + bundles 2.122s (83 prefab
+keys)`. The summary of the same run: `USEC: 10 requests, create sum 73.338s max 12.886s, backend sum 0.843s (9 pool
+hits), bundles sum 72.493s` and `BEAR: 9 requests, create sum 61.619s max 12.438s, backend sum 0.853s (8 pool hits),
+bundles sum 60.765s`. So the backend is one LoadBots round trip per faction (0.57 to 0.85 s in every run, the first
+request; all later profiles come from the pool), and **98.8 % of the preparation time is
+`ObjectsFactory.LoadBundlesAndCreatePools`** for the profile's 83 to 185 prefab keys. The mean frame stayed at 9 to 17 ms
+while loading. The probe stayed silent in Deathmatch (not a team call site), as designed.
+
+**B.** Gate opening is noticed 1.23 to 1.27 s after the release in all eight team runs (before: 2.00 to 2.01 s at the same drive
+scale 0.5, [the Fort/Skybridge report](../reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)); the countdown phase line to
+`Live` takes 4.25 to 4.29 s (before 5.00 to 5.01 s). About 0.75 s saved per match, as estimated. Domination on Skybridge
+went through `Domination points verified` and `Domination objective routes from both opened team boxes verified`.
+
+**C.** The HUD showed `ASSEMBLING TEAMS · 0:01` in the status and the notice line at the start of the Fort 10v10
+assembly and counted on (`· 0:3x` read 28 s later).
+
+**Two existing levers tried, neither helps** (Fort and Skybridge Team DM 10v10, set through the bridge with
+`persist=false`, set back after; the `.cfg` kept its values):
+
+| Run (local start) | Setting | Assembly (match started -> countdown) | First request per side | Later requests, median | Seconds per 100 prefab keys, median |
+|---|---|---|---|---|---|
+| Fort, 21:43:48 | defaults (budget x1, async priority Game) | 74.8 s | 12.4 / 12.5 s | 6.47 s | 5.75 |
+| Fort, 21:47:27 | `BotLoadBoostBudget` 3 | 79.0 s | 13.5 / 13.8 s | 6.32 s (293 frames at 17.1 ms instead of 468 at 11.6 ms) | 4.18 |
+| Fort, 21:50:06 | `BotLoadBoostAsyncPriority` High | 57.9 s | 9.1 / 9.1 s | 5.22 s | 3.38 |
+| Fort, 21:52:31 | High again | 51.3 s | 6.0 / 7.5 s | 4.09 s | 2.83 |
+| Skybridge, 21:54:37 | High | 31.8 s | 6.8 / 7.2 s | 2.06 s | 1.46 |
+| Skybridge, 21:56:39 | Game (control) | 35.9 s | 8.3 / 8.7 s | 2.54 s | 1.94 |
+| Fort, 21:58:31 | Game (control) | 36.9 s | 5.3 / 8.4 s | 1.22 s | 1.08 |
+
+A larger step budget buys fewer, longer frames and no time. The async priority looked like a gain until the control
+runs: with the default again, in the same warm game process, both maps assembled as fast or faster. What the runs show
+instead is **warmth**: the first team raids of a fresh game process are slow (Fort 10v10 61.7 to 79.0 s), later raids in
+the same process are about twice as fast (Fort 36.9 s, Skybridge 31.8 to 35.9 s), whatever the two settings say. Whether
+that is the operating system's file cache or bundles EFT keeps loaded across raids is not separated. Both settings stay
+at their defaults. Any comparison of assembly times needs runs in the same warm state.
+
+Not run: a PitFireTeam squad, Tactical and Zombies (their spawn paths do not use the probe or the fast check), a cold
+start per setting.

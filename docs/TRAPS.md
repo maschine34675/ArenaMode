@@ -916,3 +916,9 @@ Traps met while building it:
   after those, not between.
 - **The fast start check is not a second tick.** Anything it did besides `EvaluateMatchStart` (refill, retirement,
   validation) would run unvalidated between two full ticks; the `fast-start-refill` mutant pins that.
+
+- **Team assembly times depend on how warm the game process is (2026-11-29).** In one EFT process the first Team DM
+  10v10 assemblies took 61.7 to 79.0 s on Fort, later ones 36.9 s, and Skybridge 31.8 to 35.9 s; a setting tried between
+  them (`BotLoadBoostAsyncPriority` High) looked like a 25 % gain until a control run with the default in the same warm
+  state was as fast. Compare assembly timings only between runs in the same state (both cold after a fresh start, or both
+  after a warm-up raid), and run a control. See docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md, "Native run".
