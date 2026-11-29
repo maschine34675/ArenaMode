@@ -7,8 +7,8 @@
 and the default of eight are pinned in `MapModeAdmissionChecks`), the filtered Fort xunit
 classes (`FortMapTests`, `FortTeamSpawnTests`, and the neighbour classes the Block filter
 names, the other new map included) and the PFT compiled faults; it fails loudly when the installed MapPort
-build ships no `arena_prison`. The location id is MapPort's, the player-facing name is Fort (the lead's default
-name of 2026-11-29, not confirmed by the owner). The sibling `tools/FortTeamBoxChecks` runs
+build ships no `arena_prison`. The location id is MapPort's, the player-facing name is Fort (the owner's own
+name; MapPort records the author's "Namen passen" of 2026-11-29). The sibling `tools/FortTeamBoxChecks` runs
 the whole suite and the team-box oracles (the installed Player rows inside their boxes, no Bot
 row inside one, the donor row exact); both are registered in `tools/verification-steps.txt`, as `BlockChecks` and
 `BlockTeamBoxChecks` are.

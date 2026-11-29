@@ -1,7 +1,7 @@
 # Fort and Skybridge Arena integration
 
 Date: 2026-11-29, branch `feature/fort-skybridge` (worktree `D:/SPT41/Development/ArenaMode-fort-skybridge`) from
-`master` `60cbe74e`; nothing is committed, merged or pushed when this is written. This adds two optional ArenaMapPort
+`master` `60cbe74e`; committed on the branch (first commit `f515c3ca`), not merged, not pushed. This adds two optional ArenaMapPort
 locations the way Block was added on 21 November ([contract](BLOCK-INTEGRATION-20261121.md)), after Chop Shop
 ([contract](CHOP-SHOP-INTEGRATION-20261112.md)) and Iceberg ([contract](ICEBERG-INTEGRATION-20261031.md)):
 
@@ -17,7 +17,7 @@ SKYBRIDGE"; Arena's own location row calls the second one "SkyBridge"). The C# m
 `FORT-GRID`, ...), as Block's do.
 
 **Status in one line.** Admission, team boxes and Domination for both maps are implemented and were checked offline only
-(the xunit suite and compiled harness projects; the verification runner has not run); native acceptance waits until
+(the xunit suite and the verification runner over 113 selected steps, see "Verification"); native acceptance waits until
 ArenaMapPort finishes both maps, at the owner's word. **No native run exists for either map, and no ArenaMode build that
 knows them was ever installed or started.** Every decision under "Decisions" is the lead's and has not been confirmed by
 the owner.
@@ -201,7 +201,7 @@ west end and 1.28 m at its east end, and was not used.
   north 0.903 m (horizontal, the gate clip, from `Usec house (9)`) and 1.8046 m vertically; south 2.9457 m (vertical, the
   top cut above `Bear house (7)`) and 3.3677 m horizontally, in the oriented box's local axes.
 - The north pocket is a 7 m wide corridor of about 67 m2 on the built mesh (Arena's own mesh 46.4 m2); the south pocket is
-  a 182 m2 room. Ten players in the north pocket are the densest formation of any port (survey inference); the 10v10
+  a room of about 182 m2 (survey reading; the check measured 175.6 m2 behind the gate). Ten players in the north pocket are the densest formation of any port (survey inference); the 10v10
   start there is the case to test first. Only the built mesh the surveys read holds all twenty markers; the installed
   NavMesh and scene bundles are encrypted containers the surveys could not read, so every mesh reading is unverified
   against them.
@@ -265,7 +265,7 @@ was settled natively and held). The east model edge 69.85 is 0.029 m inside 69.8
 - Marker margins pinned (`SkybridgeTeamSpawnTests.SmallestMarkerMarginToItsOwnBoxIsPinned`): east 1.3798 m vertically
   (the floor above the box bottom) and 1.6079 m horizontally (`Usec house (12)` from the z max face); west 0.8398 m
   vertically and 3.2798 m horizontally (`Bear house (12)` from the x min face). No marker is near a clipped gate face
-  (nearest 5.305 m west, 3.094 m east).
+  (nearest 5.695 m west, 3.094 m east).
 - Both pockets lie below the hall floor (y 1.43): the east pocket about 2 m below it. The built-mesh clearance of the
   weakest markers is 0.88 m (east `Usec house (6)`) and 1.23 .. 1.53 m (west (8), (12), (13)).
 
@@ -275,7 +275,7 @@ was settled natively and held). The east model edge 69.85 is 0.029 m inside 69.8
 |---|---|---|
 | Donor and outside destination | installed `arena_prison-bot-core-01` (5.45, 4.14, -45.82) | installed `arena_railwaystation-bot-core-04` (-0.9, 1.43, 30.44) |
 | Row fields (exact floats pinned) | `BotZone_Main`, categories Bot/BotPmc, core 0, delay 4, collider `SpawnSphereParams` radius 25, infiltration "", Sides [Savage] | the same |
-| Why | one of Arena's own AI core points; the largest built-mesh edge clearance of the 20 rows (3.22 m; Block's donor had 5.23); floor 4.126 under it; inside neither box; 7.9 m from A | an unmoved native core point on the hall level, inside neither box (53.75 m from the west box, 76.20 m from the east box), the most evenly placed of the hall-level rows; clearance 2.74 m |
+| Why | one of Arena's own AI core points; the largest built-mesh edge clearance of the 20 rows (3.22 m; Block's donor had 5.23); floor 4.126 under it; inside neither box; 7.9 m from A | an unmoved native core point on the hall level, inside neither box (53.75 m from the west authored bound, 76.20 m from the east authored bound), the most evenly placed of the hall-level rows; clearance 2.74 m |
 | Runner-ups the surveys name | `core-10` (-19.52, 2.18, -37.16), `core-08` (-45.68, 2.04, -42.96) | `core-02` (-42.04, 1.43, 12.9), `core-08` (13.57, 6.02, -25.72) |
 | USEC anchor | `north-05` (index 4, `Usec house (9)`, MapPort `player-usec`) | `east-05` (index 4, `Usec house (9)`, `player-usec`) |
 | BEAR anchor | `south-02` (index 11, `Bear house (6)`, `player-bear`) | `west-03` (index 12, `Bear house (7)`, `player-bear`) |
@@ -320,9 +320,9 @@ comment. The longest drive is 2.1 s at scale 1.0; the match flow polls once a se
 (Chop Shop and Block needed 15 s because their drive is 8 s). The completion contract still requires `GatesOpen` and all
 twenty complete outside paths with floor and capsule checks before combat. `tools/SpawnGateChecks` holds a Fort and a
 Skybridge opening (no abort at 9.99 s with `realtimeSinceStartup` 300, fail closed at 10 s, live at 2.5 s with complete
-paths, one release only); not run. The bot spawn shield and the 20-participant cap follow from
-`ArenaTeamBoxCatalog.Applies`. Bot rows near a gate: Skybridge `core-01` (4.55 m from the west box, 4.41 m from gate (2))
-and `core-07` (5.77 m from the east box); a bot born there stands in front of a pocket gate (native check item).
+paths, one release only); it passed in the runner pass. The bot spawn shield and the 20-participant cap follow from
+`ArenaTeamBoxCatalog.Applies`. Bot rows near a gate: Skybridge `core-01` (4.55 m from the west authored bound, 4.41 m from gate (2))
+and `core-07` (5.77 m from the east authored bound); a bot born there stands in front of a pocket gate (native check item).
 
 ## Domination
 
@@ -353,8 +353,8 @@ start, so a native "Domination points verified" line is the check, **Skybridge B
 Arena polygon). Fort has no `Capture_Zone` object (`capture_zones []`); Skybridge's `Capture_Zone` root (-186.1073,
 18.0384, -23.5941) carries Air Pit's numbers. Each light has its own pair of ring decals (Fort A 7.99 m and 4.28 m wide,
 B 7.11 m and 4.28 m; Skybridge A 7.01 m and 4.29 m, B 8.79 m and 5.51 m; the decal centres lie 0.03 .. 0.56 m from the
-roots in x/z). Distances A to B: Fort 37.54 m horizontal, Skybridge 43.52 m in z (43.76 m in 3D, on two floors, 4.44 m
-apart in height).
+roots in x/z). Distances A to B: Fort 37.54 m horizontal, Skybridge 43.52 m in z (43.76 m in 3D between the light roots,
+which are 4.44 m apart in height; the floors under them are 4.60 m apart).
 
 **The 6 m pickup rows.** The existing rule removes Bot rows within 6 m of a point as pickup seeds. Fort A has two:
 `core-02` (0.62, 8.07, -52.6), 0.56 m away horizontally but 3.94 m above A on the catwalk deck, and `core-07` (2.67, 4.14,
@@ -369,8 +369,9 @@ component also holds samples at y 8.12 within 0.75 m of A (the catwalk deck), so
 Every decision below is the lead's. **The owner has not confirmed any of them.** The owner's own instruction was "bitte
 schonmal die beiden neuen maps Fort und Skybridge in Arena aufnehmen. mit ingame tests aber warten bis die arbeiten an
 den maps abgeschlossen sind" (German; admit both maps now, run the in-game tests only after the work on the maps is
-finished). On the names: MapPort's Fort record notes "Namen passen" from the map's author on 2026-11-29; its Skybridge
-record calls "Skybridge" the lead's default, not a user word. Neither is a confirmation of the ArenaMode decisions.
+finished). On the names: the owner's request names the maps Fort and Skybridge, and MapPort's
+plan records the author's "Namen passen" of 2026-11-29 as settling "Arena: Fort" and "Arena: Skybridge"
+(`D:/ArenaMapPort/docs/PLAN-1.0.0.md`, status of 2026-11-29). That settles the names, not the ArenaMode decisions.
 
 1. **Names.** Ids `arena_prison` and `arena_railwaystation`; player-facing names Fort and Skybridge; C# members
    `PrisonId`/`IsPrison`/`ArenaTeamBoxCatalog.Prison`/`DominationMapLayout.Fort` and
@@ -489,7 +490,7 @@ Skybridge:
     (model edge 69.85).
 17. **Domination B first** (6.0003, root 0.164 m under the floor), then A (1.40); pickups with `core-08` removed.
 18. The donor `core-04`, then `core-02` and `core-08` as fall-backs.
-19. Bot rows near the pockets (`core-01` 4.55 m from the west box, `core-07` 5.77 m from the east box): the spawn shield and
+19. Bot rows near the pockets (`core-01` 4.55 m from the west authored bound, `core-07` 5.77 m from the east authored bound): the spawn shield and
     `ArenaTeamBoxCatalog.Applies`; gates (3) and (4) walked with a bot.
 20. A look at the built mesh's small components over the Skybridge pockets (the survey read only the eight largest
     components; 179 small ones are unread) and at the east roof component (y 7.82).
@@ -526,25 +527,40 @@ Offline only; every dotnet call used `tools/AirPitChecks/NoDeploy.targets` and t
   The boundary pins passed against production on the first run and were not mutation-tested, so they pin the current
   catalogue but have not been shown to catch a regression. Lighting, pickup layout, the PitFireTeam adapter chains, the
   presentation labels and the Domination layouts are Unity client code that `ArenaMode.Tests` does not compile; the
-  harnesses below carry that part, unrun. The client-side migration (`Settings.cs` marker parsing) has no unit test; the
+  harnesses below carry that part. The client-side migration (`Settings.cs` marker parsing) has no unit test; the
   server `ConfigStore` and the shared `UpgradeOptionalClientAllowlist` do.
-- **Harness stage.** Compiled with 0 errors, none run: `AmandsGraphicsSceneChecks` (pin 12 to 14), `AreaConfigChecks`,
+- **Harness stage.** Compiled with 0 errors (run later in the runner pass below): `AmandsGraphicsSceneChecks` (pin 12 to 14), `AreaConfigChecks`,
   `AreaMapPreviewChecks`, `ArenaExtractionChecks`, `ArenaLightingChecks`, `ArenaPickupChecks`, `CompactModeUxChecks`,
   `DominationAdmissionChecks`, `DominationRuntimeChecks`, `EquatorTeamSpawnChecks`, `MapModeAdmissionChecks`,
   `NativeMenuChecks`, `ParticipantMenuChecks`, `PftPortedMapChecks`, `PortedCoverChecks`, `SainExtractGuardChecks`,
   `SoloTacticalSpawnChecks`, `SpawnShieldScopeChecks`, `TeamDeathmatchRuntimeChecks`; `SpawnGateChecks` cannot build alone
   because its `Flow.cs` is generated by its `Verify.ps1`, so it was compiled against a stub with the same members kept
   outside the repository (generated `Flow.cs` untested). The new and changed `Verify.ps1` files and `NegativeControls.ps1`
-  parse; the twelve new scenario JSONs parse. New and changed pins that wait for the runner to confirm them:
+  parse; the twelve new scenario JSONs parse. New and changed pins, confirmed by the runner pass below:
   `MapModeAdmissionChecks` 24 compiled faults (three each for Fort and Skybridge copied from Block: PFT Tactical refused,
   solo Tactical refused, exit literal renamed; `minimumRows` Fort 20 and Skybridge 18, `*-PLAYER-ROWS`, `*-POCKETS`,
   `*-GRID`); `DominationAdmissionChecks` "22 compiled mutants"; `DominationRuntimeChecks` four lifted-point mutants (A and B
-  per map) and the exact floats of the four points, with its Block-era baseline of 1,127 assertions and 38 mutants **not
-  re-measured**; four new compiled faults in `NegativeControls.ps1`; `AreaConfigChecks` migration rows; `NativeMenuChecks`
+  per map) and the exact floats of the four points, now measured at 1,263 assertions and 42 rejected source faults
+  (Block-era baseline 1,127 and 38); four new compiled faults in `NegativeControls.ps1`; `AreaConfigChecks` migration rows; `NativeMenuChecks`
   checking both maps against `YardDefaultClientAllowlist` as the former default. Four harness folders are registered:
   `FortChecks`, `FortTeamBoxChecks`, `SkybridgeChecks`, `SkybridgeTeamBoxChecks`.
-- **Runner pass: pending (the lead fills this in).** Not yet run: `tools/Run-ArenaVerification.ps1 -ChangedSince master`,
-  the four new `Verify.ps1` files, and with them `FORT-GRID` and `SKYBRIDGE-GRID`.
+- **Runner pass (over `f515c3ca`).** `tools/Run-ArenaVerification.ps1 -ChangedSince 60cbe74e` with six workers selected
+  113 of 180 registered steps plus the xunit suite: 112 passed, 2 failed. The xunit step passed (4,930 passed, 3 known
+  skips, 4,933 total). The two red steps, `EquatorMapChecks` and `BlockTeamBoxChecks`, run the whole xunit suite
+  themselves and both failed on one case,
+  `OfflineSessionHelperTests.AnEnterRefusedBeforeTheNormalServerIsTouchedReopensTheNormalGameAndSaysWhy(ownRecordsWiped:
+  False)` (1 of 4,933), the known parallel-load trap of these wrappers; run again alone
+  (`-Harness EquatorMapChecks,BlockTeamBoxChecks -SkipUnitTests -Parallel 1`), both passed. Nothing came from the cache:
+  MapPort's client and server DLLs in the installation changed during the run (MapPort's own work; the two maps'
+  installed `base.json` files are unchanged, dated 2026-11-28). Measured: `MapModeAdmissionChecks` 1,288 assertions and
+  24 compiled faults rejected, `FORT-GRID` "Grid minimum 11 near (-16.8, -61.0)", `SKYBRIDGE-GRID` "Grid minimum 10 near
+  (-31.5, 13.6)" (both at least five, so the PitFireTeam decision stands; Block 9, Iceberg 9, Chop Shop 3);
+  `DominationAdmissionChecks` 22 compiled mutants and 8 wiring controls; `DominationRuntimeChecks` 1,263 assertions and
+  42 source faults rejected; `AreaConfigChecks` 462 assertions (real BepInEx bind, save, reload); `ArenaPickupChecks`
+  561 assertions and 43 compiled faults; `AmandsGraphicsSceneChecks` 83 assertions and 22 source faults; `SpawnGateChecks`,
+  `FortChecks`, `FortTeamBoxChecks`, `SkybridgeChecks` and `SkybridgeTeamBoxChecks` passed. The runner printed
+  "UNREGISTERED tools/AirPitChecks changed": `NegativeControls.ps1` there is a helper the registered steps call, not a step
+  of its own (`FortChecks` and `SkybridgeChecks` ran it, 14 compiled faults rejected in each).
 
 ### Deviations from the lead's decisions
 
@@ -570,9 +586,9 @@ Where a source or a constraint gave a different number or placement than the dec
 - The 0.007 m offline-floor figure, the 38.2 m2 yard strip and the 0.68 m past-gate figure in the catalogue comments come
   from the surveys, not from a measurement of the code stage; the surveys' mesh numbers come from MapPort's build files,
   not the installed encrypted bundles.
-- **The runner and the harness assertions.** None of the new or changed harnesses ran, so `FORT-GRID` and
-  `SKYBRIDGE-GRID` have no ArenaMode number; the independent estimate (11 and 10) is a Python re-implementation of the
-  selector and not a measurement of it.
+- **The harnesses are offline models.** `FORT-GRID` and `SKYBRIDGE-GRID` run ArenaMode's selector over the installed
+  rows, not over a live raid; the team-box harnesses check the catalogue and the installed rows, not the game's physics
+  (`FloorAndClear` and `Connected` need the game).
 - The migration was not read back on an installed configuration; the client `Settings.cs` path has no unit test.
 - Nothing was heard or looked at: labels, gate sounds, crowd, monitors, the DynamicMaps overlay; Fika, the killcam and
   AmandsGraphics were not run on these maps.

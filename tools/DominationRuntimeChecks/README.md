@@ -1,13 +1,12 @@
 # Fixed Domination runtime checks
 
 Run `pwsh -NoProfile -File tools/DominationRuntimeChecks/Verify.ps1`.
-Last measured baseline: 1127 assertions (1059 before Block (arena_yard) joined the tables); all 38 source mutants
-rejected by their intended behavioral assertions, followed by a clean baseline (2026-11-21, with the
-Block row and its mutant `block-lifted-point`; before it 2026-11-13, with the
-world-letter pin and the surveyed-slot layout kind). Fort (arena_prison) and Skybridge (arena_railwaystation)
-are added since (2026-11-29): two rows in the authored table, two more map ids in the equivalence block and in the
-ported-obstruction loop, and four lifted-point mutants (`fort-lifted-point-a/b`, `skybridge-lifted-point-a/b`).
-Those numbers have not been re-measured yet: the assertion and mutant counts above are the Block-era figures.
+Last measured baseline: 1263 assertions; all 42 source mutants rejected by their intended behavioral assertions,
+followed by a clean baseline (2026-11-29, runner pass over `f515c3ca`, with Fort (arena_prison) and Skybridge
+(arena_railwaystation): two rows in the authored table, two more map ids in the equivalence block and in the
+ported-obstruction loop, and four lifted-point mutants `fort-lifted-point-a/b`, `skybridge-lifted-point-a/b`).
+Before it: 1127 assertions and 38 mutants (2026-11-21, with the Block row and its mutant `block-lifted-point`),
+1059 assertions before Block, and 2026-11-13 with the world-letter pin and the surveyed-slot layout kind.
 This small console harness links the production `DominationMapLayout`,
 `DominationRuntime`, both objective policies, TDM phase policy, objective-pickup
 spacing and original team-box catalogs. It has no mod project references or

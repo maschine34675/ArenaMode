@@ -28,16 +28,16 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   PitFireTeam adapter lists; the four new xunit classes, the moved neighbour tests and the changed and four new harness
   folders (`FortChecks`, `FortTeamBoxChecks`, `SkybridgeChecks`, `SkybridgeTeamBoxChecks`, registered in
   `tools/verification-steps.txt`) with twelve prepared native scenarios.
-  **Offline state.** The full xunit suite was run once at the end of the test stage: 4,929 passed, 0 failed, 4 known skips,
-  4,933 total. The harness projects compile; **no harness and no `Run-ArenaVerification.ps1` was run**, so
-  `FORT-GRID` and `SKYBRIDGE-GRID` (`BurstSpawnPointSelector.CountUsable` at least five) have no ArenaMode number yet and
-  several literals in the harnesses (24 compiled faults in `MapModeAdmissionChecks`, 22 mutants in
-  `DominationAdmissionChecks`, the Block-era baselines of `DominationRuntimeChecks`) are unconfirmed. The runner result
-  is recorded in the contract ("Runner pass") once it is run.
+  **Offline state.** `Run-ArenaVerification.ps1 -ChangedSince 60cbe74e` over `f515c3ca`: 113 selected steps plus the
+  xunit suite (4,930 passed, 3 known skips), 112 passed; `EquatorMapChecks` and `BlockTeamBoxChecks` failed on the known
+  `OfflineSessionHelperTests` parallel-load case and passed when run again alone. `FORT-GRID` 11 and `SKYBRIDGE-GRID` 10
+  (at least five needed), 24 compiled faults in `MapModeAdmissionChecks`, 22 mutants in `DominationAdmissionChecks`,
+  1,263 assertions and 42 source faults in `DominationRuntimeChecks`; details in the contract ("Runner pass").
   **Decisions that wait for the owner.** Every decision in the contract is the lead's and has not been confirmed: the
-  names (Fort is MapPort's confirmed name; "Skybridge" is MapPort's own lead default), one revision for both maps,
+  C# member names (the player-facing names Fort and Skybridge are the owner's own; MapPort records the author's "Namen
+  passen" of 2026-11-29), one revision for both maps,
   every mode admitted with no refusal and no picker hint, PitFireTeam included (20 and 18 Bot rows, at least 10
-  beyond 25 m by MapPort's own check, not run with ArenaMode's selector); eight participants by default; the server
+  beyond 25 m by MapPort's own check; ArenaMode's selector grid minimum 11 and 10); eight participants by default; the server
   defaults; the ordinary 10 s gate watchdog; the team-box interiors, above all **Fort's south box without a gate clip**
   (38.2 m2 of yard in front of the gate lie inside it); the authored marker heights with no substitution; the donors
   `arena_prison-bot-core-01` and `arena_railwaystation-bot-core-04`; Domination with two points at the collider floors
@@ -822,8 +822,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 **Fort (`arena_prison`) and Skybridge (`arena_railwaystation`), 2026-11-29, `feature/fort-skybridge` (not merged, not
 pushed; entry under "Released and installed", [contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)):** open are (1) the
-owner's decisions on the contract; (2) the offline runner pass (`Run-ArenaVerification.ps1 -ChangedSince master`, the four new
-`Verify.ps1` files, `FORT-GRID` and `SKYBRIDGE-GRID`), not run; (3) the whole native cycle, which waits until ArenaMapPort
+owner's decisions on the contract; (2) the offline runner pass is done (over `f515c3ca`, see the contract); a change on
+MapPort's side before publication means re-reading the pinned rows and running it again; (3) the whole native cycle, which waits until ArenaMapPort
 has finished both maps, starting with the start heights (Fort `Bear house (7)` and `(12)`), Fort's south box without a
 gate clip, Skybridge's west gate face and the Domination heights; (4) the UiBridge catalogue entries for the two tiles
 (`fort-pmc.json` and `skybridge-pmc.json` cannot start without them) and, on MapPort's side, the donor rows

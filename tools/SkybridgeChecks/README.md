@@ -7,8 +7,8 @@
 and the default of eight are pinned in `MapModeAdmissionChecks`), the filtered Skybridge xunit
 classes (`SkybridgeMapTests`, `SkybridgeTeamSpawnTests`, and the neighbour classes the Block filter
 names, the other new map included) and the PFT compiled faults; it fails loudly when the installed MapPort
-build ships no `arena_railwaystation`. The location id is MapPort's, the player-facing name is Skybridge (the lead's default
-name of 2026-11-29, not confirmed by the owner). The sibling `tools/SkybridgeTeamBoxChecks` runs
+build ships no `arena_railwaystation`. The location id is MapPort's, the player-facing name is Skybridge (the owner's own
+name; MapPort records the author's "Namen passen" of 2026-11-29). The sibling `tools/SkybridgeTeamBoxChecks` runs
 the whole suite and the team-box oracles (the installed Player rows inside their boxes, no Bot
 row inside one, the donor row exact); both are registered in `tools/verification-steps.txt`, as `BlockChecks` and
 `BlockTeamBoxChecks` are.
@@ -94,5 +94,5 @@ Coordinates used: the Team DM routes go to capture point A (9.6025, 1.40, 20.038
 - Whether a start on `Usec house (5)` (east-01, inside the exit box "Skybridge East Gate") or `Bear house (6)` (west-02,
   inside "Skybridge West Gate") starts the 8 s extraction timer.
 - A look at the built mesh's small components over the pockets and at the east roof component (y 7.82).
-- MapPort still has the map open (offline-draft bot rows and exits, gates not walked, a lead's default name): a changed row,
+- MapPort still has the map open (offline-draft bot rows and exits, gates not walked): a changed row,
   exit or bound is a MapPort change to re-decide here, not to re-pin silently.
