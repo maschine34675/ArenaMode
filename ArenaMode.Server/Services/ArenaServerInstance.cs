@@ -54,7 +54,7 @@ internal static class ArenaServerInstance
 
     internal const string OrdinaryStartRefusal =
         "Arena session: only Arena raids can be started on this server. "
-        + "Use RETURN TO NORMAL SESSION in the Arena menu to play ordinary PMC or Scav raids.";
+        + "Use RETURN TO SPT · RESTART in the Arena menu to play ordinary PMC or Scav raids.";
 
     private sealed record State(bool ArenaInstance, IReadOnlyList<ArenaServerModInfo> Mods, string? PolicyHash);
 

@@ -21,7 +21,7 @@ What is compiled unchanged from production:
   (gate active, a policy that loads, no patcher that ran before the gate, every patcher the gate let run allowed by the
   policy as read now, every loaded plugin allowed by the policy
   as read now, server is an Arena instance, the server's mods allowed by the policy as read now, the server's policy
-  hash the gate's, in that order); the START ARENA SESSION offer; per-ping caching; Fika; failure modes.
+  hash the gate's, in that order); the START ARENA · RESTART offer; per-ping caching; Fika; failure modes.
   `SessionReviewChecks.cs` holds the checks added for the reviews of 2026-10-22 and 2026-10-23 (Arena session refusals, patcher
   units, deny wins over dependencies in the refusal, the helper handshake); `SessionPolicyChecks.cs` the third pass
   (an Arena session without a usable policy, the plugins the game loaded, and the order of the session checks).

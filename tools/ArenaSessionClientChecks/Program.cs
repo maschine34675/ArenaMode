@@ -322,7 +322,7 @@ internal static partial class Program
         Equal(offered,
             "Arena runs only with whitelisted mods. Not on the whitelist: Zombie Pack. Start an Arena session to play Arena without them; the game restarts.",
             "The spec's refusal text, with the session sentence");
-        Require(ArenaWhitelistAdmission.CanOfferSessionStart(offered), "The START ARENA SESSION action is offered");
+        Require(ArenaWhitelistAdmission.CanOfferSessionStart(offered), "The START ARENA action is offered");
         Require(!ArenaWhitelistAdmission.CanOfferSessionStart("some other reason") && !ArenaWhitelistAdmission.CanOfferSessionStart(null),
             "The action belongs to the whitelist refusal only");
 
@@ -842,7 +842,7 @@ internal static partial class Program
         Require(Reason() != null && Reason().Contains("Not on the whitelist: ") && Reason().Contains("SAIN"),
             "An edited default file is noticed as well");
 
-        // The START ARENA SESSION click builds its request from the policy of the moment, not from the one
+        // The START ARENA click builds its request from the policy of the moment, not from the one
         // the screen opened with (the screen stays open while a file changes).
         ResetWorld();
         AddPlugin("com.example.zombies", "Zombie Pack", "1.0.0");

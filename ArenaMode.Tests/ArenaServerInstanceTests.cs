@@ -570,7 +570,10 @@ public sealed class ArenaServerInstanceTests : IDisposable
         Assert.Equal((int)ArenaServerInstance.OrdinaryStartRefusalCode, body.RootElement.GetProperty("err").GetInt32());
         string message = body.RootElement.GetProperty("errmsg").GetString()!;
         Assert.Contains("only Arena raids", message);
-        Assert.Contains("RETURN TO NORMAL SESSION", message);
+        Assert.Contains("RETURN TO SPT · RESTART", message);
+        // The refusal names the client's own button; keep the two literals in step.
+        Assert.Contains("ReturnActionLabel = \"RETURN TO SPT · RESTART\";",
+            File.ReadAllText(Path.Combine(RepoFiles.Root, "ArenaMode.Client/Session/ArenaWhitelistAdmission.cs")));
         Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("data").ValueKind);
         var warning = Assert.Single(logger.Lines, l => l.Level == "Warning");
         Assert.Contains(Session.ToString(), warning.Text);

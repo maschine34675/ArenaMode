@@ -584,7 +584,7 @@ Invoke-Mutant 'side-select-skips-whitelist' 'side' `
     'a click re-checks the whitelist with the fresh ping before it selects Arena'
 Invoke-Mutant 'side-start-action-for-any-refusal' 'side' `
     'else if (ArenaWhitelistAdmission.CanOfferSessionStart(reason))' 'else if (true)' `
-    'START ARENA SESSION belongs to an eligible normal session'
+    'the START ARENA action belongs to an eligible normal session'
 Invoke-Mutant 'side-blocking-error-hidden' 'side' `
     "        else`n            ArenaAvailabilityNotice.Show(screen, text);" "        else`n            ArenaAvailabilityNotice.Hide(screen);" `
     'non-restartable normal-session refusals stay visible'

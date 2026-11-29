@@ -264,7 +264,7 @@ Requires SPT 4.1.x (native tests have used 4.1.6).
    BepInEx/plugins/maschine-ArenaMode/maschine-ArenaMode.Session.exe and the shipped
    default list BepInEx/plugins/maschine-ArenaMode/arena-whitelist.json (overwritten by
    updates). Arena runs only with whitelisted mods; with other mods installed the
-   ARENA screen offers START ARENA SESSION, which restarts the game with only the
+   ARENA screen offers START ARENA $([char]0x00B7) RESTART, which restarts the game with only the
    whitelisted plugins and a private copy of the server. The default list allows the
    mods that were installed when it was written and denies ORBIT, Questing Bots,
    Adaptive Bot Culling, ISB Special Forces and Aishi. Your own additions and

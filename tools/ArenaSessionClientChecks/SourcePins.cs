@@ -96,7 +96,7 @@ internal static partial class Program
         string unavailable = Slice(side, "private static void ShowUnavailable(", "private static ArenaNoticeAction StartAction(");
         Require(unavailable.Contains("if (ArenaSessionMode.IsArenaSession) ArenaAvailabilityNotice.Show(screen, text);", StringComparison.Ordinal)
                 && unavailable.Contains("else if (ArenaWhitelistAdmission.CanOfferSessionStart(reason)) ArenaAvailabilityNotice.Show(screen, text, StartAction(screen), tooltipNotes: ArenaWhitelistAdmission.WarningLine, compactRestartConflict: ArenaWhitelistAdmission.CanOfferSessionStart(reason));", StringComparison.Ordinal),
-            "START ARENA SESSION belongs to an eligible normal session; the private return stays in the banner");
+            "the START ARENA action belongs to an eligible normal session; the private return stays in the banner");
         Require(unavailable.Contains("string text = reason;", StringComparison.Ordinal),
             "blocking refusal preserves its concrete reason");
         Require(unavailable.Contains("else ArenaAvailabilityNotice.Show(screen, text);", StringComparison.Ordinal),

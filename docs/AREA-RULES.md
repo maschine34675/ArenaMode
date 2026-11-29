@@ -184,7 +184,7 @@ signed local consent and recovers only before normal profile loading. Missing
 activated evidence must never fall back to legacy authority or restore old ON.
 
 Arena runs only with whitelisted mods: a normal session with other mods offers
-START ARENA SESSION, which restarts the game with only the allowed plugins
+START ARENA · RESTART, which restarts the game with only the allowed plugins
 (preloader gate `ArenaMode.Gate`) against a second server with a private tree
 (helper `ArenaMode.Session`).
 

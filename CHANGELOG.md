@@ -18,6 +18,10 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   a `_comment` member, and so do the README and the Forge description. Editing that list
   or using your own whitelist file (above all `"unlisted": "allow"`) is at your own
   risk; Arena problems in such a setup get no support, and errors are very likely.
+- Texts that still named the Arena session buttons by their old names now use the names
+  the menu shows: the refusal of an ordinary raid in an Arena session says "RETURN TO
+  SPT · RESTART" (it said "RETURN TO NORMAL SESSION"), and the package's INSTALL text
+  says "START ARENA · RESTART" (it said "START ARENA SESSION").
 
 ## [0.7.0] - 2026-11-22
 
