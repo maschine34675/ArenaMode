@@ -249,8 +249,8 @@ warnings where they reach back to a game start (they lie outside the windows).
 ## What stays installed
 
 The test build (ArenaMode `0.7.0+2c236aff`) stays installed on the VM and both GPU hosts, as Block's did until its
-release; GPU-1 was not driven. After the cycle the lead quit EFT and stopped the SPT server on host 2. The branch is
-not merged and not pushed.
+release; GPU-1 was not driven. After the cycle the lead quit EFT and stopped the SPT server on host 2. The branch was
+merged into `master` as `d17c06d9` on 2026-11-29 (the owner's word), not pushed.
 
 ## Not run
 

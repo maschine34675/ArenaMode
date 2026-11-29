@@ -12,11 +12,12 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Development, 2026-11-29: Fort and Skybridge admitted on feature/fort-skybridge (not merged), native acceptance passed.** Fort (location id
+- **Development, 2026-11-29: Fort and Skybridge admitted (merged into `master` as `d17c06d9`, not pushed), native acceptance passed.** Fort (location id
   `arena_prison`) and Skybridge (`arena_railwaystation`) are ArenaMapPort's eighth and ninth maps. They are admitted as
   optional maps in every mode on the branch `feature/fort-skybridge`, worktree
-  `D:\SPT41\Development\ArenaMode-fort-skybridge`, cut from `master` `60cbe74e`. **The branch is not merged into
-  `master` and not pushed.** The admission commits installed nothing and changed no configuration, UiBridge or MapPort
+  `D:\SPT41\Development\ArenaMode-fort-skybridge`, cut from `master` `60cbe74e`. **The branch was merged into `master` as `d17c06d9` on 2026-11-29 (the owner's word), not pushed;
+  the branch and its worktree are removed (ignored files archived under
+  `artifacts/archived-worktrees/fort-skybridge-20261129/`).** The admission commits installed nothing and changed no configuration, UiBridge or MapPort
   file; the native acceptance of the same day (below) installed a test build. The owner asked for the maps to be admitted now and the
   in-game tests to wait until the work on the maps is finished ("mit ingame tests aber warten bis die arbeiten an den maps
   abgeschlossen sind"). The contract is [FORT-SKYBRIDGE-INTEGRATION-20261129](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md).
@@ -836,7 +837,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Open work
 
-**Fort (`arena_prison`) and Skybridge (`arena_railwaystation`), 2026-11-29, `feature/fort-skybridge` (not merged, not
+**Fort (`arena_prison`) and Skybridge (`arena_railwaystation`), 2026-11-29, `feature/fort-skybridge` (merged as `d17c06d9`, not
 pushed; entry under "Released and installed", [contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)):** open are (1) nothing on the
 decisions (the owner confirmed the contract's decisions on 2026-11-29); (2) the offline runner pass is done (over `f515c3ca`, see the contract); a change on
 MapPort's side before publication means re-reading the pinned rows and running it again; (3) the native cycle is done (2026-11-29, passed,

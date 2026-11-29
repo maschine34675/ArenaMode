@@ -1,6 +1,6 @@
 # ArenaMode — complete feature inventory
 
-Source inventory of **ArenaMode 0.7.0** (2026-11-22; 0.6.0 inventory of 2026-11-15, Block added 2026-11-21; Fort and Skybridge added 2026-11-29 on the unmerged branch `feature/fort-skybridge`), including Block, Fort, Skybridge, Chop Shop, Iceberg, the crowd
+Source inventory of **ArenaMode 0.7.0** (2026-11-22; 0.6.0 inventory of 2026-11-15, Block added 2026-11-21; Fort and Skybridge added 2026-11-29, merged into `master` the same day), including Block, Fort, Skybridge, Chop Shop, Iceberg, the crowd
 reactions, Domination, direct session start, profile recovery and the current
 compatibility additions.
 This lists implemented behavior, including smaller changes accumulated during development. It is not
@@ -742,7 +742,7 @@ Sources: [replay selection](reviews/KILLCAM-MODES-REVIEW.md),
   Zombies and solo Tactical. Not run: PitFireTeam squads, Gun Game, a match played to its result
   ([contract](reviews/BLOCK-INTEGRATION-20261121.md)).
 - **Fort** (`arena_prison`) and **Skybridge** (`arena_railwaystation`), ArenaMapPort's eighth and ninth maps, are admitted
-  on the unmerged branch `feature/fort-skybridge` (2026-11-29; the lead's decisions, confirmed by the owner the same day). Both
+  since 2026-11-29 (`feature/fort-skybridge`, merged as `d17c06d9`; the lead's decisions, confirmed by the owner the same day). Both
   support every mode, solo and with a PitFireTeam squad in Tactical and Zombies, with no refusal: Team DM from their
   original pockets (Fort: USEC north, the corridor behind the portcullis / BEAR south, the tower room behind the gate,
   an oriented box without a gate clip; Skybridge: USEC east / BEAR west, a sealed room behind two sliding doors each;

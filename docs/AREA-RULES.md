@@ -748,7 +748,7 @@ on GPU-2 on 2026-11-21 (pre-release build 0.6.0+fb2b3af6): Deathmatch with eight
 warning or error line; not run: PitFireTeam squads on this map, Gun Game, Deathmatch above eight participants, a
 match played to its result. See docs/reviews/BLOCK-INTEGRATION-20261121.md.
 Fort (arena_prison, MapPort's id and stem `prison`) and Skybridge (arena_railwaystation) are admitted since
-2026-11-29 on the unmerged branch `feature/fort-skybridge` (the lead's decisions, confirmed by the owner the same day): every
+2026-11-29 (`feature/fort-skybridge`, merged as `d17c06d9`; the lead's decisions, confirmed by the owner the same day): every
 mode, solo and with a PitFireTeam squad, no refusal and no picker hint. 20 and 18 Bot/BotPmc rows on main walkable
 components of 4,162.1 and 4,294.4 m2 (survey read of MapPort's built meshes); MapPort's own coverage check found at
 least 10 rows beyond the 25 m floor on every mesh cell outside the pockets (not run with ArenaMode's selector; the

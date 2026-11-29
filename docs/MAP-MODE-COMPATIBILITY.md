@@ -163,8 +163,8 @@ liegen; sieben davon tragen seitdem den gemessenen Boden. Nicht gelaufen: PFT-Tr
 Deathmatch mit mehr als acht Teilnehmern, ein bis zum Ergebnis gespieltes Match, ein Spieler in der Südtasche,
 nichts davon gehört. README, Forge-Text und Whitelist nennen die Karte seit ArenaMode 0.7.0 und ArenaMapPort 0.7.0. Siehe [Block-Integration](reviews/BLOCK-INTEGRATION-20261121.md).
 
-Fort (ArenaMapPort-ID `arena_prison`) und Skybridge (`arena_railwaystation`) sind seit dem 29.11.2026 auf dem noch
-nicht gemergten Zweig `feature/fort-skybridge` in allen Modi freigegeben. Die Entscheidungen stammen vom Orchestrator,
+Fort (ArenaMapPort-ID `arena_prison`) und Skybridge (`arena_railwaystation`) sind seit dem 29.11.2026 in allen Modi
+freigegeben (Zweig `feature/fort-skybridge`, am selben Tag als `d17c06d9` nach `master` gemergt, nicht gepusht). Die Entscheidungen stammen vom Orchestrator,
 der Besitzer hat sie am 29.11.2026 bestätigt („Entscheidungen passen“). Beide Karten gibt es nur in einem ArenaMapPort-Build, der sie mitbringt. Das ist
 heute der noch nicht veröffentlichte Zweig `feature/v1.0.0`; er meldet sich wie das veröffentlichte ArenaMapPort 0.7.0
 (das keine der beiden Karten hat) als `0.7.0`. Deshalb erkennt ArenaMode die Karten nur an der vorhandenen,

@@ -1,7 +1,7 @@
 # Fort and Skybridge Arena integration
 
 Date: 2026-11-29, branch `feature/fort-skybridge` (worktree `D:/SPT41/Development/ArenaMode-fort-skybridge`) from
-`master` `60cbe74e`; committed on the branch (first commit `f515c3ca`), not merged, not pushed. This adds two optional ArenaMapPort
+`master` `60cbe74e`; committed on the branch (first commit `f515c3ca`); merged into `master` as `d17c06d9` on 2026-11-29 (the owner's word), not pushed. This adds two optional ArenaMapPort
 locations the way Block was added on 21 November ([contract](BLOCK-INTEGRATION-20261121.md)), after Chop Shop
 ([contract](CHOP-SHOP-INTEGRATION-20261112.md)) and Iceberg ([contract](ICEBERG-INTEGRATION-20261031.md)):
 
@@ -541,7 +541,7 @@ One thing the run showed that the contract did not expect: UiBridge's dry-run sw
 `crosses_geometry` (a stair ramp, `Train_mainzone_stairs_COLLIDER`, surface normal (0.00, 0.89, 0.46)) although the path
 was complete; a limit of the sweep, not of ArenaMode (the report's section "The UiBridge sweep false positive"). The
 Decisions above are unchanged by the run; the owner confirmed them afterwards (2026-11-29, "Entscheidungen passen"). The longest
-observed gate opening, 3.01 s, stayed well inside the 10 s watchdog (decision 8). The test build stays installed; the branch is not merged and not pushed.
+observed gate opening, 3.01 s, stayed well inside the 10 s watchdog (decision 8). The test build stays installed; the branch was merged into `master` as `d17c06d9` on 2026-11-29 (the owner's word), not pushed.
 
 ## Verification
 
