@@ -43,9 +43,10 @@ foreach ($fault in @(
        Property = 'CombatSource'; Harness = 'PortedCoverChecks';
        Before = '&& !string.Equals(world.LocationId, "arena_autoservice", StringComparison.OrdinalIgnoreCase)'; After = '';
        Failure = 'EMPTY-COVER arena_autoservicetactical' },
-    # Block (arena_yard) is the last link of both chains. Its link ends in ") return false;" and the
-    # Chop Shop anchors above stop before the newline, so each mutant stays compilable; the Block
-    # fixtures reach tactical first like the others (the map is admitted to PFT Tactical and Zombies).
+    # Block (arena_yard), Fort (arena_prison) and Skybridge (arena_railwaystation) are the last three links of both
+    # chains, Skybridge the very last: only its link ends in ")) return false;" (spawns) or ")))" + " return false;" (combat).
+    # Every Before anchor stops before those closing parentheses, so each mutant stays compilable; the fixtures of the
+    # three maps reach tactical first like the others (all three are admitted to PFT Tactical and Zombies).
     @{ Name = 'YardMissingPftSpawnAdapter'; File = 'ArenaMode.Client/Compat/PitFireTeamPortedMapSpawns.cs';
        Property = 'PortedSource'; Harness = 'PftPortedMapChecks';
        Before = '&& !string.Equals(map, "arena_yard", StringComparison.OrdinalIgnoreCase)'; After = '';
@@ -53,7 +54,23 @@ foreach ($fault in @(
     @{ Name = 'YardMissingPftCombatAdapter'; File = 'ArenaMode.Client/Compat/PitFireTeamPortedMapCombat.cs';
        Property = 'CombatSource'; Harness = 'PortedCoverChecks';
        Before = '&& !string.Equals(world.LocationId, "arena_yard", StringComparison.OrdinalIgnoreCase)'; After = '';
-       Failure = 'EMPTY-COVER arena_yardtactical' }
+       Failure = 'EMPTY-COVER arena_yardtactical' },
+    @{ Name = 'PrisonMissingPftSpawnAdapter'; File = 'ArenaMode.Client/Compat/PitFireTeamPortedMapSpawns.cs';
+       Property = 'PortedSource'; Harness = 'PftPortedMapChecks';
+       Before = '&& !string.Equals(map, "arena_prison", StringComparison.OrdinalIgnoreCase)'; After = '';
+       Failure = 'arena_prison/tactical/False' },
+    @{ Name = 'PrisonMissingPftCombatAdapter'; File = 'ArenaMode.Client/Compat/PitFireTeamPortedMapCombat.cs';
+       Property = 'CombatSource'; Harness = 'PortedCoverChecks';
+       Before = '&& !string.Equals(world.LocationId, "arena_prison", StringComparison.OrdinalIgnoreCase)'; After = '';
+       Failure = 'EMPTY-COVER arena_prisontactical' },
+    @{ Name = 'RailwayStationMissingPftSpawnAdapter'; File = 'ArenaMode.Client/Compat/PitFireTeamPortedMapSpawns.cs';
+       Property = 'PortedSource'; Harness = 'PftPortedMapChecks';
+       Before = '&& !string.Equals(map, "arena_railwaystation", StringComparison.OrdinalIgnoreCase)'; After = '';
+       Failure = 'arena_railwaystation/tactical/False' },
+    @{ Name = 'RailwayStationMissingPftCombatAdapter'; File = 'ArenaMode.Client/Compat/PitFireTeamPortedMapCombat.cs';
+       Property = 'CombatSource'; Harness = 'PortedCoverChecks';
+       Before = '&& !string.Equals(world.LocationId, "arena_railwaystation", StringComparison.OrdinalIgnoreCase)'; After = '';
+       Failure = 'EMPTY-COVER arena_railwaystationtactical' }
 )) {
     $source = [IO.File]::ReadAllText((Join-Path $arenaRepo $fault.File))
     if (!$source.Contains($fault.Before)) { throw "Missing fault anchor: $($fault.Name)" }

@@ -10,6 +10,15 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
 ## Unreleased
 
+- Added optional **Fort** and **Skybridge** support (ArenaMapPort ids `arena_prison` and `arena_railwaystation`) in every
+  mode: Gun Game, Deathmatch, Team Deathmatch, Domination, Tactical and Zombies, solo and with a PitFireTeam squad (20
+  and 18 bot spawn points). Default is eight participants. Team DM and Domination use the maps' original pockets (Fort:
+  USEC north / BEAR south, Skybridge: USEC east / BEAR west) for 2v2-10v10, and Domination has two capture points, A and
+  B, on each map. The maps are offered only when an installed ArenaMapPort build ships them; no ArenaMapPort release does
+  yet, so nothing changes without such a build. The saved map list gains both once through optional-map revision 8 (only
+  a list that equals the exact previous default; an edited list stays as it is). Checked offline only; neither map has
+  been run in the game yet.
+  [Contract](docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)
 - When SVM is installed and Arena refuses to start because another mod hooks the same
   raid end ("SVM compatibility failed ... unreviewed outer hook topology"), the message
   now names each unexpected hook with its method, mod assembly and version and Harmony

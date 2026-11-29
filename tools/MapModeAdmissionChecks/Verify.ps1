@@ -37,7 +37,15 @@ foreach ($fault in @(
     # solo path would (any Tactical) dies in the matrix. The Block exit literal is compared by the same pin as the others.
     @{ Name='BlockPftTacticalRefused'; From='if (id == FullMapId)'; To='if (pitFireTeam && ArenaMapCatalog.IsYard(map!) && string.Equals(mode, "tactical", StringComparison.OrdinalIgnoreCase)) { reason = "refused"; return false; } if (id == FullMapId)'; Failure='PFT-FULL' },
     @{ Name='BlockSoloTacticalRefused'; From='if (id == FullMapId)'; To='if (ArenaMapCatalog.IsYard(map!) && string.Equals(mode, "tactical", StringComparison.OrdinalIgnoreCase)) { reason = "refused"; return false; } if (id == FullMapId)'; Failure='FULL-MAP' },
-    @{ Name='RenamedBlockExitLiteral'; Box='Box'; From='"Block South Gate", "Block North Gate"'; To='"Block South Gate", "Block North Portal"'; Failure='EXIT-NAMES' }
+    @{ Name='RenamedBlockExitLiteral'; Box='Box'; From='"Block South Gate", "Block North Gate"'; To='"Block South Gate", "Block North Portal"'; Failure='EXIT-NAMES' },
+    # Fort (arena_prison) and Skybridge (arena_railwaystation) carry the same three faults as Block: neither has a refusal.
+    @{ Name='FortPftTacticalRefused'; From='if (id == FullMapId)'; To='if (pitFireTeam && ArenaMapCatalog.IsPrison(map!) && string.Equals(mode, "tactical", StringComparison.OrdinalIgnoreCase)) { reason = "refused"; return false; } if (id == FullMapId)'; Failure='PFT-FULL' },
+    @{ Name='FortSoloTacticalRefused'; From='if (id == FullMapId)'; To='if (ArenaMapCatalog.IsPrison(map!) && string.Equals(mode, "tactical", StringComparison.OrdinalIgnoreCase)) { reason = "refused"; return false; } if (id == FullMapId)'; Failure='FULL-MAP' },
+    @{ Name='RenamedFortExitLiteral'; Box='Box'; From='"Fort North Gate", "Fort South Gate"'; To='"Fort North Gate", "Fort South Portal"'; Failure='EXIT-NAMES' },
+    @{ Name='SkybridgePftTacticalRefused'; From='if (id == FullMapId)'; To='if (pitFireTeam && ArenaMapCatalog.IsRailwayStation(map!) && string.Equals(mode, "tactical", StringComparison.OrdinalIgnoreCase)) { reason = "refused"; return false; } if (id == FullMapId)'; Failure='PFT-FULL' },
+    @{ Name='SkybridgeSoloTacticalRefused'; From='if (id == FullMapId)'; To='if (ArenaMapCatalog.IsRailwayStation(map!) && string.Equals(mode, "tactical", StringComparison.OrdinalIgnoreCase)) { reason = "refused"; return false; } if (id == FullMapId)'; Failure='FULL-MAP' },
+    # The Skybridge exit pair also stands in a comment of the catalogue; the closing parenthesis and semicolon make the anchor unique.
+    @{ Name='RenamedSkybridgeExitLiteral'; Box='Box'; From='"Skybridge East Gate", "Skybridge West Gate");'; To='"Skybridge East Gate", "Skybridge West Portal");'; Failure='EXIT-NAMES' }
 )) {
     $target = switch ($fault.Box) { 'Box' { @{ Text=$boxSource; Path=$boxPath; Property='ProductionTeamBoxCatalogSource' } }
         'Selector' { @{ Text=$selectorSource; Path=$selectorPath; Property='ProductionBurstSelectorSource' } }
@@ -60,4 +68,4 @@ foreach ($fault in @(
     Write-Output "Rejected compiled map admission fault: $($fault.Name)"
 }
 Write-Output "Evidence: $scratch"
-Write-Output 'MAP_MODE_ADMISSION_FAULTS_PASSED (18 compiled faults)'
+Write-Output 'MAP_MODE_ADMISSION_FAULTS_PASSED (24 compiled faults)'

@@ -78,8 +78,10 @@ var realExits = new Dictionary<string, string[]>
     ["arena_iceberg"] = new[] { "Iceberg East Gate", "Iceberg West Gate" },
     ["arena_autoservice"] = new[] { "Chop Shop East Gate", "Chop Shop West Gate" },
     ["arena_yard"] = new[] { "Block South Gate", "Block North Gate" },
+    ["arena_prison"] = new[] { "Fort North Gate", "Fort South Gate" },
+    ["arena_railwaystation"] = new[] { "Skybridge East Gate", "Skybridge West Gate" },
 };
-foreach (string mapName in new[] { "factory4_day", "factory4_night", "labyrinth", "bigmap", "arena_equator", "arena_bay5", "arena_airpit", "arena_bowl", "arena_iceberg", "arena_autoservice", "arena_yard" })
+foreach (string mapName in new[] { "factory4_day", "factory4_night", "labyrinth", "bigmap", "arena_equator", "arena_bay5", "arena_airpit", "arena_bowl", "arena_iceberg", "arena_autoservice", "arena_yard", "arena_prison", "arena_railwaystation" })
 {
     f = Setup(map: mapName);
     foreach (var point in new ExfiltrationPoint[] { f.regular, f.scav, f.secret })

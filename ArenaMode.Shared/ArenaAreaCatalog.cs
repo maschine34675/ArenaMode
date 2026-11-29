@@ -649,7 +649,7 @@ public static class ArenaAreaCatalog
         area = null;
         reason = null;
         id = NormalizeId(id);
-        // Only Factory, the seven imported maps and the two whole vanilla maps The Lab and The
+        // Only Factory, the nine imported maps and the two whole vanilla maps The Lab and The
         // Labyrinth have reviewed objective layouts, and of Customs only its three surveyed areas
         // (docs/reviews/DOMINATION-VANILLA-MAPS-20261113.md). Keep the whole-map list explicit: a
         // future port is not automatically admitted. Whole Customs stays refused because it is no
@@ -671,7 +671,9 @@ public static class ArenaAreaCatalog
                     && !string.Equals(map, ArenaMapCatalog.BowlId, StringComparison.OrdinalIgnoreCase)
                     && !string.Equals(map, ArenaMapCatalog.IcebergId, StringComparison.OrdinalIgnoreCase)
                     && !string.Equals(map, ArenaMapCatalog.AutoServiceId, StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(map, ArenaMapCatalog.YardId, StringComparison.OrdinalIgnoreCase)))
+                    && !string.Equals(map, ArenaMapCatalog.YardId, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(map, ArenaMapCatalog.PrisonId, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(map, ArenaMapCatalog.RailwayStationId, StringComparison.OrdinalIgnoreCase)))
             { reason = "Domination is not available for this map or area, or with a PitFireTeam squad."; return false; }
             if (wholeMap) return true;
         }
@@ -725,6 +727,14 @@ public static class ArenaAreaCatalog
         // ran natively on 2026-11-21, neither mode has run with a PitFireTeam squad on this map.
         // The installed-data pins in MapModeAdmissionChecks (BLOCK-GRID, BLOCK-POCKETS,
         // BLOCK-PLAYER-ROWS and the row count) hold the row argument.
+        // Fort (arena_prison, 20 Bot/BotPmc rows in the installed data) and Skybridge
+        // (arena_railwaystation, 18 rows) follow Block's footprint: no refusal, solo or with a
+        // PitFireTeam squad, in Tactical or in Zombies (the lead's decision of 2026-11-29, not
+        // yet confirmed by the owner). No mode has run natively on either map, and both maps
+        // are still being worked on in ArenaMapPort's unreleased feature/v1.0.0. The decision
+        // rests on the offline grid (FORT-GRID and SKYBRIDGE-GRID in MapModeAdmissionChecks,
+        // at least five usable rows as BLOCK-GRID): if a grid minimum falls below five, or a
+        // native PitFireTeam run fails, this rule is to be re-decided, not the pin re-pinned.
         if (ArenaMapCatalog.IsAutoService(map!) && pitFireTeam
             && string.Equals(mode, "tactical", StringComparison.OrdinalIgnoreCase))
         { reason = "Chop Shop's yard centre has too few distant bot spawn points for a PitFireTeam Tactical squad; select Solo or another map."; return false; }

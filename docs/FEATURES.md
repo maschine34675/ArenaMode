@@ -1,6 +1,6 @@
 # ArenaMode — complete feature inventory
 
-Source inventory of **ArenaMode 0.7.0** (2026-11-22; 0.6.0 inventory of 2026-11-15, Block added 2026-11-21), including Block, Chop Shop, Iceberg, the crowd
+Source inventory of **ArenaMode 0.7.0** (2026-11-22; 0.6.0 inventory of 2026-11-15, Block added 2026-11-21; Fort and Skybridge added 2026-11-29 on the unmerged branch `feature/fort-skybridge`), including Block, Fort, Skybridge, Chop Shop, Iceberg, the crowd
 reactions, Domination, direct session start, profile recovery and the current
 compatibility additions.
 This lists implemented behavior, including smaller changes accumulated during development. It is not
@@ -55,8 +55,8 @@ Contents: [Menus](#1-native-menus-and-match-setup) ·
   ("PFT optional") for a solo player.
 - Customs area selection includes a map preview with the actual polygon
   highlighted; thumbnails remain visible without the long vanilla description.
-- Bay5, Equator, Air Pit, Bowl, Iceberg, Chop Shop and Block have gold labels without the old `Arena:` prefix and their
-  own positions on the map overview (Air Pit, Bowl, Iceberg, Chop Shop and Block keep ArenaMapPort's native position; since ArenaMapPort 0.3.0 its map-position integration keeps every optional marker at MapPort's native position, and Iceberg's sits under the Arena mode panel until MapPort moves it). Bay5 supports its native time choices;
+- Bay5, Equator, Air Pit, Bowl, Iceberg, Chop Shop, Block, Fort and Skybridge have gold labels without the old `Arena:` prefix and their
+  own positions on the map overview (Air Pit, Bowl, Iceberg, Chop Shop, Block, Fort and Skybridge keep ArenaMapPort's native position; since ArenaMapPort 0.3.0 its map-position integration keeps every optional marker at MapPort's native position, and Iceberg's sits under the Arena mode panel until MapPort moves it). Bay5 supports its native time choices;
   Factory and Equator use Day/Night labels; Equator's night phase retains
   its rainy weather.
 - Mutators are embedded directly in the screen, with active/inactive colors
@@ -116,7 +116,7 @@ Sources: [native selection](../ArenaMode.Client/Session/ArenaSideSelectionView.c
   retaining native combat and self-care. Requires BigBrain and Arena's companion.
 - Factory day/night chooses three points per match from eight surveyed seeds,
   separated by at least 12 horizontal metres. Equator and Bay5 use one original
-  anchor each; Air Pit, Bowl and Block use two (Block's are its two capture-point light roots, menu "Hold 2 points"), Iceberg three (A/B/C, the authored trigger
+  anchor each; Air Pit, Bowl, Block, Fort and Skybridge use two (the last three are their two capture-point light roots, menu "Hold 2 points"; Fort's and Skybridge's heights are the collider floors under the roots), Iceberg three (A/B/C, the authored trigger
   centres), Chop Shop one ("X", the capture-point light root; menu "Hold 1 point"). The Lab has three points
   (A/B/C on floor 1) and The Labyrinth one (X), and each of the three Customs areas three (A/B/C), all chosen at
   match start from surveyed seeds with fallbacks and at least 15 horizontal metres between points; in a Customs
@@ -152,7 +152,7 @@ Sources: [routes and options](reviews/DOMINATION-OPTIONS-ROUTES-20261027.md),
   monitors appear and everything else works.
 - Continuous replacement of dead participants into fixed faction slots.
 - Visible protection for newly spawned bots on both teams **only in Equator,
-  Bay5, Air Pit, Bowl, Iceberg, Chop Shop and Block Team DM and Domination**, where initial and replacement bots use fixed team
+  Bay5, Air Pit, Bowl, Iceberg, Chop Shop, Block, Fort and Skybridge Team DM and Domination**, where initial and replacement bots use fixed team
   boxes. Other maps do not grant bot spawn protection; player protection is
   unchanged. The configured duration defaults to **4 seconds** and starts in live
   combat when the bot is active. Firing, throwing a grenade or dealing outgoing
@@ -169,7 +169,7 @@ Sources: [routes and options](reviews/DOMINATION-OPTIONS-ROUTES-20261027.md),
 - Eliminate the opposing squad to win a round. Solo defaults to **1v5**;
   advanced settings can change the solo squad and timing.
 - Optional **capture point** (default on, `Tactical/Objective`), solo and PitFireTeam: on
-  Factory, Bay 5, Air Pit, Bowl and Block (Block: solo ran natively on 2026-11-21, a PitFireTeam squad did not), and since 2026-11-13 on Equator, Iceberg and (solo) Chop Shop (there the
+  Factory, Bay 5, Air Pit, Bowl, Block, Fort and Skybridge (Block: solo ran natively on 2026-11-21, a PitFireTeam squad did not; Fort and Skybridge have not run natively), and since 2026-11-13 on Equator, Iceberg and (solo) Chop Shop (there the
   point was resolved and announced in every round of the native runs of 2026-11-13; no hold was run), one
   verified point of the Domination layout appears after
   60 s of combat (`ObjectiveAfterSeconds`, 0-300); the side that holds it alone for 10 s
@@ -282,7 +282,7 @@ Sources: [mode implementations](../ArenaMode.Client/Modes),
 
 Participant totals include the human: **2–24 in DM/Gun Game**, **4–24 in Team
 DM** (and in Domination on Factory, Labs and Labyrinth) in even steps, or **4–20 in Team DM and Domination on the team-box maps** (Equator,
-Bay5, Air Pit, Bowl, Iceberg, Chop Shop, Block). Defaults are Equator 4, Chop Shop 6 (8 from 2026-11-13 to 2026-11-22; a count you saved stays), Bay5, Air Pit, Bowl, Iceberg and Block 8,
+Bay5, Air Pit, Bowl, Iceberg, Chop Shop, Block, Fort, Skybridge). Defaults are Equator 4, Chop Shop 6 (8 from 2026-11-13 to 2026-11-22; a count you saved stays), Bay5, Air Pit, Bowl, Iceberg, Block, Fort and Skybridge 8,
 Labs 16, Labyrinth 8 and otherwise 10; Customs Team DM and Domination separately
 default to 2v2 (the area team size, 2 to 5 per side). These are menu defaults, not hardware performance guarantees.
 
@@ -449,7 +449,7 @@ Sources: [kit supplies](../ArenaMode.Server/Services/ArenaKitSupplies.cs),
 
 Built-in layouts cover **every supported Arena map**, only in **Deathmatch and
 independent Team DM**: Factory day/night, Labs, Labyrinth, the selected Customs
-area, Equator, Bay5, AirPit, Bowl, Iceberg, Chop Shop and Block. Gun Game, Tactical/PFT and Zombies do not use them.
+area, Equator, Bay5, AirPit, Bowl, Iceberg, Chop Shop, Block, Fort and Skybridge. Gun Game, Tactical/PFT and Zombies do not use them.
 
 | Pickup | Effect |
 |---|---|
@@ -741,6 +741,18 @@ Sources: [replay selection](reviews/KILLCAM-MODES-REVIEW.md),
   2026-11-21 (pre-release build 0.6.0+fb2b3af6): Deathmatch with eight participants, Team DM 4v4 and 10v10, Domination, solo
   Zombies and solo Tactical. Not run: PitFireTeam squads, Gun Game, a match played to its result
   ([contract](reviews/BLOCK-INTEGRATION-20261121.md)).
+- **Fort** (`arena_prison`) and **Skybridge** (`arena_railwaystation`), ArenaMapPort's eighth and ninth maps, are admitted
+  on the unmerged branch `feature/fort-skybridge` (2026-11-29; the lead's decisions, not confirmed by the owner). Both
+  support every mode, solo and with a PitFireTeam squad in Tactical and Zombies, with no refusal: Team DM from their
+  original pockets (Fort: USEC north, the corridor behind the portcullis / BEAR south, the tower room behind the gate,
+  an oriented box without a gate clip; Skybridge: USEC east / BEAR west, a sealed room behind two sliding doors each;
+  2v2-10v10), Domination with two points (A and B, the collider floors under the capture-point light roots as height),
+  eight participants by default (20 and 18 Bot rows), the ordinary 10 s gate watchdog. They need an ArenaMapPort build
+  that ships them (today only the unreleased `feature/v1.0.0`, which reports 0.7.0), are detected by the live location,
+  never by version, and are not named in the README, the Forge text or the whitelist until an ArenaMapPort release
+  ships them. **Checked offline only; no native run has happened on either map** (waiting for MapPort to finish them), so
+  the start heights (Fort `Bear house (7)` and `(12)` above all), the gate faces, the Domination heights and every
+  PitFireTeam variant are unmeasured ([contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)).
 - Labs excludes bot starts behind both locked extraction gates, preserving
   ordinary player starts.
 - Factory day and night exclude the known unsafe courtyard/underground bot

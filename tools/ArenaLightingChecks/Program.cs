@@ -17,6 +17,7 @@ internal static class Program
     {
         "laboratory", "factory4_day", "factory4_night", "labyrinth", "bigmap",
         "arena_equator", "arena_bay5", "arena_airpit", "arena_bowl", "ARENA_BOWL", "arena_iceberg", "ARENA_ICEBERG", "arena_autoservice", "ARENA_AUTOSERVICE", "arena_yard", "ARENA_YARD",
+        "arena_prison", "ARENA_PRISON", "arena_railwaystation", "ARENA_RAILWAYSTATION",
     };
     private static int _assertions;
 

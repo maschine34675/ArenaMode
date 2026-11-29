@@ -85,7 +85,7 @@ internal static class Program
     }
 
     // The Arena maps are the public "...Id" string constants of the catalogue. Reflecting over them (not a literal list)
-    // makes a twelfth map break this harness until someone decides whether Amand's lookup must cover it.
+    // makes a fifteenth map break this harness until someone decides whether Amand's lookup must cover it.
     private static string[] CatalogIds() => typeof(ArenaMapCatalog).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Where(f => f.IsLiteral && f.FieldType == typeof(string) && f.Name.EndsWith("Id") && f.Name != nameof(ArenaMapCatalog.ArenaMapPortPluginId))
         .Select(f => (string)f.GetRawConstantValue()).ToArray();
@@ -152,7 +152,7 @@ internal static class Program
         // Every Arena map, armed and confirmed. Armed: every identity names the same id, otherwise even the positive case
         // would fail for the wrong reason.
         var ids = CatalogIds();
-        Verify(ids.Length == 12 && ids.All(ArenaMapCatalog.IsSupportedMap), "the catalogue holds exactly the twelve reviewed Arena maps, all supported");
+        Verify(ids.Length == 14 && ids.All(ArenaMapCatalog.IsSupportedMap), "the catalogue holds exactly the fourteen reviewed Arena maps, all supported");
         foreach (var id in ids)
         {
             Arm(id);

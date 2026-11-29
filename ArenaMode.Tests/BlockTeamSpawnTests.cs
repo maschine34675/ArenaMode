@@ -304,6 +304,7 @@ public sealed class BlockTeamSpawnTests
     [InlineData("zone")] [InlineData("core")] [InlineData("collider")]
     [InlineData("rotation")] [InlineData("delay")] [InlineData("foreign-equator")]
     [InlineData("foreign-bowl")] [InlineData("foreign-iceberg")] [InlineData("foreign-chopshop")]
+    [InlineData("foreign-prison")] [InlineData("foreign-railwaystation")]
     public void FinalResponseRejectsChangedMissingAndForeignMarkersWithoutRepair(string fault)
     {
         var map = Map();
@@ -330,6 +331,8 @@ public sealed class BlockTeamSpawnTests
             case "foreign-bowl": points.Add(point with { Id = ArenaTeamBoxCatalog.Bowl.Points[0].Id }); break;
             case "foreign-iceberg": points.Add(point with { Id = ArenaTeamBoxCatalog.Iceberg.Points[0].Id }); break;
             case "foreign-chopshop": points.Add(point with { Id = ArenaTeamBoxCatalog.AutoService.Points[0].Id }); break;
+            case "foreign-prison": points.Add(point with { Id = ArenaTeamBoxCatalog.Prison.Points[0].Id }); break;
+            case "foreign-railwaystation": points.Add(point with { Id = ArenaTeamBoxCatalog.RailwayStation.Points[0].Id }); break;
         }
         map.SpawnPointParams = points;
         string changed = JsonSerializer.Serialize(map);
@@ -347,6 +350,7 @@ public sealed class BlockTeamSpawnTests
     [Theory]
     [InlineData("arena_equator")] [InlineData("arena_bay5")] [InlineData("arena_airpit")]
     [InlineData("arena_bowl")] [InlineData("arena_iceberg")] [InlineData("arena_autoservice")]
+    [InlineData("arena_prison")] [InlineData("arena_railwaystation")]
     public void ForeignPrivateMarkerCannotEnterTheBlockFormation(string foreignMap)
     {
         var foreign = ArenaTeamBoxCatalog.Find(foreignMap)!;

@@ -1,0 +1,26 @@
+{
+  "name": "fort-zombie",
+  "description": "Fort solo Zombies under godmode (an idle player dies within half a minute). The player is placed on the installed arena_prison-player-usec row (north pocket) and later on the arena_prison-player-bear row (south pocket). The first wave has to fill (20 infected) without a dropped request (\"no usable spawn point\" must be absent), at the north row and again after the player moved south. No errors. Prepared for the first native run; not run.",
+  "host": "host2",
+  "steps": [
+    {"step": "status", "name": "status"},
+    {"step": "raid", "name": "raid", "mode": "zombie", "map": "FORT", "mapFromMenu": true, "timeoutSeconds": 480},
+    {"step": "hook", "name": "godmode", "action": "godmode", "enabled": true},
+    {"step": "teleport", "name": "to-north", "x": 2.94, "y": 4.14, "z": -5.7, "reachable": false},
+    {"step": "sleep", "name": "first-wave", "seconds": 35},
+    {"step": "player", "name": "player-north"},
+    {"step": "bots", "name": "infected-north", "aliveOnly": true, "minCount": 20},
+    {"step": "expect", "name": "no-dropped-spawn", "what": "logAbsent", "contains": "no usable spawn point", "sinceStep": "raid"},
+    {"step": "teleport", "name": "to-south", "x": -4.65, "y": -0.46, "z": -104.34, "reachable": false},
+    {"step": "sleep", "name": "north", "seconds": 20},
+    {"step": "bots", "name": "infected-south", "aliveOnly": true, "minCount": 20, "onFail": "continue"},
+    {"step": "expect", "name": "no-dropped-spawn-moved", "what": "logAbsent", "contains": "no usable spawn point", "sinceStep": "raid"},
+    {"step": "still", "name": "still", "id": "zombie-south"},
+    {"step": "expect", "what": "logAbsent", "level": "error", "sinceStep": "raid", "onFail": "continue"},
+    {"step": "log-export", "name": "export", "onFail": "continue"}
+  ],
+  "finally": [
+    {"step": "hook", "name": "godmode-off", "action": "godmode", "enabled": false, "onFail": "continue"},
+    {"step": "leave", "whenStepStarted": "raid"}
+  ]
+}

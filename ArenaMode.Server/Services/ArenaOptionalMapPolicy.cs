@@ -43,6 +43,10 @@ internal static class ArenaOptionalMapPolicy
             view["maps"]?.AsObject().Remove(ArenaMapCatalog.AutoServiceId);
         if (!IsAvailable(ArenaMapCatalog.YardId))
             view["maps"]?.AsObject().Remove(ArenaMapCatalog.YardId);
+        if (!IsAvailable(ArenaMapCatalog.PrisonId))
+            view["maps"]?.AsObject().Remove(ArenaMapCatalog.PrisonId);
+        if (!IsAvailable(ArenaMapCatalog.RailwayStationId))
+            view["maps"]?.AsObject().Remove(ArenaMapCatalog.RailwayStationId);
         return view.ToJsonString();
     }
 }

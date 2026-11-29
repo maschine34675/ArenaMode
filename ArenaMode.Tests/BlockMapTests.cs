@@ -23,16 +23,20 @@ public sealed class BlockMapTests
         return new JsonObject { ["maps"] = maps, ["optionalMapsRevision"] = revision };
     }
 
-    // Revision 7 extends only the exact Chop Shop default with Block. An Iceberg default at
-    // revision 6 is a Chop Shop removal and gains neither Chop Shop nor Block; a Chop Shop
-    // default at revision 7 without Block is a Block removal and stays; every earlier exact
-    // default keeps its own cutoff and gains the complete current default.
+    // Revision 7 extends the exact Chop Shop default with Block, and revision 8 the exact Block
+    // default with Fort and Skybridge. An Iceberg default at revision 6 is a Chop Shop removal
+    // and gains none of the later maps; a Chop Shop default at revision 7 without Block is a
+    // Block removal and stays; every earlier exact default keeps its own cutoff and gains the
+    // complete current default.
     [Theory]
     [InlineData(ArenaMapCatalog.AutoServiceDefaultClientAllowlist, 6, true)]
     [InlineData(ArenaMapCatalog.AutoServiceDefaultClientAllowlist, 0, true)]
     [InlineData(ArenaMapCatalog.AutoServiceDefaultClientAllowlist, 7, false)]   // Block removed at revision 7
-    [InlineData(ArenaMapCatalog.AutoServiceDefaultClientAllowlist, 8, false)]   // future marker
+    [InlineData(ArenaMapCatalog.AutoServiceDefaultClientAllowlist, 8, false)]
+    [InlineData(ArenaMapCatalog.AutoServiceDefaultClientAllowlist, 9, false)]   // future marker (8 is current)
     [InlineData(ArenaMapCatalog.AutoServiceDefaultClientAllowlist, 99, false)]
+    [InlineData(ArenaMapCatalog.YardDefaultClientAllowlist, 8, false)]          // Fort and Skybridge removed at revision 8
+    [InlineData(ArenaMapCatalog.YardDefaultClientAllowlist, 9, false)]          // future marker
     [InlineData(ArenaMapCatalog.IcebergDefaultClientAllowlist, 5, true)]        // gains Chop Shop and Block
     [InlineData(ArenaMapCatalog.IcebergDefaultClientAllowlist, 4, true)]
     [InlineData(ArenaMapCatalog.IcebergDefaultClientAllowlist, 6, false)]       // Chop Shop removed at revision 6
@@ -51,6 +55,7 @@ public sealed class BlockMapTests
     [InlineData(ArenaMapCatalog.LegacyDefaultClientAllowlist, 0, true)]
     [InlineData(ArenaMapCatalog.DefaultClientAllowlist, 6, false)]              // already complete
     [InlineData(ArenaMapCatalog.DefaultClientAllowlist, 7, false)]
+    [InlineData(ArenaMapCatalog.DefaultClientAllowlist, 8, false)]
     [InlineData("factory4_day,arena_autoservice", 6, false)]                    // custom list
     [InlineData("factory4_day,arena_bowl,arena_iceberg,arena_autoservice", 6, false)]
     [InlineData("factory4_day,custom-map", 0, false)]
@@ -99,6 +104,49 @@ public sealed class BlockMapTests
             ArenaMapCatalog.AutoServiceDefaultClientAllowlist, ArenaMapCatalog.OptionalMapsRevision, true));
     }
 
+    // Revision 8 extends the exact Block default with Fort and Skybridge together (the lead's
+    // decision of 2026-11-29, not confirmed by the owner); the existing Block entry keeps the
+    // user's values, and a later removal of either new map survives the next repair.
+    [Theory]
+    [InlineData(7, true)]
+    [InlineData(6, true)]
+    [InlineData(8, false)]
+    [InlineData(9, false)]
+    public void ExactBlockDefaultGainsFortAndSkybridgeTogether(int revision, bool gain)
+    {
+        string ids = ArenaMapCatalog.YardDefaultClientAllowlist;
+        Assert.Equal(gain ? ArenaMapCatalog.DefaultClientAllowlist : ids,
+            ArenaMapCatalog.UpgradeOptionalClientAllowlist(ids, revision, true));
+        var saved = Saved(ids, revision);
+        var maps = saved["maps"]!.AsObject();
+        var defaults = JsonSerializer.SerializeToNode(new ArenaModeConfig())!;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            ConfigStore.FillMissingKeys(saved, defaults);
+            Assert.Equal(gain, maps.ContainsKey(ArenaMapCatalog.PrisonId));
+            Assert.Equal(gain, maps.ContainsKey(ArenaMapCatalog.RailwayStationId));
+            Assert.False(maps[ArenaMapCatalog.YardId]!["enabled"]!.GetValue<bool>());
+            Assert.Equal(3, maps[ArenaMapCatalog.YardId]!["botMax"]!.GetValue<int>());
+            Assert.Equal(Math.Max(ArenaMapCatalog.OptionalMapsRevision, revision),
+                saved["optionalMapsRevision"]!.GetValue<int>());
+        }
+        if (!gain) return;
+        var config = saved.Deserialize<ArenaModeConfig>()!;
+        foreach (string id in new[] { ArenaMapCatalog.PrisonId, ArenaMapCatalog.RailwayStationId })
+        {
+            Assert.True(config.Maps[id].Enabled);
+            Assert.Equal("BotZone_Main", config.Maps[id].SpawnZones);
+            Assert.Equal(8, config.Maps[id].BotMax);
+            Assert.Equal(8, config.Maps[id].MaxBotPerZone);
+            Assert.Equal(4, config.Maps[id].BurstMinAliveBots);
+        }
+        // Once upgraded, deleting one of them must survive the next repair.
+        maps.Remove(ArenaMapCatalog.PrisonId);
+        Assert.False(ConfigStore.FillMissingKeys(saved, defaults));
+        Assert.False(maps.ContainsKey(ArenaMapCatalog.PrisonId));
+        Assert.True(maps.ContainsKey(ArenaMapCatalog.RailwayStationId));
+    }
+
     [Fact]
     public void ExistingDisabledBlockAndMalformedRevisionStayUserOwned()
     {
@@ -123,6 +171,8 @@ public sealed class BlockMapTests
         chopShopDefault["optionalMapsRevision"] = "invalid";
         ConfigStore.FillMissingKeys(chopShopDefault, JsonSerializer.SerializeToNode(new ArenaModeConfig()));
         Assert.Null(chopShopDefault["maps"]![ArenaMapCatalog.YardId]);
+        Assert.Null(chopShopDefault["maps"]![ArenaMapCatalog.PrisonId]);
+        Assert.Null(chopShopDefault["maps"]![ArenaMapCatalog.RailwayStationId]);
         Assert.Equal("invalid", chopShopDefault["optionalMapsRevision"]!.GetValue<string>());
     }
 
@@ -143,7 +193,10 @@ public sealed class BlockMapTests
             Assert.False(ArenaContext.Config.IsMapEnabled(ArenaMapCatalog.AutoServiceId));
             var saved = JsonNode.Parse(File.ReadAllText(ConfigStore.ConfigFile))!;
             Assert.Equal(ArenaMapCatalog.OptionalMapsRevision, saved["optionalMapsRevision"]!.GetValue<int>());
-            Assert.Equal(7, saved["optionalMapsRevision"]!.GetValue<int>());
+            Assert.Equal(8, saved["optionalMapsRevision"]!.GetValue<int>());
+            // The same gain brings Fort and Skybridge (a Chop Shop default below revision 7 gains all three).
+            Assert.True(ArenaContext.Config.IsMapEnabled(ArenaMapCatalog.PrisonId));
+            Assert.True(ArenaContext.Config.IsMapEnabled(ArenaMapCatalog.RailwayStationId));
             saved["maps"]!.AsObject().Remove(ArenaMapCatalog.YardId);
             File.WriteAllText(ConfigStore.ConfigFile, saved.ToJsonString());
             Assert.Equal(ConfigResult.Success, ConfigStore.Reload(out _));
@@ -246,8 +299,10 @@ public sealed class BlockMapTests
         var keys = new ArenaModeConfig().Maps.Keys.OrderBy(x => x, StringComparer.Ordinal);
         Assert.Equal(ArenaMapCatalog.DefaultClientAllowlist.Split(',').OrderBy(x => x, StringComparer.Ordinal), keys);
         Assert.Equal(ArenaMapCatalog.AutoServiceDefaultClientAllowlist + "," + ArenaMapCatalog.YardId,
-            ArenaMapCatalog.DefaultClientAllowlist);
-        Assert.Equal(7, ArenaMapCatalog.OptionalMapsRevision);
+            ArenaMapCatalog.YardDefaultClientAllowlist);
+        Assert.Equal(ArenaMapCatalog.YardDefaultClientAllowlist + "," + ArenaMapCatalog.PrisonId + ","
+            + ArenaMapCatalog.RailwayStationId, ArenaMapCatalog.DefaultClientAllowlist);
+        Assert.Equal(8, ArenaMapCatalog.OptionalMapsRevision);
         Assert.Equal(ArenaMapCatalog.OptionalMapsRevision, new ArenaModeConfig().OptionalMapsRevision);
         var map = new ArenaModeConfig().Maps[ArenaMapCatalog.YardId];
         Assert.True(map.Enabled);
@@ -294,9 +349,11 @@ public sealed class BlockMapTests
             calls.Clear();
             using var view = JsonDocument.Parse(ArenaOptionalMapPolicy.ClientConfigJson(config));
             Assert.Equal(advertised, view.RootElement.GetProperty("maps").TryGetProperty(ArenaMapCatalog.YardId, out _));
-            // The lookup is repeated for each map in turn, Block last (after Chop Shop).
-            Assert.Equal(ArenaMapCatalog.AutoServiceId, calls[^2]);
-            Assert.Equal(ArenaMapCatalog.YardId, calls[^1]);
+            // The lookup is repeated for each map in turn: Block follows Chop Shop, Fort and Skybridge follow Block.
+            Assert.Equal(ArenaMapCatalog.AutoServiceId, calls[^4]);
+            Assert.Equal(ArenaMapCatalog.YardId, calls[^3]);
+            Assert.Equal(ArenaMapCatalog.PrisonId, calls[^2]);
+            Assert.Equal(ArenaMapCatalog.RailwayStationId, calls[^1]);
             Assert.Equal(before, JsonSerializer.Serialize(config));
         }
         finally { ArenaOptionalMapPolicy.FindLocation = oldLookup; }

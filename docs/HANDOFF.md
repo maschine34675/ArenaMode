@@ -12,6 +12,55 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-11-29: Fort and Skybridge admitted on feature/fort-skybridge (not merged).** Fort (location id
+  `arena_prison`) and Skybridge (`arena_railwaystation`) are ArenaMapPort's eighth and ninth maps. They are admitted as
+  optional maps in every mode on the branch `feature/fort-skybridge`, worktree
+  `D:\SPT41\Development\ArenaMode-fort-skybridge`, cut from `master` `60cbe74e`. **The branch is not merged into
+  `master` and not pushed; nothing was installed or deployed, no configuration, UiBridge or MapPort file was changed,
+  and no ArenaMode build that knows the maps was ever started.** The owner asked for the maps to be admitted now and the
+  in-game tests to wait until the work on the maps is finished ("mit ingame tests aber warten bis die arbeiten an den maps
+  abgeschlossen sind"). The contract is [FORT-SKYBRIDGE-INTEGRATION-20261129](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md).
+  **What the branch holds** (the diff in `git diff master`): the catalogue members and one optional-map revision, 8,
+  for both maps (exact Block default gains both; the exact Chop Shop default gains Block, Fort and Skybridge only below
+  revision 7); server and client default rows and migration; two team-box formations (twenty authored points each,
+  Fort's south box an oriented box without a gate clip, Skybridge's two gate clips); two-point Domination layouts with
+  one floor-height constant per point; default eight participants; labels FORT and SKYBRIDGE; the lighting, pickup and
+  PitFireTeam adapter lists; the four new xunit classes, the moved neighbour tests and the changed and four new harness
+  folders (`FortChecks`, `FortTeamBoxChecks`, `SkybridgeChecks`, `SkybridgeTeamBoxChecks`, registered in
+  `tools/verification-steps.txt`) with twelve prepared native scenarios.
+  **Offline state.** The full xunit suite was run once at the end of the test stage: 4,929 passed, 0 failed, 4 known skips,
+  4,933 total. The harness projects compile; **no harness and no `Run-ArenaVerification.ps1` was run**, so
+  `FORT-GRID` and `SKYBRIDGE-GRID` (`BurstSpawnPointSelector.CountUsable` at least five) have no ArenaMode number yet and
+  several literals in the harnesses (24 compiled faults in `MapModeAdmissionChecks`, 22 mutants in
+  `DominationAdmissionChecks`, the Block-era baselines of `DominationRuntimeChecks`) are unconfirmed. The runner result
+  is recorded in the contract ("Runner pass") once it is run.
+  **Decisions that wait for the owner.** Every decision in the contract is the lead's and has not been confirmed: the
+  names (Fort is MapPort's confirmed name; "Skybridge" is MapPort's own lead default), one revision for both maps,
+  every mode admitted with no refusal and no picker hint, PitFireTeam included (20 and 18 Bot rows, at least 10
+  beyond 25 m by MapPort's own check, not run with ArenaMode's selector); eight participants by default; the server
+  defaults; the ordinary 10 s gate watchdog; the team-box interiors, above all **Fort's south box without a gate clip**
+  (38.2 m2 of yard in front of the gate lie inside it); the authored marker heights with no substitution; the donors
+  `arena_prison-bot-core-01` and `arena_railwaystation-bot-core-04`; Domination with two points at the collider floors
+  under the light roots; the labels at MapPort's own marker positions.
+  **What waits for MapPort and the native run.** MapPort's `feature/v1.0.0` still has bot rows, exits, gate numbers and a
+  working tree in motion (an area-light edit was in progress on 2026-11-29); the Bot rows freeze at its publication, and
+  neither donor is MapPort's choice yet. The first native run must read the settled build's rows first, then measure
+  every start point (above all Fort `Bear house (7)` and `(12)`, where MapPort's built NavMesh lies 0.31 and 0.16 m above
+  the authored y), the gate faces against the held mesh (Skybridge west x maximum is 0.010 m inside MapPort's model edge),
+  both Domination projections (Skybridge B first), the pickups, the labels, and a PitFireTeam squad in Tactical and
+  Zombies on both maps. The complete list is "Native checks pending" in the contract.
+  **UiBridge.** Its gpu-run catalogue (`arenaCatalog.mjs`) has no entry for the tiles "ARENA: FORT" and "ARENA:
+  SKYBRIDGE"; `fort-pmc.json` and `skybridge-pmc.json` name the maps by the catalogue keys `fort` and `skybridge` and
+  cannot start until entries exist (UiBridge was not edited); the five other scenarios per map use `mapFromMenu`.
+  **Harness dependency.** The new harnesses, the two new `*TeamSpawnTests` classes and `ArenaPickupChecks` (so every full
+  run) read the installed `db/arena_prison` and `db/arena_railwaystation` data and fail without an ArenaMapPort build
+  that ships the maps, which the published 0.7.0 does not; merge only with that in mind.
+  **Release rule.** No announcement before an ArenaMapPort release that ships both maps under a new version number (the
+  installed `feature/v1.0.0` build reports `0.7.0`, the version of the published release without them). `README.md`,
+  `docs/FORGE-DESCRIPTION.md` and `assets/arena-whitelist.json` are untouched; the only player-facing line is the
+  CHANGELOG "Unreleased" entry, which says the maps are offered only when an installed ArenaMapPort build ships them.
+  Merge and push only on the owner's word.
+
 - **Development, 2026-11-22, after 0.7.0 (`master` `f7eb0f1e`, not pushed, not released, nothing
   installed): `tools/SvmCompatChecks` repaired and registered; production unchanged.** The failing baseline
   assertion `persist sees restored entry profile` was a **stale fixture, not a production defect.** Since
@@ -771,6 +820,16 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Open work
 
+**Fort (`arena_prison`) and Skybridge (`arena_railwaystation`), 2026-11-29, `feature/fort-skybridge` (not merged, not
+pushed; entry under "Released and installed", [contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)):** open are (1) the
+owner's decisions on the contract; (2) the offline runner pass (`Run-ArenaVerification.ps1 -ChangedSince master`, the four new
+`Verify.ps1` files, `FORT-GRID` and `SKYBRIDGE-GRID`), not run; (3) the whole native cycle, which waits until ArenaMapPort
+has finished both maps, starting with the start heights (Fort `Bear house (7)` and `(12)`), Fort's south box without a
+gate clip, Skybridge's west gate face and the Domination heights; (4) the UiBridge catalogue entries for the two tiles
+(`fort-pmc.json` and `skybridge-pmc.json` cannot start without them) and, on MapPort's side, the donor rows
+(`PENDING_DONOR_MAPS`); (5) the harnesses that read installed MapPort data fail without a build that ships the maps;
+(6) merge and push only on the owner's word, and no README, Forge or whitelist change before an ArenaMapPort release.
+
 **Block (`arena_yard`), 2026-11-21, `feature/yard` (merged into `master` on 2026-11-22, `a28d2a5a`, branch and worktree deleted; pushed and published with 0.7.0; entry under "Released and installed",
 [contract](reviews/BLOCK-INTEGRATION-20261121.md)):** open are (1) the owner's decisions on the brief; (2) nothing offline: the final
 pass is green (result in the entry above); (3) the native runs not made: a PitFireTeam squad
@@ -1305,7 +1364,7 @@ migrated to revision 5 with `arena_iceberg` in `General/Maps`.
   build `0.4.0+32fda33` or a later release); the published 0.4.0 is not enough.
   *Superseded 2026-11-13:* the published ArenaMapPort 0.5.0 ships `arena_iceberg`. `MapModeAdmissionChecks` and,
   through it, the three team-box harnesses also need the Bot rows of 0.5.0+160523d (`SPAWN-ROWS-DATA`), and
-  `ChopShopChecks` needs `arena_autoservice`, and `BlockChecks`/`BlockTeamBoxChecks` (and through `ArenaPickupChecks` every full run) need `arena_yard` (the then unreleased `feature/yard` build `0.6.0+1d8faa8`; the published 0.6.0 has no Block). *Superseded 2026-11-22:* the published ArenaMapPort 0.7.0 ships `arena_yard`.
+  `ChopShopChecks` needs `arena_autoservice`, and `BlockChecks`/`BlockTeamBoxChecks` (and through `ArenaPickupChecks` every full run) need `arena_yard` (the then unreleased `feature/yard` build `0.6.0+1d8faa8`; the published 0.6.0 has no Block). *Superseded 2026-11-22:* the published ArenaMapPort 0.7.0 ships `arena_yard`. `FortChecks`/`FortTeamBoxChecks` and `SkybridgeChecks`/`SkybridgeTeamBoxChecks` (branch `feature/fort-skybridge`, and `ArenaPickupChecks`, so every full run, and the xunit classes `FortTeamSpawnTests` and `SkybridgeTeamSpawnTests`, which read the installed `db/<id>/base.json`) need `arena_prison` and `arena_railwaystation`: the installed ArenaMapPort is the unreleased `feature/v1.0.0` build (`0.7.0+3d72619`), and neither published ArenaMapPort ships them, so on a machine with the published 0.7.0 these steps and the full run fail with the "Installed Fort data is missing" and "Installed Skybridge data is missing" messages.
 - **The installed ArenaMapPort client is a harness dependency too** (branch
   `feature/crowd-reactions`): the real-surface stage of `tools/CrowdReactionChecks` loads
   `BepInEx/plugins/maschine-ArenaMapPort/maschine-ArenaMapPort.Client.dll` read-only and fails

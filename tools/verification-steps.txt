@@ -71,6 +71,8 @@ EquatorMapChecks
 EquatorTeamSpawnChecks
 FailedStartAbortChecks
 FastGrenadeThrowChecks
+FortChecks
+FortTeamBoxChecks
 FriendlyMarkerChecks
 GcThresholdChecks
 IcebergChecks
@@ -116,6 +118,8 @@ RewardMenuStateChecks
 RewardTransferChecks
 RoleLabelChecks
 SessionMenuArtChecks
+SkybridgeChecks
+SkybridgeTeamBoxChecks
 SoloTacticalSpawnChecks
 SpawnGateChecks
 SpawnShieldScopeChecks

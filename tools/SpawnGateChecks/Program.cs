@@ -193,7 +193,9 @@ internal static class GateProgram
         OriginalBoxes(ArenaMode.Shared.ArenaTeamBoxCatalog.Iceberg);
         OriginalBoxes(ArenaMode.Shared.ArenaTeamBoxCatalog.AutoService);
         OriginalBoxes(ArenaMode.Shared.ArenaTeamBoxCatalog.Yard);
-        BowlOpening();ChopShopOpening();BlockOpening();CompletionSignal();Runtime.Shutdown();
+        OriginalBoxes(ArenaMode.Shared.ArenaTeamBoxCatalog.Prison);
+        OriginalBoxes(ArenaMode.Shared.ArenaTeamBoxCatalog.RailwayStation);
+        BowlOpening();ChopShopOpening();BlockOpening();FortOpening();SkybridgeOpening();CompletionSignal();Runtime.Shutdown();
         Console.WriteLine($"EQUATOR_SPAWN_GATE_CHECKS_PASSED ({_checks} assertions)");
     }
     private static void OriginalBoxes(ArenaMode.Shared.ArenaTeamBoxCatalog.Formation selected)
@@ -277,6 +279,25 @@ internal static class GateProgram
         Check(Gates.Releases==1,"BLOCK-ONCE: no repeated release during the drive");
         Program.Formation=ArenaMode.Shared.ArenaTeamBoxCatalog.Equator;
     }
+    // Fort (arena_prison) and Skybridge (arena_railwaystation) keep the ordinary ten-second watchdog and the legacy
+    // minimum of 0 (their gates are short linear drives: Fort 2.1 s and 2.0 s, Skybridge 2.0 s at drive scale 1.0;
+    // no branch in the catalogue expression). The boundaries of that default must hold on both: no abort at
+    // 9.99 s, fail closed at 10 s, live once the paths are complete, one release only.
+    private static void DefaultWatchdogOpening(ArenaMode.Shared.ArenaTeamBoxCatalog.Formation formation, string label)
+    {
+        Program.Formation=formation;
+        Setup();SealedPaths();
+        Check(!Runtime.TryOpenForCombat(),label+"-OPEN: own release starts once");
+        Time.time=9.99f;Time.realtimeSinceStartup=300f;
+        Check(!Runtime.TryOpenForCombat(),label+"-DRIVE: no abort before the ten-second watchdog; navigation receives the remaining settle budget");
+        Time.time=10f;Reject(()=>Runtime.TryOpenForCombat(),label+"-TIMEOUT: disconnected formation fails closed at ten seconds");
+        Setup();SealedPaths();Runtime.TryOpenForCombat();Time.time=2.5f;NavMesh.Path=(a,b)=>true;
+        Check(Runtime.TryOpenForCombat(),label+"-LIVE: all real paths after the drive allow combat");
+        Check(Gates.Releases==1,label+"-ONCE: no repeated release during the drive");
+        Program.Formation=ArenaMode.Shared.ArenaTeamBoxCatalog.Equator;
+    }
+    private static void FortOpening() => DefaultWatchdogOpening(ArenaMode.Shared.ArenaTeamBoxCatalog.Prison,"FORT");
+    private static void SkybridgeOpening() => DefaultWatchdogOpening(ArenaMode.Shared.ArenaTeamBoxCatalog.RailwayStation,"SKYBRIDGE");
     private static void BowlOpening()
     {
         Program.Formation=ArenaMode.Shared.ArenaTeamBoxCatalog.Bowl;
@@ -313,7 +334,8 @@ internal static class GateProgram
         foreach (var formation in new[] { ArenaMode.Shared.ArenaTeamBoxCatalog.Equator,
                      ArenaMode.Shared.ArenaTeamBoxCatalog.Bay5, ArenaMode.Shared.ArenaTeamBoxCatalog.AirPit,
                      ArenaMode.Shared.ArenaTeamBoxCatalog.Bowl, ArenaMode.Shared.ArenaTeamBoxCatalog.Iceberg,
-                     ArenaMode.Shared.ArenaTeamBoxCatalog.AutoService, ArenaMode.Shared.ArenaTeamBoxCatalog.Yard })
+                     ArenaMode.Shared.ArenaTeamBoxCatalog.AutoService, ArenaMode.Shared.ArenaTeamBoxCatalog.Yard,
+                     ArenaMode.Shared.ArenaTeamBoxCatalog.Prison, ArenaMode.Shared.ArenaTeamBoxCatalog.RailwayStation })
         {
             Program.Formation=formation;
             var lease=SetupCompletion();NavMesh.Path=(a,b)=>true;
@@ -321,7 +343,7 @@ internal static class GateProgram
             Check(!Runtime.TryOpenForCombat(),"SIGNAL-WAIT: complete paths cannot replace unfinished gate signal");
             // Iceberg: its longest drive at the default drive scale 0.5 (GATES_A leaf B).
             // Chop Shop: the big gate drives 4.0 s at 0.5 (8.0 s at 1.0), above this clock; its legacy minimum is 0, so the default 3.5 s holds.
-            // Block: legacy minimum 0 as well, so the default 3.5 s holds.
+            // Block, Fort and Skybridge: legacy minimum 0 as well, so the default 3.5 s holds (Fort's longest drive is 2.1 s at drive scale 1.0).
             Time.time=formation.MapId=="arena_bowl" ? 6.75f : formation.MapId=="arena_airpit" ? 1.5f
                 : formation.MapId=="arena_iceberg" ? 2.5f : 3.5f;
             Gates.Ready=true;

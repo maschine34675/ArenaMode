@@ -90,6 +90,10 @@ public static class ArenaTeamBoxCatalog
         // Block (arena_yard) is the same case as Chop Shop: its south gondola is authored
         // at 8.0 s (4.0 s at the default drive scale 0.5; the north leaves take 1.7 s), and
         // every MapPort build that ships the map has GatesOpen. Fifteen seconds, no minimum.
+        // Fort (arena_prison) and Skybridge (arena_railwaystation) need no case: their gates are
+        // short linear drives, Fort's north portcullis 2.1 s and south gate 2.0 s, Skybridge's
+        // four sliding doors 2.0 s, at MapPort's largest drive scale 1.0 (about half that at
+        // the default 0.5). The ordinary ten seconds leave several polls, no minimum.
         public float MinimumGateOpeningSeconds => MapId == "arena_bowl" ? 13.5f : 0f;
         public float GateOpeningTimeoutSeconds => MapId == "arena_bowl" ? 20f
             : MapId == "arena_autoservice" || MapId == "arena_yard" ? 15f : 10f;
@@ -459,6 +463,133 @@ public static class ArenaTeamBoxCatalog
         new Bounds(-14.738f, -.098f, 5.3275f, 8.6f, 141.467f, 155.341f), 4, 12,
         "Block South Gate", "Block North Gate");
 
+    // Original Fort TeamFight pockets (prison.modes.json of ArenaMapPort's unreleased
+    // feature/v1.0.0; the map is arena_prison, ArenaMapPort's id, Arena's name is Fort). The
+    // data below is MapPort's, not yet measured natively in Arena, and the map is still being
+    // worked on: every number is the lead's decision of 2026-11-29, not confirmed by the owner,
+    // and is to be re-checked against the settled build. USEC = the north pocket
+    // (SPAWNS/SPAWN_BOUND_DEFENCE, the ten "Usec house" markers on the tower floor at y about
+    // 4.1), BEAR = the south pocket (SPAWNS/SPAWN_BOUND_FIGHTER, the ten "Bear house" markers
+    // at y about -0.46), as MapPort's player-usec/player-bear rows assign them. The twenty
+    // points keep their authored X/Y/Z and yaws, each pocket in ascending marker order
+    // (5..14); no height is substituted (the offline floors lie within 0.007 m of the authored
+    // heights). Known native risk, not pre-empted: "Bear house (7)" (south-03) and (12)
+    // (south-08), where MapPort's built NavMesh lies 0.31 m and 0.16 m above the authored y
+    // (Connected allows 0.3); the first native Team DM start decides.
+    //
+    // Interiors: the authored faces inset 0.35 m on every horizontal face (as Block). North:
+    // the authored box is world-aligned in effect (yaw 179.9999, treated as Iceberg's), x
+    // -4.226 .. 8.128, z -6.598 .. 8.656, y 2.3037 (authored) .. 6.5 (cut below the separate
+    // ledges at 6.90 and the deck at 9.85; the pocket floor is 4.15 .. 4.55). The z minimum
+    // is the gate clip: the portcullis DOORS/SPAWN_GATE_DEF has its pocket-side face at
+    // z -6.948, and the face is that + 0.35 (the authored z minimum -7.6964 reaches 0.68 m
+    // past the gate's outer face). South: the authored box is ROTATED (yaw 285.2254), so it
+    // is an oriented Bounds like Bowl's: origin (-9.0134, -103.4461), local half sizes
+    // 10.1212 x 16.56735 (size / 2 - 0.35), y -4.9377 (authored) .. 2.5 (cut below the upper
+    // storey at 3.35; the pocket floor is -0.46 .. 0.40). NO gate clip on the south: Bounds
+    // cannot put a world-aligned cut on an oriented box, the gate leaf (DOORS/Tower_spawn_gate)
+    // is itself yawed 8.72 degrees, and the tower room is sealed but for the gate (MapPort's
+    // host check: "every probed gate sealed", so the held path is partial). The 38.2 m² of
+    // yard in front of the gate that lie inside the box therefore cannot lie on a complete
+    // local path while the gate is held; they only remove pickup seeds there. Native check
+    // item.
+    //
+    // Donor and outside destination: the installed arena_prison-bot-core-01 row (5.45, 4.14,
+    // -45.82), one of Arena's own AI core points, between the pockets. Both exits stand
+    // inside the pockets ("Fort North Gate" in the tower, "Fort South Gate" in the south
+    // tower room), listed USEC first. Anchors: Usec house (9) = MapPort player-usec
+    // (north-05) and Bear house (6) = MapPort player-bear (south-02). MapPort's two "All"
+    // Player rows are Usec house (5) and Bear house (9).
+    public static readonly Formation Prison = new Formation("arena_prison", "Fort", "arena-prison-tdm-v1-",
+        "ArenaPrison", "USEC north / BEAR south",
+        new Point("arena_prison-bot-core-01", false, 5.45f, 4.14f, -45.82f),
+        new Point("", false, 5.45f, 4.14f, -45.82f), new[]
+        {
+            new Point("arena-prison-tdm-v1-north-01", true, 1.5848f, 4.1083f, -3.674f, 180.3192f),
+            new Point("arena-prison-tdm-v1-north-02", true, -0.2202f, 4.1723f, -1.868f, 178.2442f),
+            new Point("arena-prison-tdm-v1-north-03", true, 3.1978f, 4.1793f, -1.5f, 177.3113f),
+            new Point("arena-prison-tdm-v1-north-04", true, 0.1218f, 4.1393f, -5.589f, 178.2446f),
+            new Point("arena-prison-tdm-v1-north-05", true, 2.9408f, 4.1413f, -5.695f, 178.2447f),
+            new Point("arena-prison-tdm-v1-north-06", true, 3.1698f, 4.1413f, 0.924f, 178.2447f),
+            new Point("arena-prison-tdm-v1-north-07", true, -0.2152f, 4.1413f, 1.136f, 156.4048f),
+            new Point("arena-prison-tdm-v1-north-08", true, 2.9448f, 4.1413f, 3.886f, 190.0521f),
+            new Point("arena-prison-tdm-v1-north-09", true, 0.5348f, 4.1413f, 3.316f, 174.4831f),
+            new Point("arena-prison-tdm-v1-north-10", true, 1.9048f, 4.1413f, 5.466f, 174.4831f),
+            new Point("arena-prison-tdm-v1-south-01", false, -0.5882f, -0.4587f, -104.329f, 326.5087f),
+            new Point("arena-prison-tdm-v1-south-02", false, -4.6452f, -0.4577f, -104.344f, 342.5384f),
+            new Point("arena-prison-tdm-v1-south-03", false, -15.3092f, -0.4457f, -97.9759f, 93.1341f),
+            new Point("arena-prison-tdm-v1-south-04", false, -14.9642f, -0.4547f, -101.393f, 70.3582f),
+            new Point("arena-prison-tdm-v1-south-05", false, -0.9002f, -0.4577f, -107.857f, 331.4964f),
+            new Point("arena-prison-tdm-v1-south-06", false, 3.3398f, -0.4587f, -102.568f, 221.5088f),
+            new Point("arena-prison-tdm-v1-south-07", false, -1.3022f, -0.4587f, -112.544f, 3.906f),
+            new Point("arena-prison-tdm-v1-south-08", false, -11.2352f, -0.4587f, -97.804f, 111.4523f),
+            new Point("arena-prison-tdm-v1-south-09", false, -19.2652f, -0.4587f, -96.216f, 108.9875f),
+            new Point("arena-prison-tdm-v1-south-10", false, -19.1422f, -0.4587f, -100.562f, 78.3513f),
+        },
+        new Bounds(-4.226f, 8.128f, 2.3037f, 6.5f, -6.598f, 8.656f),
+        new Bounds(-10.1212f, 10.1212f, -4.9377f, 2.5f, -16.56735f, 16.56735f,
+            -9.0134f, -103.4461f, 285.2254f), 4, 11,
+        "Fort North Gate", "Fort South Gate");
+
+    // Original Skybridge TeamFight pockets (railwaystation.modes.json of ArenaMapPort's
+    // unreleased feature/v1.0.0; the map is arena_railwaystation, ArenaMapPort's id, Arena's
+    // name is Skybridge). Same status as Fort: MapPort's data, not yet measured natively, the
+    // lead's decisions of 2026-11-29, not confirmed by the owner. USEC = the east pocket
+    // (SPAWNS/SPAWN_BOUND_FIGHTER, yaw 90, the ten "Usec house" markers at y -0.56), BEAR = the
+    // west pocket (SPAWNS/SPAWN_BOUND_FIGHTER (1), yaw 0, the ten "Bear house" markers at y
+    // about 0.53), as MapPort's player-usec/player-bear rows assign them. The twenty points
+    // keep their authored X/Y/Z and yaws, each pocket in ascending marker order (5..14); no
+    // height is substituted (the offline floors lie within 0.007 m of the authored heights).
+    //
+    // Interiors: the authored faces inset 0.35 m on every horizontal face (as Block), y as
+    // authored (no cut needed). Each pocket is a sealed room behind sliding doors, so the face
+    // on the gate side is the gate clip, the leaf's pocket-side face + 0.35 m: west x max
+    // -49.560 (leaf face -49.210; the inset alone would be -49.432), east x min 69.821 (leaf
+    // face 69.471; the inset face 69.349 would lie on the hall side of the closed leaf, which
+    // starts at 69.439). West: x -67.360 .. -49.560, z -14.201 .. 6.258, y -0.3125 .. 5.2759.
+    // East (an exact AABB at yaw 90): x 69.821 .. 82.692, z -14.367 .. -0.240, y -1.9425 ..
+    // 3.6459. The authored bounds reach past the rooms' walls (the west bound by about 1.4 m,
+    // the east by 1.3 to 1.6 m); the strip between wall and face cannot lead out of the sealed
+    // room, so a held path corner there counts as inside. The west x maximum lies 0.010 m
+    // inside MapPort's own model edge of the sealed room (-49.55): a native hold must read the
+    // held path corners against it.
+    //
+    // Donor and outside destination: the installed arena_railwaystation-bot-core-04 row (-0.9,
+    // 1.43, 30.44), one of Arena's own AI core points, in the hall between the pockets. Both
+    // exits stand inside the pockets ("Skybridge East Gate", "Skybridge West Gate"), listed
+    // USEC first. Anchors: Usec house (9) = MapPort player-usec (east-05) and Bear house (7)
+    // = MapPort player-bear (west-03). MapPort's two "All" Player rows are Usec house (10) and
+    // Bear house (9).
+    public static readonly Formation RailwayStation = new Formation("arena_railwaystation", "Skybridge",
+        "arena-railwaystation-tdm-v1-", "ArenaRailwayStation", "USEC east / BEAR west",
+        new Point("arena_railwaystation-bot-core-04", false, -0.9f, 1.43f, 30.44f),
+        new Point("", false, -0.9f, 1.43f, 30.44f), new[]
+        {
+            new Point("arena-railwaystation-tdm-v1-east-01", true, 79.1718f, -0.5627f, -9.7799f, 270.319f),
+            new Point("arena-railwaystation-tdm-v1-east-02", true, 79.5708f, -0.5627f, -5.5379f, 268.244f),
+            new Point("arena-railwaystation-tdm-v1-east-03", true, 78.2598f, -0.5627f, -2.3189f, 219.8881f),
+            new Point("arena-railwaystation-tdm-v1-east-04", true, 75.4398f, -0.5627f, -9.826f, 268.2441f),
+            new Point("arena-railwaystation-tdm-v1-east-05", true, 75.0898f, -0.5627f, -5.5409f, 283.2444f),
+            new Point("arena-railwaystation-tdm-v1-east-06", true, 72.9148f, -0.5627f, -2.854f, 266.3286f),
+            new Point("arena-railwaystation-tdm-v1-east-07", true, 74.0848f, -0.5627f, -11.494f, 310.8971f),
+            new Point("arena-railwaystation-tdm-v1-east-08", true, 75.8118f, -0.5627f, -1.8479f, 176.152f),
+            new Point("arena-railwaystation-tdm-v1-east-09", true, 76.8848f, -0.5627f, -7.614f, 269.603f),
+            new Point("arena-railwaystation-tdm-v1-east-10", true, 73.5748f, -0.5627f, -7.974f, 275.1978f),
+            new Point("arena-railwaystation-tdm-v1-west-01", false, -57.4092f, 0.5373f, 0.174f, 90f),
+            new Point("arena-railwaystation-tdm-v1-west-02", false, -56.9552f, 0.5423f, -3.694f, 99.3006f),
+            new Point("arena-railwaystation-tdm-v1-west-03", false, -58.7332f, 0.5343f, -7.279f, 89.9995f),
+            new Point("arena-railwaystation-tdm-v1-west-04", false, -57.8312f, 0.5343f, -10.549f, 67.1205f),
+            new Point("arena-railwaystation-tdm-v1-west-05", false, -62.3792f, 0.5363f, -2.958f, 118.2587f),
+            new Point("arena-railwaystation-tdm-v1-west-06", false, -61.3812f, 0.5343f, -7.743f, 73.2586f),
+            new Point("arena-railwaystation-tdm-v1-west-07", false, -63.7982f, 0.5343f, -9.419f, 76.1123f),
+            new Point("arena-railwaystation-tdm-v1-west-08", false, -64.0802f, 0.5373f, 0.13f, 122.7909f),
+            new Point("arena-railwaystation-tdm-v1-west-09", false, -60.6952f, 0.5273f, 1.456f, 104.6875f),
+            new Point("arena-railwaystation-tdm-v1-west-10", false, -55.2552f, 0.5273f, -7.934f, 89.6875f),
+        },
+        new Bounds(69.821f, 82.692f, -1.9425f, 3.6459f, -14.367f, -0.240f),
+        new Bounds(-67.360f, -49.560f, -0.3125f, 5.2759f, -14.201f, 6.258f), 4, 12,
+        "Skybridge East Gate", "Skybridge West Gate");
+
     public static Formation? Find(string? map)
         => string.Equals(map, Equator.MapId, StringComparison.OrdinalIgnoreCase) ? Equator
             : string.Equals(map, Bay5.MapId, StringComparison.OrdinalIgnoreCase) ? Bay5
@@ -466,10 +597,12 @@ public static class ArenaTeamBoxCatalog
             : string.Equals(map, Bowl.MapId, StringComparison.OrdinalIgnoreCase) ? Bowl
             : string.Equals(map, Iceberg.MapId, StringComparison.OrdinalIgnoreCase) ? Iceberg
             : string.Equals(map, AutoService.MapId, StringComparison.OrdinalIgnoreCase) ? AutoService
-            : string.Equals(map, Yard.MapId, StringComparison.OrdinalIgnoreCase) ? Yard : null;
+            : string.Equals(map, Yard.MapId, StringComparison.OrdinalIgnoreCase) ? Yard
+            : string.Equals(map, Prison.MapId, StringComparison.OrdinalIgnoreCase) ? Prison
+            : string.Equals(map, RailwayStation.MapId, StringComparison.OrdinalIgnoreCase) ? RailwayStation : null;
     public static bool Applies(string? map, string? mode)
         => (string.Equals(mode, ModeId, StringComparison.OrdinalIgnoreCase)
             || string.Equals(mode, "domination", StringComparison.OrdinalIgnoreCase)) && Find(map) != null;
     public static bool Owns(string? id) => Equator.Owns(id) || Bay5.Owns(id) || AirPit.Owns(id) || Bowl.Owns(id)
-        || Iceberg.Owns(id) || AutoService.Owns(id) || Yard.Owns(id);
+        || Iceberg.Owns(id) || AutoService.Owns(id) || Yard.Owns(id) || Prison.Owns(id) || RailwayStation.Owns(id);
 }

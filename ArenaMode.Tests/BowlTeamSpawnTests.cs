@@ -215,6 +215,21 @@ public sealed class BowlTeamSpawnTests
     [InlineData("arena_yard", "arena_airpit")] [InlineData("arena_airpit", "arena_yard")]
     [InlineData("arena_yard", "arena_iceberg")] [InlineData("arena_iceberg", "arena_yard")]
     [InlineData("arena_yard", "arena_autoservice")] [InlineData("arena_autoservice", "arena_yard")]
+    [InlineData("arena_prison", "arena_bowl")] [InlineData("arena_bowl", "arena_prison")]
+    [InlineData("arena_prison", "arena_equator")] [InlineData("arena_equator", "arena_prison")]
+    [InlineData("arena_prison", "arena_bay5")] [InlineData("arena_bay5", "arena_prison")]
+    [InlineData("arena_prison", "arena_airpit")] [InlineData("arena_airpit", "arena_prison")]
+    [InlineData("arena_prison", "arena_iceberg")] [InlineData("arena_iceberg", "arena_prison")]
+    [InlineData("arena_prison", "arena_autoservice")] [InlineData("arena_autoservice", "arena_prison")]
+    [InlineData("arena_prison", "arena_yard")] [InlineData("arena_yard", "arena_prison")]
+    [InlineData("arena_railwaystation", "arena_bowl")] [InlineData("arena_bowl", "arena_railwaystation")]
+    [InlineData("arena_railwaystation", "arena_equator")] [InlineData("arena_equator", "arena_railwaystation")]
+    [InlineData("arena_railwaystation", "arena_bay5")] [InlineData("arena_bay5", "arena_railwaystation")]
+    [InlineData("arena_railwaystation", "arena_airpit")] [InlineData("arena_airpit", "arena_railwaystation")]
+    [InlineData("arena_railwaystation", "arena_iceberg")] [InlineData("arena_iceberg", "arena_railwaystation")]
+    [InlineData("arena_railwaystation", "arena_autoservice")] [InlineData("arena_autoservice", "arena_railwaystation")]
+    [InlineData("arena_railwaystation", "arena_yard")] [InlineData("arena_yard", "arena_railwaystation")]
+    [InlineData("arena_railwaystation", "arena_prison")] [InlineData("arena_prison", "arena_railwaystation")]
     public void ForeignMapPrivateMarkerCannotEnterAnyProtectedFormation(string ownMap, string foreignMap)
     {
         var own = ArenaTeamBoxCatalog.Find(ownMap)!;
@@ -224,7 +239,9 @@ public sealed class BowlTeamSpawnTests
             : ownMap == "arena_airpit" ? AirPitTeamSpawnTests.Donor()
             : ownMap == "arena_iceberg" ? IcebergTeamSpawnTests.Donor()
             : ownMap == "arena_autoservice" ? ChopShopTeamSpawnTests.Donor()
-            : ownMap == "arena_yard" ? BlockTeamSpawnTests.Donor() : Donor();
+            : ownMap == "arena_yard" ? BlockTeamSpawnTests.Donor()
+            : ownMap == "arena_prison" ? FortTeamSpawnTests.Donor()
+            : ownMap == "arena_railwaystation" ? SkybridgeTeamSpawnTests.Donor() : Donor();
         var map = Map(); map.Id = own.MapId;
         map.SpawnPointParams = [donor, Donor() with { Id = foreign.Points[0].Id }];
         string before = JsonSerializer.Serialize(map);
