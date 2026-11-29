@@ -97,6 +97,10 @@ xunit `TeamAssemblySpeedTests` (cadence decision, elapsed formatting, probe line
 at 1 Hz, clean-tick gate, timer text for Team DM and Domination, one summary) with seven mutants in
 `Verify-Regression.ps1`; `BurstIntegration` pins the probe's bracket around `Create` (two mutants).
 
+Runner pass over `9ec59088` (`Run-ArenaVerification.ps1 -ChangedSince master -Parallel 6`): 86 selected steps, 83 passed,
+xunit 4,965 passed and 3 known skips; `IcebergTeamBoxChecks`, `BlockTeamBoxChecks` and `SkybridgeTeamBoxChecks` failed on
+the known `OfflineSessionHelperTests` parallel-load cases (one each) and passed when run again alone (`-Parallel 1`).
+
 ## Native run (2026-11-29, SPT-GPU-2)
 
 Test build `0.7.0+74aaced3` (client and server, NoDeploy, against Core 1.0.28; ArenaMapPort `0.7.0+872db46`),

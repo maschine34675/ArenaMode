@@ -24,7 +24,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   per faction, then pool hits; 98.8 % of the preparation is `ObjectsFactory.LoadBundlesAndCreatePools`), the gates are
   noticed 1.23 to 1.27 s after the release (before 2.0 s), the HUD counts `ASSEMBLING TEAMS · 0:01` upwards. Raising
   `BotLoadBoostBudget` to 3 or `BotLoadBoostAsyncPriority` to High did not help once runs were compared in the same warm game
-  process: later raids of one process assemble about twice as fast as the first (contract, "Native run"). Open: the
+  process: later raids of one process assemble about twice as fast as the first (contract, "Native run"). Offline:
+  the runner over `9ec59088` passed (three TeamBox wrappers after the known OfflineSessionHelperTests rerun). Open: the
   owner's decision whether to merge.
 - **Development, 2026-11-29: Fort and Skybridge admitted (merged into `master` as `d17c06d9`, not pushed), native acceptance passed.** Fort (location id
   `arena_prison`) and Skybridge (`arena_railwaystation`) are ArenaMapPort's eighth and ninth maps. They are admitted as
