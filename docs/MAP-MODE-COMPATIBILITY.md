@@ -165,7 +165,7 @@ nichts davon gehört. README, Forge-Text und Whitelist nennen die Karte seit Are
 
 Fort (ArenaMapPort-ID `arena_prison`) und Skybridge (`arena_railwaystation`) sind seit dem 29.11.2026 auf dem noch
 nicht gemergten Zweig `feature/fort-skybridge` in allen Modi freigegeben. Die Entscheidungen stammen vom Orchestrator,
-der Besitzer hat keine davon bestätigt. Beide Karten gibt es nur in einem ArenaMapPort-Build, der sie mitbringt. Das ist
+der Besitzer hat sie am 29.11.2026 bestätigt („Entscheidungen passen“). Beide Karten gibt es nur in einem ArenaMapPort-Build, der sie mitbringt. Das ist
 heute der noch nicht veröffentlichte Zweig `feature/v1.0.0`; er meldet sich wie das veröffentlichte ArenaMapPort 0.7.0
 (das keine der beiden Karten hat) als `0.7.0`. Deshalb erkennt ArenaMode die Karten nur an der vorhandenen,
 aktivierten Location, nie an der Version, und ohne einen solchen Build werden sie nicht angeboten. Alle Modi sind

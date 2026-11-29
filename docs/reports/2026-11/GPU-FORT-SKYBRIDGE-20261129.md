@@ -265,9 +265,9 @@ not merged and not pushed.
 - Nothing was listened to (gate sounds, crowd, announcer) and no monitor was read by a person.
 - Night, weather, a long session, performance beyond MapPort's drive-frame lines; the killcam, Fika, AmandsGraphics.
 
-## Decisions that still wait for the owner
+## Decisions, confirmed by the owner after the run
 
-Unchanged by this run; the native results support them but do not confirm them: all modes on both maps including
+Unchanged by this run. The owner confirmed them after reading this report (2026-11-29, "Entscheidungen passen"): all modes on both maps including
 PitFireTeam; default 8 participants; one optional-map revision 8 for both; the 10 s watchdog (no map case; the longest
 observed opening was 3.01 s); two Domination points per map at the light roots with the collider floor height (Fort B
 verified at 2.069 against the constant 2.052); the donors `arena_prison-bot-core-01` and

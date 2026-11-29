@@ -21,7 +21,7 @@ SKYBRIDGE"; Arena's own location row calls the second one "SkyBridge"). The C# m
 SPT-GPU-2 on 2026-11-29, once ArenaMapPort had finished both maps: thirteen scenarios passed (see "Native acceptance
 (2026-11-29)" and [the report](../reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)). The text of this document outside that
 section was written before the run and says "native" where it means the plan. Every decision under "Decisions" is the
-lead's and has not been confirmed by the owner.
+lead's; the owner confirmed them on 2026-11-29 after the native report ("Entscheidungen passen").
 
 **MapPort requirement and detection.** Both maps exist only in an ArenaMapPort build that ships `arena_prison` and
 `arena_railwaystation`. Today that is MapPort's unreleased branch `feature/v1.0.0`: its `HEAD` was `8b6b6ff` (2026-11-29
@@ -367,7 +367,8 @@ component also holds samples at y 8.12 within 0.75 m of A (the catwalk deck), so
 
 ## Decisions
 
-Every decision below is the lead's. **The owner has not confirmed any of them.** The owner's own instruction was "bitte
+Every decision below is the lead's. **The owner confirmed them on 2026-11-29** ("Entscheidungen passen", after reading the native
+report). The owner's own instruction was "bitte
 schonmal die beiden neuen maps Fort und Skybridge in Arena aufnehmen. mit ingame tests aber warten bis die arbeiten an
 den maps abgeschlossen sind" (German; admit both maps now, run the in-game tests only after the work on the maps is
 finished). On the names: the owner's request names the maps Fort and Skybridge, and MapPort's
@@ -539,8 +540,8 @@ run, is [GPU-FORT-SKYBRIDGE-20261129.md](../reports/2026-11/GPU-FORT-SKYBRIDGE-2
 One thing the run showed that the contract did not expect: UiBridge's dry-run sweep rejected Skybridge capture point B as
 `crosses_geometry` (a stair ramp, `Train_mainzone_stairs_COLLIDER`, surface normal (0.00, 0.89, 0.46)) although the path
 was complete; a limit of the sweep, not of ArenaMode (the report's section "The UiBridge sweep false positive"). The
-Decisions above are unchanged and still unconfirmed by the owner; the longest observed gate opening, 3.01 s, supports the
-10 s watchdog (decision 8) without confirming it. The test build stays installed; the branch is not merged and not pushed.
+Decisions above are unchanged by the run; the owner confirmed them afterwards (2026-11-29, "Entscheidungen passen"). The longest
+observed gate opening, 3.01 s, stayed well inside the 10 s watchdog (decision 8). The test build stays installed; the branch is not merged and not pushed.
 
 ## Verification
 

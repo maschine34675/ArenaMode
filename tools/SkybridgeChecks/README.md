@@ -14,7 +14,7 @@ row inside one, the donor row exact); both are registered in `tools/verification
 `BlockTeamBoxChecks` are.
 
 Status: Skybridge is admitted in code, tests and these harnesses since 2026-11-29 on the branch `feature/fort-skybridge`
-(the lead's decisions, not confirmed by the owner). **Native acceptance ran on SPT-GPU-2 on 2026-11-29 and passed** ([report](../../docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); evidence in the ignored `artifacts/fort-skybridge-20261129/native/`). ArenaMapPort's `feature/v1.0.0`
+(the lead's decisions, confirmed by the owner on 2026-11-29). **Native acceptance ran on SPT-GPU-2 on 2026-11-29 and passed** ([report](../../docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); evidence in the ignored `artifacts/fort-skybridge-20261129/native/`). ArenaMapPort's `feature/v1.0.0`
 (installed as `0.7.0+...`, not a release) still carries both maps, and ArenaMode detects them by the live location id,
 never by the MapPort version. Nothing announces the map: README, the Forge description and the whitelist stay as they are
 until an ArenaMapPort release ships it. These checks are offline evidence only (database rules, selector grid, virtual

@@ -742,7 +742,7 @@ Sources: [replay selection](reviews/KILLCAM-MODES-REVIEW.md),
   Zombies and solo Tactical. Not run: PitFireTeam squads, Gun Game, a match played to its result
   ([contract](reviews/BLOCK-INTEGRATION-20261121.md)).
 - **Fort** (`arena_prison`) and **Skybridge** (`arena_railwaystation`), ArenaMapPort's eighth and ninth maps, are admitted
-  on the unmerged branch `feature/fort-skybridge` (2026-11-29; the lead's decisions, not confirmed by the owner). Both
+  on the unmerged branch `feature/fort-skybridge` (2026-11-29; the lead's decisions, confirmed by the owner the same day). Both
   support every mode, solo and with a PitFireTeam squad in Tactical and Zombies, with no refusal: Team DM from their
   original pockets (Fort: USEC north, the corridor behind the portcullis / BEAR south, the tower room behind the gate,
   an oriented box without a gate clip; Skybridge: USEC east / BEAR west, a sealed room behind two sliding doors each;

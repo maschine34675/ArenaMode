@@ -47,7 +47,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   map, Gun Game, Deathmatch above 8, a USEC-side local player, a match played to its result, a start inside an exit box, a
   body-and-ray height survey; nothing was heard. The branch is still not merged and not pushed; merging is the owner's
   call, and README, Forge text and whitelist wait for ArenaMapPort 1.0.0.
-  **Decisions that wait for the owner.** Every decision in the contract is the lead's and has not been confirmed: the
+  **Decisions, confirmed by the owner on 2026-11-29** ("Entscheidungen passen", after the native report). Every decision in the
+  contract is the lead's: the
   C# member names (the player-facing names Fort and Skybridge are the owner's own; MapPort records the author's "Namen
   passen" of 2026-11-29), one revision for both maps,
   every mode admitted with no refusal and no picker hint, PitFireTeam included (20 and 18 Bot rows, at least 10
@@ -836,8 +837,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 ## Open work
 
 **Fort (`arena_prison`) and Skybridge (`arena_railwaystation`), 2026-11-29, `feature/fort-skybridge` (not merged, not
-pushed; entry under "Released and installed", [contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)):** open are (1) the
-owner's decisions on the contract; (2) the offline runner pass is done (over `f515c3ca`, see the contract); a change on
+pushed; entry under "Released and installed", [contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)):** open are (1) nothing on the
+decisions (the owner confirmed the contract's decisions on 2026-11-29); (2) the offline runner pass is done (over `f515c3ca`, see the contract); a change on
 MapPort's side before publication means re-reading the pinned rows and running it again; (3) the native cycle is done (2026-11-29, passed,
 [report](reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)); what it left: a PitFireTeam squad on both maps, Gun Game,
 Deathmatch above 8, a USEC-side local player, a match played to its result, a start inside an exit box, a body-and-ray

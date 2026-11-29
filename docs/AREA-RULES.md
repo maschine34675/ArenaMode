@@ -748,7 +748,7 @@ on GPU-2 on 2026-11-21 (pre-release build 0.6.0+fb2b3af6): Deathmatch with eight
 warning or error line; not run: PitFireTeam squads on this map, Gun Game, Deathmatch above eight participants, a
 match played to its result. See docs/reviews/BLOCK-INTEGRATION-20261121.md.
 Fort (arena_prison, MapPort's id and stem `prison`) and Skybridge (arena_railwaystation) are admitted since
-2026-11-29 on the unmerged branch `feature/fort-skybridge` (the lead's decisions, not confirmed by the owner): every
+2026-11-29 on the unmerged branch `feature/fort-skybridge` (the lead's decisions, confirmed by the owner the same day): every
 mode, solo and with a PitFireTeam squad, no refusal and no picker hint. 20 and 18 Bot/BotPmc rows on main walkable
 components of 4,162.1 and 4,294.4 m2 (survey read of MapPort's built meshes); MapPort's own coverage check found at
 least 10 rows beyond the 25 m floor on every mesh cell outside the pockets (not run with ArenaMode's selector; the
@@ -760,8 +760,8 @@ a `revision < 7` guard, so a Chop Shop default at revision 7, Block removed, sta
 that ships them (today only the unreleased `feature/v1.0.0`, which reports 0.7.0 like the published 0.7.0 that has
 neither); detect them by the live location, never by the MapPort version, and name them in no README, Forge text or
 whitelist before an ArenaMapPort release ships them. **Native acceptance ran on 2026-11-29** (every mode solo on
-SPT-GPU-2, no PitFireTeam squad; docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); the decisions are still
-unconfirmed by the owner. See docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md.
+SPT-GPU-2, no PitFireTeam squad; docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); the owner confirmed the
+decisions on 2026-11-29. See docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md.
 Zombies: a failed infected dispatch reported with its time (`ZombieWavePolicy.ReportFailedDispatch(ref
 state, now)`) holds the wave's next attempt for `FailedDispatchBackoffSeconds` (2 s); the slot is still
 retried. Found on Chop Shop with the seven-row data of 2026-11-12, where the yard centre had no Bot row
@@ -932,7 +932,7 @@ pocket (the test profile is BEAR), a held gate walked into by a player, the nort
 anything heard.
 
 **Fort and Skybridge team boxes** (docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md; checked offline and natively accepted on 2026-11-29, see
-docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md; the lead's decisions, not confirmed by the owner):
+docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md; the lead's decisions, confirmed by the owner on 2026-11-29):
 
 Both maps are optional in every mode. Independent TDM and Domination use their authored pockets with twenty private
 `arena-prison-tdm-v1-` / `arena-railwaystation-tdm-v1-` markers each, at the authored heights (no Block-style
