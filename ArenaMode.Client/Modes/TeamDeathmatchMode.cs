@@ -31,6 +31,12 @@ public sealed partial class TeamDeathmatchMode : IArenaMode
     // projectiles whose owner died before their hit/tracer was observed.
     private readonly Dictionary<string, bool> _usecById = new(StringComparer.Ordinal);
     private float _nextTick;
+    // Start-check cadence (TeamDeathmatchStartCadence): between two 1 Hz ticks only the ready check, the countdown end
+    // and the gate-opening poll may run, every 0.25 s, and only while the last full tick finished every validation.
+    private float _nextFastStart;
+    private bool _lastFullTickClean;
+    // Simulation time at which assembly began (first tick past the area gate); -1 before. The HUD timer reads it.
+    private float _assemblyStartedAt = -1f;
     private bool _ended;
     private bool _nativeStopObserved;
     private bool _announcedReady;
@@ -90,6 +96,9 @@ public sealed partial class TeamDeathmatchMode : IArenaMode
         _local = _world?.MainPlayer;
         _localId = _local?.ProfileId;
         _spawnShieldSeconds = 0f;
+        _assemblyStartedAt = -1f;
+        _nextFastStart = 0f;
+        _lastFullTickClean = false;
         ResetSeats();
         if (!IsDomination)
             _rules = new TeamDeathmatchMatchPolicy(Settings.TeamDeathmatchKillLimit.Value,
@@ -138,8 +147,12 @@ public sealed partial class TeamDeathmatchMode : IArenaMode
         // frame must not extend the preparation's real-time watchdog.
         if (ObserveNativeStop() || CheckPreparationWatchdog()) return;
         if (ObserveNativeStop() || _ended || IsComplete || _population == null
-            || !IsCurrentRaid() || Areas.ArenaAreaRuntime.IsPending || Time.time < _nextTick) return;
+            || !IsCurrentRaid() || Areas.ArenaAreaRuntime.IsPending) return;
+        if (_assemblyStartedAt < 0f) _assemblyStartedAt = Time.time;
+        if (Time.time < _nextTick) { TickFastMatchStart(); return; }
         _nextTick = Time.time + 1f;
+        // Every early return below leaves this false, so the fast start checks wait for a clean full tick.
+        _lastFullTickClean = false;
         try
         {
             Player current = _world.MainPlayer;
@@ -192,26 +205,56 @@ public sealed partial class TeamDeathmatchMode : IArenaMode
             else if (!stalled && _reportedStall)
                 Plugin.ModLogger.LogInfo("Team Deathmatch: delayed spawn requests settled; bot refills resumed.");
             _reportedStall = stalled;
-            bool ready = CountBots(true) == _population.BotTarget(true)
-                && CountBots(false) == _population.BotTarget(false)
-                && _bots.All(bot => bot.BotState == EBotState.Active)
-                && _local?.HealthController?.IsAlive == true
-                && ReferenceEquals(_world.MainPlayer, _local)
-                && !Respawn.ArenaRespawnDriver.IsRespawnInProgress
-                && !Respawn.LiveKitRespawn.IsInitialSwapPending;
-            TickMatchStart(ready);
-            if (!_announcedReady && MatchPhase == TdmMatchPhase.Live)
-            {
-                _announcedReady = true;
-                Areas.ArenaAreaRuntime.FinishTeamAssembly();
-                _match.ReportAnnouncerCue(ArenaAnnouncerCue.RoundStart);
-                Plugin.ModLogger.LogDebug($"Team Deathmatch ready: {TeamSize}v{TeamSize}.");
-            }
+            // Every validation above passed: the fast start checks may now run until the next full tick.
+            _lastFullTickClean = true;
+            _nextFastStart = TeamDeathmatchStartCadence.NextFastAt(Time.time);
+            EvaluateMatchStart();
         }
         catch (Exception ex)
         {
             Fail("roster could not be validated: " + ex.GetBaseException().Message);
         }
+    }
+
+    /// <summary>
+    /// The match-start half of the tick, shared by the 1 Hz tick and the 0.25 s fast check so the readiness definition
+    /// exists once: the ready expression, the phase transition (and with it the countdown reset when readiness is lost),
+    /// the countdown-end gate release and its polling, and the one-time live announcement.
+    /// </summary>
+    private void EvaluateMatchStart()
+    {
+        bool ready = CountBots(true) == _population.BotTarget(true)
+            && CountBots(false) == _population.BotTarget(false)
+            && _bots.All(bot => bot.BotState == EBotState.Active)
+            && _local?.HealthController?.IsAlive == true
+            && ReferenceEquals(_world.MainPlayer, _local)
+            && !Respawn.ArenaRespawnDriver.IsRespawnInProgress
+            && !Respawn.LiveKitRespawn.IsInitialSwapPending;
+        TickMatchStart(ready);
+        if (!_announcedReady && MatchPhase == TdmMatchPhase.Live)
+        {
+            _announcedReady = true;
+            Areas.ArenaAreaRuntime.FinishTeamAssembly();
+            _match.ReportAnnouncerCue(ArenaAnnouncerCue.RoundStart);
+            Plugin.ModLogger.LogDebug($"Team Deathmatch ready: {TeamSize}v{TeamSize}.");
+            Bots.TeamPreparationProbe.LogAssemblySummary();
+        }
+    }
+
+    /// <summary>
+    /// The 0.25 s start check between two 1 Hz ticks. It reads the same state through the same expression; a dead or
+    /// retiring body that the next full tick has not removed yet can only make the roster look not ready (counts are
+    /// alive-filtered, a non-Active body blocks), never ready. Everything else a full tick validates (faction and group
+    /// of each bot, unowned bodies, scoreboard sync) ran at most one second ago and gates this check through
+    /// <c>_lastFullTickClean</c>.
+    /// </summary>
+    private void TickFastMatchStart()
+    {
+        if (!TeamDeathmatchStartCadence.FastCheckDue(Time.time, _nextFastStart, _lastFullTickClean, MatchPhase, _announcedReady)
+            || !MatchRulesReady) return;
+        _nextFastStart = TeamDeathmatchStartCadence.NextFastAt(Time.time);
+        try { EvaluateMatchStart(); }
+        catch (Exception ex) { Fail("roster could not be validated: " + ex.GetBaseException().Message); }
     }
 
     private void Refill(bool usec)

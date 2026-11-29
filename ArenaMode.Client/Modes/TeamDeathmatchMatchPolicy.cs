@@ -74,3 +74,41 @@ internal sealed class TeamDeathmatchMatchPolicy
     internal int CountdownRemaining(float now) => Phase == TdmMatchPhase.Countdown
         ? Math.Max(1, (int)Math.Ceiling(_countdownEndsAt - now)) : 0;
 }
+
+/// <summary>
+/// When the match-start checks run and how the assembly timer reads (2026-11-29). Pure: the mode keeps its 1 Hz
+/// duties (refill, retire, activation validation, relation reconcile, scoreboard sync) on its own tick; only the
+/// ready check, the countdown end and the gate-opening poll may run between two of those ticks, every
+/// <see cref="FastSeconds"/> of simulation time, and only after the last full tick completed cleanly.
+/// </summary>
+internal static class TeamDeathmatchStartCadence
+{
+    internal const float FastSeconds = 0.25f;
+
+    /// <summary>
+    /// A fast start check is due. <paramref name="lastFullTickClean"/> is true only when the previous 1 Hz tick ran
+    /// every validation to its end (no early return, no failure) and nothing has marked a new one as urgent.
+    /// Only the phases that wait on readiness or on the gates are fast: a live or finished match is never touched.
+    /// </summary>
+    internal static bool FastCheckDue(float now, float nextFastAt, bool lastFullTickClean, TdmMatchPhase? phase, bool announced)
+        => lastFullTickClean && !announced && !float.IsNaN(now) && now >= nextFastAt
+           && (phase == TdmMatchPhase.Assembling || phase == TdmMatchPhase.Countdown);
+
+    internal static float NextFastAt(float now) => now + FastSeconds;
+
+    /// <summary>Seconds since assembly began on the simulation clock; 0 before it began or on a bad clock.</summary>
+    internal static float AssemblyElapsed(float now, float startedAt)
+        => startedAt < 0f || float.IsNaN(now) || float.IsInfinity(now) || now < startedAt ? 0f : now - startedAt;
+
+    /// <summary>"m:ss" (whole seconds, rounded down); minutes keep growing past an hour: 61:05.</summary>
+    internal static string FormatElapsed(float seconds)
+    {
+        int total = float.IsNaN(seconds) || seconds < 0f ? 0 : (int)Math.Min(seconds, 359999f);
+        return (total / 60).ToString(System.Globalization.CultureInfo.InvariantCulture) + ":"
+            + (total % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The HUD text while assembling: the old text first, so a reader of "ASSEMBLING TEAMS" still matches.</summary>
+    internal static string AssemblingText(float now, float startedAt)
+        => startedAt < 0f ? "ASSEMBLING TEAMS" : "ASSEMBLING TEAMS · " + FormatElapsed(AssemblyElapsed(now, startedAt));
+}

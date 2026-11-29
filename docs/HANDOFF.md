@@ -12,6 +12,16 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-11-29: team assembly probe, 0.25 s start checks, assembly timer on `feature/team-assembly-speed` (not merged).**
+  Worktree `D:\SPT41\Development\ArenaMode-assembly`, cut from `master` `4a610251`; nothing installed, nothing pushed. The owner
+  approved exactly three changes after the assembly investigation (89 to 98 % of the 20 to 60 s is EFT's per-bot
+  `BotCreationData.Create`): (A) a Debug-only measurement probe per team-bot preparation plus a per-faction summary, (B) match
+  start, countdown end and gate opening checked every 0.25 s while refill/retire/validation stay at 1 Hz, (C) an elapsed
+  timer in the assembling HUD text (`ASSEMBLING TEAMS · 0:23`). Not done on purpose: starting the countdown before the last bot is
+  in, overlapping preparations. Contract: [TDM-ASSEMBLY-SPEED-20261129](reviews/TDM-ASSEMBLY-SPEED-20261129.md). Open: a GPU run
+  to read the probe lines (the hooks target `BotProfileClient.CreateProfile`, `ABotProfileCreator.GetNewProfile`, `BotCreationData.ChooseProfile` and
+  `ObjectsFactory.LoadBundlesAndCreatePools`; offline only the call-site bracket, the pure text and the mode cadence are
+  checked, the Harmony hooks themselves are not), and the decision whether to merge.
 - **Development, 2026-11-29: Fort and Skybridge admitted (merged into `master` as `d17c06d9`, not pushed), native acceptance passed.** Fort (location id
   `arena_prison`) and Skybridge (`arena_railwaystation`) are ArenaMapPort's eighth and ninth maps. They are admitted as
   optional maps in every mode on the branch `feature/fort-skybridge`, worktree

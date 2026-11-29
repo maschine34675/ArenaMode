@@ -288,6 +288,18 @@ and `Arena audio container guard skipped; this sound container is returned as in
 raid, when the prefix threw and the native method ran. Nothing is written at Info. The game's own
 `Can't handle not proposed occlusion test : Combined` exception is Unity's, not Arena's.
 
+## Team assembly probe (Team DM and Domination, Debug)
+
+One line per team-bot preparation, after its `BotCreationData.Create`, and one per faction when the assembly ends:
+`Team Deathmatch preparation probe: request 3 (USEC): create=12.431s = backend 11.208s (LoadBots round trip) + bundles 1.020s
+(36 prefab keys) + other 0.203s; frames=734, mean frame 16.9 ms, max frame 61.2 ms; load boost active during it.` (a pool hit
+reads `backend 0.000s (pool hit, no backend call)`; a phase the hooks did not see reads `n/a`), and `Team Deathmatch assembly
+summary USEC: 5 requests, create sum 34.210s max 14.103s, backend sum 28.001s (3 pool hits), bundles sum 5.100s.` The
+request id is the one in `Team Deathmatch preparing ...` and `Team Deathmatch preparation request ...`. The load boost adds
+`Arena load boost engaged 4.2s into loading (step budget x1.00 per frame).` once per raid. Warnings: `Arena team preparation
+probe unavailable; assembly runs unmeasured: <message>` at plugin load when a hook could not be enabled, and `Arena team
+preparation probe skipped (no behaviour change): <message>`, at most once per raid. Nothing is written at Info.
+
 ## Map-screen refresh probe (DeveloperMode)
 
 While `Diagnostics/DeveloperMode` is on, the Arena map selection screen logs every five

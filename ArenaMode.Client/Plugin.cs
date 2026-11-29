@@ -136,6 +136,7 @@ public class Plugin : BaseUnityPlugin
         Bots.ArenaTacticalFreshGearPatch.EnablePatch();
         Bots.ArenaBackupProfileDuplicatePatch.EnablePatch();
         Audio.ArenaAudioContainerReturnGuardPatch.EnablePatch();
+        Bots.TeamPreparationProbe.EnablePatches();
         Bots.ZombieNativeEventBridge.EnablePatch();
         Bots.ZombiePerformancePatches.EnablePatch();
         ZombiePftFastPath.EnablePatch();

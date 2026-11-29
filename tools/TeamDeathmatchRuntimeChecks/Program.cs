@@ -782,6 +782,7 @@ internal static partial class Program
         MatchSpawnGateRelease();
         MatchPlayingClock();
         MatchReadinessLossBetweenRosterTicks();
+        AssemblyCadenceAndTimer();
         MatchTerminalPopulationAndPresentation();
         MatchTimeLimitAndRuleSnapshot();
         BotSpawnShields();

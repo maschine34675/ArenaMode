@@ -276,6 +276,7 @@ Sorted by file name.
 - [Team DM bot spawn shields: damage authority and first-attack release](reviews/TDM-BOT-SPAWN-SHIELD-20261017.md)
 - [Independent Team DM match flow: limits, countdown, results and exit](reviews/TDM-MATCH-FLOW-REVIEW.md)
 - [TDM bot preparation and submission ownership (request phases, watchdog)](reviews/TDM-PREPARATION-REVIEW.md)
+- [Team assembly speed: preparation probe, 0.25 s start checks, assembly timer](reviews/TDM-ASSEMBLY-SPEED-20261129.md)
 - [Independent TDM search tempo: SAIN search-argument cap and mover diagnostics](reviews/TDM-SEARCH-TEMPO-REVIEW.md)
 - [Team DM side selection, faction colors and ArenaMapPort score monitors](reviews/TDM-SIDES-MONITORS-20261025.md)
 - [Independent Team Deathmatch: selection, scoring, factions, lasers, give-up, friendly fire](reviews/TEAM-DEATHMATCH-REVIEW.md)

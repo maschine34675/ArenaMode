@@ -421,6 +421,8 @@ namespace ArenaMode.Bots
     {
         internal static bool CountsAsAlly(BotsGroup group, IPlayer player) => group?.Allies.Contains(player) == true;
     }
+    // The measurement probe's only call from the mode: the one-time assembly summary (counted so a check can pin it).
+    internal static class TeamPreparationProbe { internal static int Summaries; internal static void LogAssemblySummary() => Summaries++; }
     internal static class BurstSpawnService
     {
         // Deliberate test seam: mode timing is real, profile/native creation is

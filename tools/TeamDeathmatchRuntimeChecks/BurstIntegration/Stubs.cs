@@ -184,6 +184,13 @@ namespace ArenaMode.Bots
             out int preferred, out int distant, bool grouped = false)
         { preferred = 1; distant = 0; return new() { new SpawnPoint() }; }
     }
+    // The probe's call-site contract: announced before Create, closed after its synchronous part, ended after the await.
+    internal static class TeamPreparationProbe
+    {
+        internal static void Begin(int requestId, WildSpawnType role) => Harness.Events.Add("probe-begin");
+        internal static void SyncReturned() => Harness.Events.Add("probe-sync");
+        internal static void End(int requestId, WildSpawnType role) => Harness.Events.Add("probe-end");
+    }
     internal static partial class BurstSpawnService
     {
         private const int BotsPerBurst = 2;

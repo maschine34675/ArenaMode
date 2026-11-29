@@ -507,6 +507,16 @@ kill/time limits, frozen per match. See docs/reviews/TDM-MATCH-FLOW-REVIEW.md be
 scoring or death handling: terminal death interception must remain armed until
 the native player owner is verified and the intentional protected exit starts.
 
+Assembly cadence (2026-11-29, docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md): the mode's 1 Hz tick owns refill, retirement,
+activation validation, relation reconcile, scoreboard sync and the stall report. Only the match-start half
+(`EvaluateMatchStart`: the ready expression, `TickMatchStart`, the countdown-end gate release and its polling, the live
+announcement) may also run every 0.25 s (`TeamDeathmatchStartCadence`), and only after a 1 Hz tick that completed every
+validation (`_lastFullTickClean`). Never move a 1 Hz duty onto that cadence, never give the fast check its own copy of the
+ready expression, and keep the countdown reset on lost readiness in the shared path. The HUD text while assembling is
+`ASSEMBLING TEAMS · m:ss` (elapsed only); keep `ASSEMBLING TEAMS` as its prefix, harnesses compare with `StartsWith`. The
+team-preparation probe (`TeamPreparationProbe`) observes `BotCreationData.Create` through four Harmony hooks (`BotProfileClient.CreateProfile`, `ABotProfileCreator.GetNewProfile`, `BotCreationData.ChooseProfile`, the `PoolsCategory` bundle overload) and the
+call site; it must never wrap, replace or continue an EFT task and stays Debug-only.
+
 Scoreboard seats (2026-11-08, docs/reviews/FORK-QUICK-WINS-20261108.md): a TDM/Domination bot's
 scoreboard identity is its seat (`usec-n`/`bear-n`, the lowest seat no living bot of the faction
 holds), passed as the roster `StableId`; a replacement body continues the seat's row, name and

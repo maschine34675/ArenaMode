@@ -26,7 +26,8 @@ public sealed partial class TeamDeathmatchMode
         ? "Finishing player replacement…" : $"Returning to menu in {ResultDisplayRemaining}s");
     internal int ResultDisplayRemaining => _resultDisplayAt < 0f ? (int)TeamDeathmatchMatchPolicy.ResultSeconds
         : Math.Max(0, (int)Math.Ceiling(TeamDeathmatchMatchPolicy.ResultSeconds - (Time.unscaledTime - _resultDisplayAt)));
-    private string RulesStatus => MatchPhase == TdmMatchPhase.Assembling ? "ASSEMBLING TEAMS"
+    private string AssemblingText => TeamDeathmatchStartCadence.AssemblingText(Time.time, _assemblyStartedAt);
+    private string RulesStatus => MatchPhase == TdmMatchPhase.Assembling ? AssemblingText
         : MatchPhase == TdmMatchPhase.Countdown ? "START IN " + MatchCountdownRemaining(Time.time)
         : (MatchScoreLimit > 0 ? "First to " + MatchScoreLimit + (IsDomination ? " points" : "") : IsDomination ? "No point limit" : "No kill limit")
           + (MatchTimeLimit > 0 ? $" | {Math.Max(0, (int)Math.Ceiling(MatchTimeLimit - PlayingElapsed)) / 60:00}:{Math.Max(0, (int)Math.Ceiling(MatchTimeLimit - PlayingElapsed)) % 60:00} left" : " | No time limit");
@@ -111,7 +112,7 @@ public sealed partial class TeamDeathmatchMode
         if (MatchPhase == TdmMatchPhase.Live || !MatchRulesReady) return false;
         heading = Bots.ArenaTeamBoxRuntime.GatesOpening ? "OPENING SPAWN GATES"
             : MatchPhase == TdmMatchPhase.Countdown
-            ? "MATCH STARTS IN " + MatchCountdownRemaining(Time.time) : "ASSEMBLING TEAMS";
+            ? "MATCH STARTS IN " + MatchCountdownRemaining(Time.time) : AssemblingText;
         detail = $"{FriendlyFaction}: {CountBots(_population.LocalUsec) + (_local?.HealthController?.IsAlive == true ? 1 : 0)}/{TeamSize}"
             + $"  |  {OpponentFaction}: {CountBots(!_population.LocalUsec)}/{TeamSize}  |  Damage and scoring disabled";
         return true;

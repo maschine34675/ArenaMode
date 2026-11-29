@@ -897,3 +897,22 @@ Traps met while building it:
   2026-11-20 100 receipts, 24 of them paid (433,000 RUB, 43,300 XP) on the test profile.
 - **Host logs are UTC, file times on the VM are local.** The 10:26 and 12:15 writers above appear as 09:26 and 11:15 in
   the host logs; match on seconds, not on the hour.
+
+## Team assembly speed (2026-11-29)
+
+- **Do not time EFT's async methods by wrapping their Task.** The continuation of a wrapper resumes through Unity's sync
+  context, which can add a frame to the very wait being measured. The probe times the call site's own await and marks
+  phases with synchronous hooks keyed by the `BotCreationData` object (`BotProfileClient.CreateProfile` prefix,
+  `ABotProfileCreator.GetNewProfile` and `BotCreationData.ChooseProfile` postfixes, the non-async `LoadBundlesAndCreatePools`
+  overload prefix). `LoadBundlesAndCreatePools` also has an
+  async `Pools` overload that the other one calls: hook only the `PoolsCategory` one.
+- **`BotCreationData.Create` with `spawner._botCreator` never reaches `FillCreationDataWithProfiles` or `AddProfiles`.** The
+  creator is a `BotCreatorClient`, and `Create` only takes the Fill path for a `BotProfileClient`; ArenaMode's call goes
+  `BotCreatorClient.GenerateProfile` -> `BotProfileClient.CreateProfile` -> `GetNewProfile` (pool, null on a miss) ->
+  `LoadBots` -> `ChooseProfile` -> bundle call. Hooks on Fill/AddProfiles bind nothing (every probe line reads `n/a`) and
+  nothing offline notices; check the creator type in `_decompiled/EFT/LocalGame.cs` before hooking a `BotCreationData` method.
+- **Harness pins sit on neighbouring lines.** `AudioContainerGuardChecks` pins that `Plugin.Load` enables the audio guard
+  directly after the backup profile patch and that the raid reset resets it directly after; a new enable or reset line goes
+  after those, not between.
+- **The fast start check is not a second tick.** Anything it did besides `EvaluateMatchStart` (refill, retirement,
+  validation) would run unvalidated between two full ticks; the `fast-start-refill` mutant pins that.

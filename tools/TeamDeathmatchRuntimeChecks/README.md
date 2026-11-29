@@ -199,3 +199,5 @@ Bot spawn shields are asserted twice (`SpawnShieldChecks.cs`): once in Team DM a
 Domination match on Equator (messages prefixed `DOM `). Domination keeps its phase in the objective
 rules, so three mutants in `Verify-Regression.ps1` revert one `MatchPhase` read of the shield file each
 (`spawn-shield-dom-refusal-phase`, `-release-phase`, `-tick-phase`) and must die at a `DOM ` assertion.
+
+Assembly cadence and timer (2026-11-29, `AssemblyCadenceChecks.cs`, Team DM and Domination, messages prefixed `TDM`/`DOM`): a roster that turns ready between two 1 Hz ticks starts the countdown at the next 0.25 s check, the countdown end releases combat at the next 0.25 s check and is never shortened, the gate opening is polled every 0.25 s from the countdown end, refill stays on the 1 Hz tick, no fast check follows a full tick that stopped early, and the HUD reads `ASSEMBLING TEAMS · m:ss`. Seven mutants in `Verify-Regression.ps1` (`fast-start-*`, `assembly-timer-*`, `assembly-summary`) must each die at their named assertion. `TeamPreparationProbe` is stubbed in `Stubs.cs` (only the summary call is counted).
