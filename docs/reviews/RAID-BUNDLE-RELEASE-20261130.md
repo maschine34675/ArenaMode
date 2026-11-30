@@ -90,3 +90,7 @@ ledger keeps its holds per raid, so the middle way needs only a different releas
 `tools/RaidBundleReleaseChecks` (real Harmony against stand-ins with a queueing dependency graph, 111 rejected source faults)
 and `ArenaMode.Tests/RaidBundleHoldLedgerTests.cs`. Native only, and seen there: the token hook is not inlined away (tokens seen
 equals loads seen in every raid), real unload timing, frame cost.
+
+Runner over `119f6d97` (`-ChangedSince f769305d`, 72 steps, xunit 5030 with the 3 known skips): 64 passed, 8 failed, all 8 green in
+a sequential rerun. Five had failed because the new worktree had no decompiled PitFireTeam (`tools/Decompile-PitFireTeam.ps1` is
+needed once per worktree), three in the known parallel-load flake of `OfflineSessionHelperTests`.
