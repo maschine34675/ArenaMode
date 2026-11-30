@@ -15,7 +15,8 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   window (30 s) is unchanged and the server still never arms inside it; the loading screen now shows "Arena: waiting
   for PitFireTeam to finish saving (N s)..." and the raid starts by itself when the window is over (one wait, then the
   normal start; if the server still refuses, the same message as before follows). Ordinary raids, raids with Fika and
-  starts outside the window are untouched. Checked offline only; not yet run in the game.
+  starts outside the window are untouched. Checked offline and run in the game (a start 27 to 29 s after the end waited
+  3 to 4 s, with a 43 s test window 15 and 17 s, and started by itself).
   [Contract](docs/reviews/PFT-SETTLE-WAIT-20261130.md)
 
 - Added optional **Fort** and **Skybridge** support (ArenaMapPort ids `arena_prison` and `arena_railwaystation`) in every

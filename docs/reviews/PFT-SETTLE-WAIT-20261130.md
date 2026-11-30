@@ -117,10 +117,27 @@ Idle), a remaining time above the cap, and the second pass of a wait.
   throws as before). The sources of `ArenaPostRaidSettleWait` are linked into `NativeMenuChecks` and
   `CompactSessionUxChecks`, which compile the patch.
 
+## Native run (2026-11-30, SPT-GPU-2)
+
+Test build `0.7.0+c248c77e` (local test merge of `feature/team-assembly-speed` and this branch, client and server, NoDeploy,
+Core 1.0.28; not for release), in the Arena session of the test host, PitFireTeam installed, driven by gpu-run: one Fort
+Team DM raid, left at once, the next started without a pause (gpu-run reaches the native start 26 to 29 s after the previous end).
+
+| Server window | Raid end | Next start asked at | Wait logged | Armed | Match started |
+|---|---|---|---|---|---|
+| 43 s (test-only server, never committed) | 13:17:37.8 | 13:18:04.5 (26.7 s later) | 17.4 s | 13:18:22.2 | 13:18:30.7 |
+| 43 s (the same) | 13:20:13.6 | 13:20:42.3 (28.7 s later) | 15.3 s | 13:20:57.9 | 13:21:06.7 |
+| 30 s (the normal server) | 13:26:18.8 | 13:26:45.7 (26.9 s later) | 4.1 s | 13:26:49.9 | 13:26:58.4 |
+| 30 s (the normal server) | 13:28:42.0 | 13:29:09.7 (27.7 s later) | 3.3 s | 13:29:13.1 | 13:29:22.0 |
+
+(Local times, UTC+1; the two last rows are 26.9 and 27.7 s after the end, so the builds before this change refuse both.)
+The DEPLOYING screen showed `Arena: waiting for PitFireTeam to finish saving (15 s)... (00:07)`; no Error line, no refusal,
+no dialog in any of the four runs. The test server was put back to the normal one (30 s) afterwards and the last two rows ran on it.
+Earlier the same day a start 29.5 s after the end was refused with the dialog (the old build), which is what this change replaces.
+
 ## Not done
 
-- No in-game run. The wait uses `Task.Delay` and EFT's matching status on a real DEPLOYING screen; the first native
-  run should confirm that the countdown line shows, that the raid then starts by itself about 30 s after the previous
-  end, and that the arm is accepted on the second pass.
+- A wait that reaches the 45 s cap, an abort by leaving the loading screen and a real PitFireTeam squad were not run in
+  the game.
 - The dialog for a refusal that still happens (a window longer than the cap, a server whose window moved, a real PFT
   contract mismatch) is unchanged.
