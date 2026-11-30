@@ -105,6 +105,8 @@ The owner approved A to D on 30 November 2026 ("bitte A bis D umsetzen, ingame-t
 `ExternalMapPackContractTests`, `ExternalMapPitFireTeamTests`, `ConfigSaveFilterTests`) and `AreaConfigChecks` (real BepInEx
 binding of a saved list with foreign ids, plus a mutant that drops them). The Harmony tests use a stand-in postfix, not
 BEAQO. **None of it has been run in the game, and BEAQO itself was still neither installed nor run.** The in-game check is E.
+Runner over `57fd47ea` (`-ChangedSince master`, master `f769305d`): 95 of 95 selected steps passed, xunit 5,103 passed with 3 known
+skips. By hand: 14 faults in the production change and 17 renamed or changed client members were each caught by the new tests.
 Two existing cases (`Fort`/`SkybridgeMapTests`: the exact Block default plus `custom-map` at revision 7 stays unchanged) encoded
 the old behaviour and were removed on purpose; `ForeignMapListTests` owns that case now.
 

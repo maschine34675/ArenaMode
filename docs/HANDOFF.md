@@ -23,7 +23,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   list ignores foreign ids and keeps them (client `UpgradeOptionalClientAllowlist`, server `ExactMapSet`); the contract test
   `ExternalMapPackContractTests` pins what BEAQO looks up (and `CanonicalOptionalMapId` is `NoInlining`); PitFireTeam
   Tactical/Zombies are refused on external maps; the router's refusal names no mod for them; `ConfigStore.Save` does not write
-  in-memory additions. "Own map" is `ArenaMapCatalog.IsOwnMap` (literal ids), never the patched lookup. Offline only. **Open:**
+  in-memory additions. "Own map" is `ArenaMapCatalog.IsOwnMap` (literal ids), never the patched lookup. Offline only: the runner
+  over `57fd47ea` passed 95 of 95 selected steps (xunit 5,103, 3 known skips). **Open:**
   E, the native check with BEAQO's files installed (about 4.7 GB, needs the owner's consent), and the merge.
 - **Development, 2026-11-30: Arena waits out the PitFireTeam post-raid window (merged into `master` as `f35b3ba8`, not pushed).**
   Built on `feature/pft-settle-wait`; the code of `master` equals the installed local test build `0.7.0+c248c77e` (a test merge of
