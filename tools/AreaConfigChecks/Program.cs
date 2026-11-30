@@ -281,6 +281,30 @@ try
         }
     }
 
+    // A saved list that also holds ids of a map pack (BEAQO) is upgraded like the same list without them and keeps
+    // them in their order; a removed own map stays removed with them present. Real Settings.Init, real ConfigFile.
+    foreach (var foreignCase in new[]
+    {
+        (Name: "foreign-release", Maps: ArenaMapCatalog.YardDefaultClientAllowlist+",beaqo_shipment,BEAQO_Rust", Revision: 7,
+            Expected: ArenaMapCatalog.DefaultClientAllowlist+",beaqo_shipment,BEAQO_Rust"),
+        (Name: "foreign-first", Maps: "beaqo_shipment,"+ArenaMapCatalog.YardDefaultClientAllowlist, Revision: 7,
+            Expected: ArenaMapCatalog.DefaultClientAllowlist+",beaqo_shipment"),
+        (Name: "foreign-cutoff", Maps: ArenaMapCatalog.YardDefaultClientAllowlist+",beaqo_shipment", Revision: 8,
+            Expected: ArenaMapCatalog.YardDefaultClientAllowlist+",beaqo_shipment"),
+        (Name: "foreign-block-removed", Maps: ArenaMapCatalog.AutoServiceDefaultClientAllowlist+",beaqo_shipment", Revision: 7,
+            Expected: ArenaMapCatalog.AutoServiceDefaultClientAllowlist+",beaqo_shipment"),
+    })
+    {
+        string path=Path.Combine(scratch,"optional-"+foreignCase.Name+".cfg");
+        File.WriteAllText(path,"[General]\nMaps = "+foreignCase.Maps+"\nOptionalMapsMigrated = True\nOptionalMapsRevision = "+foreignCase.Revision+"\n");
+        Settings.Init(new ConfigFile(path,false){SaveOnConfigSet=true});
+        Need(Settings.Maps.Value==foreignCase.Expected,"OPTIONAL-MAP-FOREIGN",
+            "Actual Settings.Init must ignore and keep foreign ids for "+foreignCase.Name+", got \""+Settings.Maps.Value+"\".");
+        Settings.Init(new ConfigFile(path,false){SaveOnConfigSet=true});
+        Need(Settings.Maps.Value==foreignCase.Expected,"OPTIONAL-MAP-FOREIGN-PERSISTED",
+            "The upgraded list with foreign ids survives a fresh binding unchanged: "+foreignCase.Name);
+    }
+
     Console.WriteLine("Real BepInEx assembly: "+typeof(ConfigFile).Assembly.FullName);
     Console.WriteLine("BepInEx SHA256: "+Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(typeof(ConfigFile).Assembly.Location))));
     Console.WriteLine("Offered and persisted IDs: "+string.Join(", ",offered.OrderBy(id=>id,StringComparer.Ordinal)));

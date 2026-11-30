@@ -30,7 +30,9 @@ try {
     foreach ($areaConfigMutant in @(
         @{Name='no-migration';Find=$areaConfigGuard;Replace='if (false)';Marker='DIFFICULTY-MIGRATION'},
         @{Name='revision-not-recorded';Find='difficultyRevision.Value = ArenaDifficultyMigration.Revision;';Replace='{ }';Marker='DIFFICULTY-MIGRATION-REVISION'},
-        @{Name='migration-every-start';Find=$areaConfigGuard;Replace='if (true)';Marker='DIFFICULTY-MIGRATION-HANDSET'})) {
+        @{Name='migration-every-start';Find=$areaConfigGuard;Replace='if (true)';Marker='DIFFICULTY-MIGRATION-HANDSET'},
+        # An upgrade that writes the plain default and loses the ids of a map pack kept in the saved list.
+        @{Name='foreign-ids-dropped';Find='Maps.Value = upgradedMaps;';Replace='Maps.Value = ArenaMapCatalog.DefaultClientAllowlist;';Marker='OPTIONAL-MAP-FOREIGN'})) {
         if ($areaConfigMigrationSource.Split([string[]]@($areaConfigMutant.Find),[StringSplitOptions]::None).Count -ne 2) { throw "Migration mutant anchor missing or ambiguous: $($areaConfigMutant.Name)" }
         $areaConfigMutantPath = Join-Path $areaConfigRun ('Settings-' + $areaConfigMutant.Name + '.cs')
         [IO.File]::WriteAllText($areaConfigMutantPath,$areaConfigMigrationSource.Replace($areaConfigMutant.Find,$areaConfigMutant.Replace))

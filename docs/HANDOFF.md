@@ -12,6 +12,20 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-11-30: BEAQO 1.1.0 on the default whitelist (`feature/beaqo-whitelist`, not merged, not pushed).** Worktree
+  `D:\SPT41\Development\ArenaMode-beaqo`, cut from `master` `4a610251`; nothing installed. The owner asked to look whether
+  adaptations on our side make sense now that BEAQO is a pure map pack, and to whitelist it. One entry
+  (`com.sankese.CWMapPort`, 1.1.0 on both sides). Review of the source only, nothing of BEAQO was run or downloaded as a
+  binary: every member it looks up still exists. The proposals that wait for the owner (saved map list, contract test,
+  PitFireTeam on its small maps, two cosmetic server items) and the clash with ArenaMapPort's start time are in
+  [BEAQO-11-REVIEW-20261130](reports/2026-11/BEAQO-11-REVIEW-20261130.md). **Same day, on the branch (with `master`
+  `f769305d` merged in): proposals A to D implemented (the owner: "bitte A bis D umsetzen, ingame-test später").** Saved map
+  list ignores foreign ids and keeps them (client `UpgradeOptionalClientAllowlist`, server `ExactMapSet`); the contract test
+  `ExternalMapPackContractTests` pins what BEAQO looks up (and `CanonicalOptionalMapId` is `NoInlining`); PitFireTeam
+  Tactical/Zombies are refused on external maps; the router's refusal names no mod for them; `ConfigStore.Save` does not write
+  in-memory additions. "Own map" is `ArenaMapCatalog.IsOwnMap` (literal ids), never the patched lookup. Offline only: the runner
+  over `57fd47ea` passed 95 of 95 selected steps (xunit 5,103, 3 known skips). **Open:**
+  E, the native check with BEAQO's files installed (about 4.7 GB, needs the owner's consent), and the merge.
 - **Development, 2026-11-30: Arena waits out the PitFireTeam post-raid window (merged into `master` as `f35b3ba8`, not pushed).**
   Built on `feature/pft-settle-wait`; the code of `master` equals the installed local test build `0.7.0+c248c77e` (a test merge of
   this branch and `feature/team-assembly-speed`). Live failure of 2026-11-30: with PitFireTeam, an Arena start 29.5 s after the previous Arena raid was refused by the

@@ -132,7 +132,7 @@ public static class ConfigStore
                 }
 
                 Directory.CreateDirectory(_configDir);
-                File.WriteAllText(ConfigFile, JsonSerializer.Serialize(config, WriteOptions));
+                File.WriteAllText(ConfigFile, SerializeForWrite(config));
                 ArenaContext.Config = config;
 
                 message = "Saved. It takes effect on the next raid — a raid already running keeps the settings it started with.";
@@ -143,6 +143,57 @@ public static class ConfigStore
                 message = $"Save failed: {ex.Message}";
                 return ConfigResult.Failure;
             }
+        }
+    }
+
+    /// <summary>
+    /// The text Save writes. A mod that adds map entries to the live config in memory (BEAQO does,
+    /// after Reload) must not see them written into config.json by a Save on the config page. So
+    /// the WRITTEN copy drops every "maps" key that is no own map, is not in the config.json that is
+    /// on disk now, and whose value equals the live entry; an entry the user changed on the page,
+    /// one that someone typed into the file by hand and every own map stay. The live config and the
+    /// instance that Save installs are never touched. Nothing is dropped when the file cannot be read
+    /// or parsed, or when the saved config is the live instance. A missing file counts as a file
+    /// with no entries (the first save). Own maps are decided from literal ids only
+    /// (ArenaMapCatalog.IsOwnMap).
+    /// </summary>
+    internal static string SerializeForWrite(ArenaModeConfig config)
+    {
+        string plain = JsonSerializer.Serialize(config, WriteOptions);
+        try
+        {
+            var live = ArenaContext.Config;
+            if (ReferenceEquals(config, live)) return plain;
+
+            var onDisk = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (File.Exists(ConfigFile))
+            {
+                if (JsonNode.Parse(File.ReadAllText(ConfigFile)) is not JsonObject diskRoot
+                    || diskRoot["maps"] is not JsonObject diskMaps)
+                    return plain;
+                foreach (var entry in diskMaps) onDisk.Add(entry.Key);
+            }
+
+            var drop = new List<string>();
+            foreach (var (key, value) in config.Maps)
+            {
+                if (ArenaMapCatalog.IsOwnMap(key) || onDisk.Contains(key)
+                    || !live.Maps.TryGetValue(key, out var liveValue)
+                    || !string.Equals(JsonSerializer.Serialize(value, WriteOptions),
+                        JsonSerializer.Serialize(liveValue, WriteOptions), StringComparison.Ordinal))
+                    continue;
+                drop.Add(key);
+            }
+            if (drop.Count == 0) return plain;
+
+            var node = JsonSerializer.SerializeToNode(config, WriteOptions)!.AsObject();
+            var mapsNode = node["maps"]!.AsObject();
+            foreach (var key in drop) mapsNode.Remove(key);
+            return node.ToJsonString(WriteOptions);
+        }
+        catch
+        {
+            return plain;
         }
     }
 
@@ -172,7 +223,10 @@ public static class ConfigStore
         {
             int revision = root["optionalMapsRevision"] is JsonValue value && value.TryGetValue<int>(out int stored)
                 ? stored : root.ContainsKey("optionalMapsRevision") ? int.MaxValue : 0;
-            bool ExactMapSet(string ids) => maps.Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal)
+            // Only our own keys decide: a key that a map pack's mod added is none of the defaults'
+            // business, stays untouched with its value and must not stop the upgrade.
+            bool ExactMapSet(string ids) => maps.Select(x => x.Key).Where(ArenaMapCatalog.IsOwnMap)
+                .OrderBy(x => x, StringComparer.Ordinal)
                 .SequenceEqual(ids.Split(',').OrderBy(x => x, StringComparer.Ordinal));
             bool nativeDefault = revision <= 0
                 && new[] { ArenaMapCatalog.LegacyDefaultClientAllowlist,
