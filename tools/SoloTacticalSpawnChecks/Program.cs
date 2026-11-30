@@ -188,7 +188,7 @@ internal static partial class Program
             "private static bool TryCaptureSpawnLease(");
         string plan = Slice(spawnPair, "private static async void SpawnPair(",
             "Action<BotOwner> onArrival = bot =>");
-        int profileAwait = plan.IndexOf("await BotCreationData.Create", StringComparison.Ordinal);
+        int profileAwait = plan.IndexOf("data = await creating;", StringComparison.Ordinal);
         const string requestLease = "IsRequestStillCurrent(requestStillCurrent, role)";
         int requestCheck = plan.IndexOf(requestLease, StringComparison.Ordinal);
         int secondRequestCheck = plan.IndexOf(

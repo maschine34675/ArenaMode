@@ -517,6 +517,16 @@ kill/time limits, frozen per match. See docs/reviews/TDM-MATCH-FLOW-REVIEW.md be
 scoring or death handling: terminal death interception must remain armed until
 the native player owner is verified and the intentional protected exit starts.
 
+Assembly cadence (2026-11-29, docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md): the mode's 1 Hz tick owns refill, retirement,
+activation validation, relation reconcile, scoreboard sync and the stall report. Only the match-start half
+(`EvaluateMatchStart`: the ready expression, `TickMatchStart`, the countdown-end gate release and its polling, the live
+announcement) may also run every 0.25 s (`TeamDeathmatchStartCadence`), and only after a 1 Hz tick that completed every
+validation (`_lastFullTickClean`). Never move a 1 Hz duty onto that cadence, never give the fast check its own copy of the
+ready expression, and keep the countdown reset on lost readiness in the shared path. The HUD text while assembling is
+`ASSEMBLING TEAMS · m:ss` (elapsed only); keep `ASSEMBLING TEAMS` as its prefix, harnesses compare with `StartsWith`. The
+team-preparation probe (`TeamPreparationProbe`) observes `BotCreationData.Create` through four Harmony hooks (`BotProfileClient.CreateProfile`, `ABotProfileCreator.GetNewProfile`, `BotCreationData.ChooseProfile`, the `PoolsCategory` bundle overload) and the
+call site; it must never wrap, replace or continue an EFT task and stays Debug-only.
+
 Scoreboard seats (2026-11-08, docs/reviews/FORK-QUICK-WINS-20261108.md): a TDM/Domination bot's
 scoreboard identity is its seat (`usec-n`/`bear-n`, the lowest seat no living bot of the faction
 holds), passed as the roster `StableId`; a replacement body continues the seat's row, name and
@@ -553,6 +563,15 @@ Early combat can
 No Fika dependency. Arena is solo by default; the optional API-validated
 PitFireTeam compatibility path supports protected Tactical (PMC + 1-4 companions versus five enemies) and
 Zombie squad survival; read docs/reviews/PFT-SQUAD-SIZE-REVIEW.md for the frozen roster contract; read docs/reviews/ZOMBIE-PITFIRETEAM-REVIEW.md before changing the latter.
+
+PitFireTeam's post-raid window (30 s, `PitFireTeamPersistenceGuard.PostRaidFinalizationWindow`) is the server's profile
+protection and stays as it is: the server never arms inside it and refuses a raid-start that arrives in it. The CLIENT
+waits it out instead of showing the refusal (2026-11-30, `ArenaPostRaidSettleWait`, contract
+docs/reviews/PFT-SETTLE-WAIT-20261130.md; read it before touching the start prefix): the ping carries `postRaidSettleMs`
+only for an Idle session inside a window opened by `BeginPostRaidFinalization`; the prefix plans the wait after the ping
+and before anything is armed, waits asynchronously, and runs the whole patched `LocalRaidStarted` once more with a
+one-shot mark. Never report a remaining time from the guard without both conditions, never wait on an ordinary raid or
+with an arm pending, and never let the second pass wait again.
 
 Tactical's capture point (solo and PitFireTeam): one verified point of the map's Domination layout
 per round, a pure hold clock (`Modes/TacticalObjectivePolicy.cs`), opening lanes and the point for

@@ -1281,6 +1281,26 @@ public class ArenaSessionService
         }
     }
 
+    /// <summary>
+    /// The time the PitFireTeam post-raid finalization window still has for this session, or null.
+    /// Only an Idle session with a window opened by <see cref="BeginPostRaidFinalization"/> or by the
+    /// native end's completion reports one: an armed or running session refreshes its guard window on
+    /// every access (see <see cref="IsExternalProfileWriteProtected"/>), and that countdown is an
+    /// artefact of the leak limiter, never something a client may wait out. Read-only; the raid-start
+    /// refusal that uses <see cref="IsExternalProfileWriteProtected"/> is unchanged and stays the fallback.
+    /// </summary>
+    public TimeSpan? GetPostRaidSettleRemaining(MongoId sessionId)
+    {
+        string key = sessionId.ToString();
+        lock (_lock)
+        {
+            if (!_sessions.TryGetValue(key, out var entry) || entry.State != ArenaSessionState.Idle)
+                return null;
+
+            return _pitFireTeamGuard.PostRaidFinalizationRemaining(key);
+        }
+    }
+
     public bool AnyExternalProfileWriteProtection()
     {
         lock (_lock)

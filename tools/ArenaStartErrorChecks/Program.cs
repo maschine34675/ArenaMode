@@ -26,6 +26,7 @@ internal static class Program
             DirectReplies();
             NativeFailureFlow();
             ColaArmChecks.Run(Need);
+            SettleWaitChecks.Run(Need);
             Console.WriteLine($"ARENA_START_ERROR_CHECKS_PASSED ({_checks} assertions)");
         }
         catch (Exception ex)

@@ -84,6 +84,7 @@ public class Plugin : BaseUnityPlugin
         Modes.ArenaMatchService.Initialize();
         Performance.GcThresholdMonitor.Initialize();
         Spectator.ArenaSpectatorService.Initialize();
+        ArenaPostRaidSettleWait.StatusSink = ArenaPostRaidSettleStatus.Show;
         ArenaLocalRaidStartedPatch.EnablePatch();
         ArenaSideSelectionPatch.Enable();
         ArenaSessionNavigation.Enable();
@@ -136,6 +137,7 @@ public class Plugin : BaseUnityPlugin
         Bots.ArenaTacticalFreshGearPatch.EnablePatch();
         Bots.ArenaBackupProfileDuplicatePatch.EnablePatch();
         Audio.ArenaAudioContainerReturnGuardPatch.EnablePatch();
+        Bots.TeamPreparationProbe.EnablePatches();
         Bots.ZombieNativeEventBridge.EnablePatch();
         Bots.ZombiePerformancePatches.EnablePatch();
         ZombiePftFastPath.EnablePatch();

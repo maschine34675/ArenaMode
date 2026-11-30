@@ -95,7 +95,7 @@ internal static partial class Program
         var native = unreadable.Bots;
         unreadable.Game.BotsController.BotSpawner._bots.BotOwners = null;
         unreadable.Step(Time.time + 1);
-        Check(unreadable.Mode.TryGetMatchNotice(out string heading, out _) && heading == "ASSEMBLING TEAMS",
+        Check(unreadable.Mode.TryGetMatchNotice(out string heading, out _) && heading.StartsWith("ASSEMBLING TEAMS", StringComparison.Ordinal),
             "unreadable native roster cancels an already running countdown");
         unreadable.Game.BotsController.BotSpawner._bots.BotOwners = native;
         unreadable.Step(Time.time + 10);
@@ -117,7 +117,7 @@ internal static partial class Program
             if (cause == 3) local.HealthController.IsAlive = false;
             if (cause == 4) raid.World.MainPlayer = new Player { ProfileId = "local" };
             raid.Step(Time.time + 0.25f); // Native roster Tick remains throttled.
-            Check(raid.Mode.TryGetMatchNotice(out heading, out _) && heading == "ASSEMBLING TEAMS",
+            Check(raid.Mode.TryGetMatchNotice(out heading, out _) && heading.StartsWith("ASSEMBLING TEAMS", StringComparison.Ordinal),
                 $"short local readiness loss cancels countdown before the roster tick (cause={cause})");
             ArenaMode.Areas.ArenaAreaRuntime.IsPending = false;
             ArenaRespawnDriver.IsRespawnInProgress = false;
@@ -151,7 +151,7 @@ internal static partial class Program
         raid.Step(3);
         raid.Step(10);
         Check(!raid.Mode.InitialRosterReady && raid.Mode.PlayingElapsed == 0
-            && raid.Mode.TryGetMatchNotice(out string waitingHeading, out _) && waitingHeading == "ASSEMBLING TEAMS",
+            && raid.Mode.TryGetMatchNotice(out string waitingHeading, out _) && waitingHeading.StartsWith("ASSEMBLING TEAMS", StringComparison.Ordinal),
             "the initial player kit swap must finish before countdown admission");
         LiveKitRespawn.IsInitialSwapPending = false;
         raid.Step(11);
@@ -164,7 +164,7 @@ internal static partial class Program
             && !raid.Mode.ShouldBlockMatchDamage(stranger), "countdown protects exact participants only");
         raid.Local.HealthController.IsAlive = false;
         raid.Step(12);
-        Check(raid.Mode.TryGetMatchNotice(out heading, out _) && heading == "ASSEMBLING TEAMS",
+        Check(raid.Mode.TryGetMatchNotice(out heading, out _) && heading.StartsWith("ASSEMBLING TEAMS", StringComparison.Ordinal),
             "loss of local readiness resets the countdown to assembly");
         raid.Local.HealthController.IsAlive = true;
         raid.Step(13);

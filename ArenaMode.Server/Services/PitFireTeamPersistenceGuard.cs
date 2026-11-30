@@ -13,7 +13,9 @@ public sealed class PitFireTeamPersistenceGuard
 {
     public static readonly TimeSpan PostRaidFinalizationWindow = TimeSpan.FromSeconds(30);
 
-    private sealed record ProtectionWindow(DateTime ExpiresAtUtc);
+    // PostRaid marks the one window BeginPostRaidFinalization opens, so a reader can tell it from an
+    // armed or running-raid window (those are refreshed leak limiters, not a countdown to wait out).
+    private sealed record ProtectionWindow(DateTime ExpiresAtUtc, bool PostRaid = false);
 
     private readonly Dictionary<string, ProtectionWindow> _protectedSessions =
         new(StringComparer.OrdinalIgnoreCase);
@@ -32,7 +34,26 @@ public sealed class PitFireTeamPersistenceGuard
         => ProtectUntil(sessionId, _utcNow() + Positive(maximumDuration));
 
     public void BeginPostRaidFinalization(string sessionId)
-        => ProtectUntil(sessionId, _utcNow() + PostRaidFinalizationWindow);
+        => ProtectUntil(sessionId, _utcNow() + PostRaidFinalizationWindow, postRaid: true);
+
+    /// <summary>
+    /// How long the post-raid finalization window of one session still runs, or null when the session
+    /// has no such window: none at all, an expired one, or an armed/running-raid window, which is a
+    /// different protection and never a countdown. Read-only; the only side effect is the expiry sweep
+    /// every query of this class already does. The window length is unchanged and this never shortens it.
+    /// </summary>
+    public TimeSpan? PostRaidFinalizationRemaining(string sessionId)
+    {
+        lock (_lock)
+        {
+            RemoveExpiredLocked();
+            if (!_protectedSessions.TryGetValue(sessionId, out ProtectionWindow? window) || !window.PostRaid)
+                return null;
+
+            TimeSpan remaining = window.ExpiresAtUtc - _utcNow();
+            return remaining > TimeSpan.Zero ? remaining : null;
+        }
+    }
 
     public void Clear(string sessionId)
     {
@@ -140,7 +161,7 @@ public sealed class PitFireTeamPersistenceGuard
         return false;
     }
 
-    private void ProtectUntil(string sessionId, DateTime expiresAtUtc)
+    private void ProtectUntil(string sessionId, DateTime expiresAtUtc, bool postRaid = false)
     {
         if (!IsMongoIdString(sessionId))
             return;
@@ -148,7 +169,7 @@ public sealed class PitFireTeamPersistenceGuard
         lock (_lock)
         {
             RemoveExpiredLocked();
-            _protectedSessions[sessionId] = new ProtectionWindow(expiresAtUtc);
+            _protectedSessions[sessionId] = new ProtectionWindow(expiresAtUtc, postRaid);
         }
     }
 
