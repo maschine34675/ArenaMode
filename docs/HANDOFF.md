@@ -12,6 +12,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **2026-11-30.** The desktop launcher uses the ArenaMode thumbnail for its Windows file and window icon. The installed helper in `D:\SPT41` matched the tested SHA-256 `BABBF7FF5C3327CBD860FEFC98E3813AD00E3E01F7CFA40D4E6C5A41C92883BD`. Windows returned the emblem from the executable and the open picker. The previous helper is in `D:\SPT41-Backups\launcher-exe-icon\20261130-180613-754`.
+
 - **Development, 2026-11-29: Fort and Skybridge admitted (merged into `master` as `d17c06d9`, not pushed), native acceptance passed.** Fort (location id
   `arena_prison`) and Skybridge (`arena_railwaystation`) are ArenaMapPort's eighth and ninth maps. They are admitted as
   optional maps in every mode on the branch `feature/fort-skybridge`, worktree

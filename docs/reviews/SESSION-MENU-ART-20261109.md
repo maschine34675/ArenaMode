@@ -10,6 +10,7 @@ The desktop picker shows the ArenaMode thumbnail. Private EFT startup and profil
 - Native screen-change events identify profile loading, the home controller and other destinations. The loading canvas stays behind the home fade until that controller's parallax layers are visible and its canvas is opaque. Other destinations and raid start release it. The return-to-menu operation covers the interval while EFT rebuilds its menu screens.
 - In EFT the home, pause and reconnect menus share a `MenuScreen`. Only `MainMenuScreenController` receives parallax. Its first child holds three mouse-transparent images behind the controls. A soft gradient keeps the lower menu text legible. The native canvas sets the viewport and fade. Leaving the menu releases its layers.
 - In the direct-start picker the square thumbnail fits inside a 176-pixel-high dark header above the controls. Windows scales the form with display DPI. The complete emblem stays visible and its lifetime ends with the form.
+- The helper embeds `ArenaMode.Session/Launcher.ico` as its Windows application icon. It contains the same `assets/thumbnail.png` at sizes from 16 to 256 pixels for Explorer and shortcuts. The picker reads its title-bar icon from the executable.
 
 ## Beta notice and raid version line
 

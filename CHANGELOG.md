@@ -10,6 +10,8 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
 ## Unreleased
 
+- The ArenaMode launcher now shows its emblem as the Windows file and window icon.
+
 - Added optional **Fort** and **Skybridge** support (ArenaMapPort ids `arena_prison` and `arena_railwaystation`) in every
   mode: Gun Game, Deathmatch, Team Deathmatch, Domination, Tactical and Zombies, solo and with a PitFireTeam squad (20
   and 18 bot spawn points). Default is eight participants. Team DM and Domination use the maps' original pockets (Fort:

@@ -21,7 +21,8 @@ namespace ArenaMode.SessionHelper
             bool busy = false, result = true;
             Application.EnableVisualStyles();
             using (var header = LoadHeader())
-            using (var form = new Form { Text = "ArenaMode", ClientSize = new Size(410, 178),
+            using (var icon = LoadWindowIcon(starter.HelperExe))
+            using (var form = new Form { Text = "ArenaMode", Icon = icon, ClientSize = new Size(410, 178),
                 FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = true,
                 StartPosition = FormStartPosition.CenterScreen, Font = new Font("Segoe UI", 10), AutoScaleMode = AutoScaleMode.Dpi })
             using (var label = new Label { Text = "Profile", Location = new Point(20, 17), AutoSize = true })
@@ -66,6 +67,13 @@ namespace ArenaMode.SessionHelper
                 starter.Progress = _ => { };
             }
             return result;
+        }
+
+        private static Icon LoadWindowIcon(string helperExe)
+        {
+            // Use the same native icon as Explorer. Shell extraction is optional for a usable picker.
+            try { return Icon.ExtractAssociatedIcon(helperExe); }
+            catch (Exception) { return null; }
         }
 
         private static Bitmap LoadHeader()

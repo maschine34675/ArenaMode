@@ -66,7 +66,7 @@ function New-SourceCopy([string]$Name) {
     $shared = Join-Path $root 'ArenaMode.Shared\Session'
     [IO.Directory]::CreateDirectory($session) | Out-Null
     [IO.Directory]::CreateDirectory($shared) | Out-Null
-    Get-ChildItem (Join-Path $repo 'ArenaMode.Session') -File | Where-Object { $_.Extension -in '.cs', '.csproj', '.manifest' } |
+    Get-ChildItem (Join-Path $repo 'ArenaMode.Session') -File | Where-Object { $_.Extension -in '.cs', '.csproj', '.manifest', '.ico' } |
         ForEach-Object { Copy-Item $_.FullName $session }
     Get-ChildItem (Join-Path $repo 'ArenaMode.Shared\Session') -File -Filter '*.cs' | ForEach-Object { Copy-Item $_.FullName $shared }
     $menuArt = Join-Path $root 'assets'
