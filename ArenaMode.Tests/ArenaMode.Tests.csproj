@@ -40,6 +40,7 @@
     <Compile Include="..\ArenaMode.Client\Config\ArenaDifficultyMigration.cs" Link="ClientRules\ArenaDifficultyMigration.cs" />
     <Compile Include="..\ArenaMode.Client\Compat\UseItemsAnywhere\UseItemsAnywhereQueryPolicy.cs" Link="ClientRules\UseItemsAnywhereQueryPolicy.cs" />
     <Compile Include="..\ArenaMode.Client\Session\ArenaRestoreCommit.cs" Link="ClientRules\ArenaRestoreCommit.cs" />
+    <Compile Include="..\ArenaMode.Client\Session\ArenaPostRaidSettleWait.cs" Link="ClientRules\ArenaPostRaidSettleWait.cs" />
     <Compile Include="..\ArenaMode.Client\Combat\ArenaHitHistory.cs" Link="ClientRules\ArenaHitHistory.cs" />
     <Compile Include="..\ArenaMode.Client\Combat\ArenaShotAwardHistory.cs" Link="ClientRules\ArenaShotAwardHistory.cs" />
     <Compile Include="..\ArenaMode.Client\Combat\ArenaCombatAwards.cs" Link="ClientRules\ArenaCombatAwards.cs" />

@@ -21,6 +21,14 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   probe` line (total, backend round trip or pool hit, bundle loading, frames, mean and longest frame, load boost) and
   the end of the assembly writes one `assembly summary` line per faction; the load boost logs once per raid when it
   engages. [Contract](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
+- With PitFireTeam installed, an Arena raid started shortly after the previous Arena raid ended no longer ends in the
+  blocking "Arena start cancelled to protect your profile ... retry shortly" dialog. PitFireTeam's post-raid protection
+  window (30 s) is unchanged and the server still never arms inside it; the loading screen now shows "Arena: waiting
+  for PitFireTeam to finish saving (N s)..." and the raid starts by itself when the window is over (one wait, then the
+  normal start; if the server still refuses, the same message as before follows). Ordinary raids, raids with Fika and
+  starts outside the window are untouched. Checked offline and run in the game (a start 27 to 29 s after the end waited
+  3 to 4 s, with a 43 s test window 15 and 17 s, and started by itself).
+  [Contract](docs/reviews/PFT-SETTLE-WAIT-20261130.md)
 - Added optional **Fort** and **Skybridge** support (ArenaMapPort ids `arena_prison` and `arena_railwaystation`) in every
   mode: Gun Game, Deathmatch, Team Deathmatch, Domination, Tactical and Zombies, solo and with a PitFireTeam squad (20
   and 18 bot spawn points). Default is eight participants. Team DM and Domination use the maps' original pockets (Fort:

@@ -172,6 +172,7 @@ Sorted by file name.
 - [Factory day/night team-spawn exclusions (ten courtyard and underground markers)](reviews/FACTORY-SPAWNS-REVIEW.md)
 - [Failed-start intro/exit ordering and the terminal result exit lease](reviews/FAILED-START-INTRO-REVIEW.md)
 - [Fork quick wins: named arrival gates, fixed seats, no bot backpacks, hold-to-peek table](reviews/FORK-QUICK-WINS-20261108.md)
+- [Arena waits out PitFireTeam's 30 s post-raid window instead of showing the refusal dialog: server remaining time on the ping, client wait with a one-shot second pass, call-path proof, checks (branch `feature/pft-settle-wait`, unmerged, offline only)](reviews/PFT-SETTLE-WAIT-20261130.md)
 - [Fort (arena_prison) and Skybridge (arena_railwaystation) map admission, original pockets as team boxes, two-point Domination (decisions unconfirmed by the owner; offline checks plus the native acceptance of 2026-11-29, unmerged branch)](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)
 - [Team friendly fire: frozen decision, physical ownership and delayed projectiles](reviews/FRIENDLY-FIRE-REVIEW.md)
 - [Friendly markers: native output projection with DLSS](reviews/FRIENDLY-MARKERS-REVIEW.md)

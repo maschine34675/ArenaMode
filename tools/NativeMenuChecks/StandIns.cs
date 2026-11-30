@@ -30,7 +30,14 @@ namespace EFT
         public ProfileInfo Info = new();
     }
     public class ProfileInfo { public EPlayerSide Side = EPlayerSide.Usec; }
-    public class EftClientBackendSession { public Profile Profile = new(); public Task<JsonType.LocalSettings> LocalRaidStarted(LocalRaidSettings settings) => throw new NotSupportedException(); }
+    public class EftClientBackendSession
+    {
+        public Profile Profile = new();
+        // Lets a check emulate Harmony's re-entrant call (the post-raid settle wait's second pass); unset, as before, it throws.
+        public Func<LocalRaidSettings, Task<JsonType.LocalSettings>> OnLocalRaidStarted;
+        public Task<JsonType.LocalSettings> LocalRaidStarted(LocalRaidSettings settings)
+            => OnLocalRaidStarted != null ? OnLocalRaidStarted(settings) : throw new NotSupportedException();
+    }
     public static class InGameStatus { public static bool InRaid; }
 }
 namespace JsonType

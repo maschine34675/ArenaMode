@@ -922,3 +922,19 @@ Traps met while building it:
   them (`BotLoadBoostAsyncPriority` High) looked like a 25 % gain until a control run with the default in the same warm
   state was as fast. Compare assembly timings only between runs in the same state (both cold after a fresh start, or both
   after a warm-up raid), and run a control. See docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md, "Native run".
+
+## PitFireTeam post-raid wait (2026-11-30)
+
+- **The guard's `IsProtected` is true for three different windows.** An armed window, a running-raid window (refreshed on
+  every access of a live session, the 5-minute boundary refresh) and the 30 s post-raid window all answer "protected". Only
+  the last one is a countdown a client may wait out; the guard marks it (`ProtectionWindow.PostRaid`) and the session must
+  be Idle. A remaining time read from the expiry of any window would report a refreshed leak limiter as "wait 5 minutes".
+- **A Prefix that returns an async task still gets the Postfix.** `ArenaLocalRaidStartedPatch.Postfix` wraps the task of an
+  armed or ordinary start; a waiting task is safe only because nothing is armed, pending or ordinary at that point
+  (`ArenaPostRaidSettleWait.Plan` takes those as inputs). Re-entering `LocalRaidStarted` from the continuation passes the
+  Prefix again: the one-shot mark (bound to the same `LocalRaidSettings`, consumed by the first call that looks) is the only
+  thing that stops a second wait, so never key it on a counter or a time.
+- **EFT cannot cancel the start.** `TarkovApplication.LocalGameCreate` awaits `LocalRaidStarted` without a token and a local
+  raid never offers the abort button, so the wait polls its own abort signals (newer negotiation, selection, `InRaid`).
+  A wait superseded by a newer negotiation must not touch the flag, the compatibility state or any arm: the new negotiation
+  owns them.

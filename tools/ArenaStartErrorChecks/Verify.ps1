@@ -5,7 +5,7 @@ $project = Join-Path $PSScriptRoot 'ArenaStartErrorChecks.csproj'
 $source = Join-Path $repo 'ArenaMode.Client/Session'
 $run = Join-Path $PSScriptRoot ('artifacts/' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run -Force | Out-Null
-$files = @('ArenaServerClient.cs', 'ArenaLocalRaidStartedPatch.cs')
+$files = @('ArenaServerClient.cs', 'ArenaLocalRaidStartedPatch.cs', 'ArenaPostRaidSettleWait.cs')
 $original = @{}
 $hashes = @{}
 foreach ($file in $files) {
@@ -26,7 +26,8 @@ function Check([string]$name, [string]$file = '', [string]$find = '', [string]$r
     $log = Join-Path $copy 'result.log'
     & dotnet run --project $project -c Release --no-restore --disable-build-servers -p:UseSharedCompilation=false `
         "-p:ProductionServerClientSource=$(Join-Path $copy 'ArenaServerClient.cs')" `
-        "-p:ProductionLocalStartSource=$(Join-Path $copy 'ArenaLocalRaidStartedPatch.cs')" *> $log
+        "-p:ProductionLocalStartSource=$(Join-Path $copy 'ArenaLocalRaidStartedPatch.cs')" `
+        "-p:ProductionSettleWaitSource=$(Join-Path $copy 'ArenaPostRaidSettleWait.cs')" *> $log
     $code = $LASTEXITCODE
     $output = Get-Content -LiteralPath $log -Raw
     if ($expected) {
@@ -55,7 +56,20 @@ Check 'wrong-cola-profile' 'ArenaLocalRaidStartedPatch.cs' $colaPrepare 'Compat.
 Check 'wrong-cola-mode' 'ArenaLocalRaidStartedPatch.cs' $colaPrepare 'Compat.ArenaTarkovaColaCompat.PrepareRaid(__instance.Profile.Id, "tactical", ArenaSession.ArmEpoch);' 'Cola accepted arm uses the frozen requested mode'
 Check 'stale-cola-epoch' 'ArenaLocalRaidStartedPatch.cs' $colaPrepare 'Compat.ArenaTarkovaColaCompat.PrepareRaid(__instance.Profile.Id, requestedMode, ArenaSession.ArmEpoch - 1);' 'Cola accepted arm uses the current accepted epoch'
 Check 'skipped-cola-failure-cleanup' 'ArenaLocalRaidStartedPatch.cs' 'ArenaSession.ClearArmed("arena negotiation failed");' '// MUTANT: leave the accepted Arena lease armed.' 'Cola failure after acceptance cancels its exact arm and clears lease'
+# The PitFireTeam post-raid settle wait (docs/reviews/PFT-SETTLE-WAIT-20261130.md).
+$settlePlan = 'Plan(ArenaServerClient.PostRaidSettleRemainingMs, settlePass,'
+Check 'settle-uncapped' 'ArenaPostRaidSettleWait.cs' "if (total > CapMs)`n            return null;" '// MUTANT: no cap on the wait.' 'a window beyond the cap is not waited for: today''s refusal follows immediately'
+Check 'settle-waits-on-ordinary-raid' 'ArenaLocalRaidStartedPatch.cs' "ArenaServerClient.BindOrdinaryNativeStartIdentity(settings);`n                return true;" "ArenaServerClient.BindOrdinaryNativeStartIdentity(settings);`n                var ordinaryWait = ArenaPostRaidSettleWait.Plan(ArenaServerClient.PostRaidSettleRemainingMs, settlePass, false, false, false);`n                if (ordinaryWait.HasValue)`n                {`n                    __result = ArenaPostRaidSettleWait.WaitThenStartAsync(ordinaryWait.Value, () => false, settings, () => __instance.LocalRaidStarted(settings), () => new InvalidOperationException(""x""));`n                    return false;`n                }`n                return true;" 'an ordinary raid never waits and adds no request'
+Check 'settle-arms-during-window' 'ArenaLocalRaidStartedPatch.cs' "() => SettleWaitCancelled(epoch));`n                return false;" '() => SettleWaitCancelled(epoch));' 'an Arena start inside the window waits asynchronously instead of running the start'
+Check 'settle-endless-reentry' 'ArenaLocalRaidStartedPatch.cs' $settlePlan 'Plan(ArenaServerClient.PostRaidSettleRemainingMs, false,' 'a wait that ends in the server''s refusal shows today''s refusal text'
+Check 'settle-plan-ignores-second-pass' 'ArenaPostRaidSettleWait.cs' 'if (secondPass || pendingArm' 'if (pendingArm' 'a wait that ends in the server''s refusal shows today''s refusal text'
+Check 'settle-one-pass-never-marked' 'ArenaPostRaidSettleWait.cs' 'internal static void AllowOnePass(object settings) => Volatile.Write(ref _onePass, settings);' 'internal static void AllowOnePass(object settings) { }' 'a wait that ends in the server''s refusal shows today''s refusal text'
+Check 'settle-swallows-cancel' 'ArenaLocalRaidStartedPatch.cs' 'return !ArenaPostRaidSettleWait.IsCurrent(epoch) || !ArenaMenuSelection.IsSelected || !InGameStatus.InRaid;' 'return false;' 'an aborted wait ends the start task with a cancellation'
+Check 'settle-not-superseded' 'ArenaLocalRaidStartedPatch.cs' "if (!settlePass)`n            ArenaPostRaidSettleWait.Supersede();" '// MUTANT: a newer negotiation does not end the wait.' 'a wait superseded by a newer negotiation ends without a second start (no double start)'
+Check 'settle-superseded-wait-clobbers' 'ArenaLocalRaidStartedPatch.cs' 'if (ArenaPostRaidSettleWait.IsCurrent(epoch))' 'if (true)' 'the superseded wait leaves the newer negotiation''s arm, flag and tokens alone'
+Check 'settle-ping-zero-offered' 'ArenaServerClient.cs' 'raw > 0 && raw <= int.MaxValue' 'raw >= 0 && raw <= int.MaxValue' 'a ping without a usable post-raid member offers no wait: {"version":"test","postRaidSettleMs":0}'
+Check 'settle-ping-overflow' 'ArenaServerClient.cs' 'raw > 0 && raw <= int.MaxValue' 'raw > 0' 'a ping without a usable post-raid member offers no wait: {"version":"test","postRaidSettleMs":3000000000}'
 foreach ($file in $files) {
     if ((Get-FileHash -LiteralPath (Join-Path $source $file)).Hash -ne $hashes[$file]) { throw "Production source changed during verification: $file" }
 }
-Write-Output "ARENA_START_ERROR_CHECKS_PASSED; baseline assertions reported above; 11 compiled negative controls; evidence: $run"
+Write-Output "ARENA_START_ERROR_CHECKS_PASSED; baseline assertions reported above; 22 compiled negative controls; evidence: $run"
