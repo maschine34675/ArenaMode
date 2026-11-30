@@ -1,7 +1,6 @@
 # Team assembly speed: probe, 0.25 s start checks, assembly timer (2026-11-29)
 
-Branch `feature/team-assembly-speed` (worktree `D:\SPT41\Development\ArenaMode-assembly`, cut from `master` `4a610251`),
-not merged. The owner approved exactly three changes after an investigation of the Team DM / Domination assembly
+Branch `feature/team-assembly-speed` from `master` `4a610251`, merged into `master` as `af73d1c9` on 2026-11-30 (not pushed). The owner approved exactly three changes after an investigation of the Team DM / Domination assembly
 (`artifacts/team-assembly-20261129/analysis.json`): 89 to 98 % of the 20 to 60 s from "Arena match started" to the
 "Assembling -> Countdown" phase line is EFT's `BotCreationData.Create` per bot, one bot after another per faction. Not
 approved and not done: starting the countdown before the last bot is in, overlapping preparations, any change to

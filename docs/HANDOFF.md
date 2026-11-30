@@ -12,19 +12,18 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Development, 2026-11-30: Arena waits out the PitFireTeam post-raid window on feature/pft-settle-wait (not merged).**
-  Worktree `D:\SPT41\Development\ArenaMode-settle` from `master` `4a610251`; nothing pushed; a local test build that merges this
-  branch and `feature/team-assembly-speed` is installed (`0.7.0+c248c77e`). Live failure of 2026-11-30: with PitFireTeam, an Arena start 15 s after the previous Arena raid was refused by the
+- **Development, 2026-11-30: Arena waits out the PitFireTeam post-raid window (merged into `master` as `f35b3ba8`, not pushed).**
+  Built on `feature/pft-settle-wait`; the code of `master` equals the installed local test build `0.7.0+c248c77e` (a test merge of
+  this branch and `feature/team-assembly-speed`). Live failure of 2026-11-30: with PitFireTeam, an Arena start 29.5 s after the previous Arena raid was refused by the
   server (the 30 s window) and EFT showed the blocking "Arena start cancelled ... retry shortly" dialog. The owner approved
   waiting instead. The window and the server refusal are unchanged; the ping gains `postRaidSettleMs` (Idle session inside
   the post-raid window only) and `ArenaLocalRaidStartedPatch` waits asynchronously (cap 45 s in total), shows the countdown
   through EFT's matching status and runs the patched `LocalRaidStarted` once more. Contract and the call-path proof:
   [PFT-SETTLE-WAIT-20261130](reviews/PFT-SETTLE-WAIT-20261130.md). Native run on
   SPT-GPU-2 the same day: four starts 26.7 to 28.7 s after the raid end waited and then started by themselves, with no
-  dialog (two against a 43 s test window, two against the normal 30 s). **Open:** the owner's merge decision.
-- **Development, 2026-11-29: team assembly probe, 0.25 s start checks, assembly timer on `feature/team-assembly-speed` (not merged).**
-  Worktree `D:\SPT41\Development\ArenaMode-assembly`, cut from `master` `4a610251`; test build `0.7.0+74aaced3` installed on
-  the VM and both GPU hosts, nothing pushed. The owner
+  dialog (two against a 43 s test window, two against the normal 30 s). Not run in the game: a PitFireTeam squad in the raid.
+- **Development, 2026-11-29: team assembly probe, 0.25 s start checks, assembly timer (merged into `master` as `af73d1c9`, not pushed).**
+  Built on `feature/team-assembly-speed`. The owner
   approved exactly three changes after the assembly investigation (89 to 98 % of the 20 to 60 s is EFT's per-bot
   `BotCreationData.Create`): (A) a Debug-only measurement probe per team-bot preparation plus a per-faction summary, (B) match
   start, countdown end and gate opening checked every 0.25 s while refill/retire/validation stay at 1 Hz, (C) an elapsed
@@ -35,8 +34,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   noticed 1.23 to 1.27 s after the release (before 2.0 s), the HUD counts `ASSEMBLING TEAMS · 0:01` upwards. Raising
   `BotLoadBoostBudget` to 3 or `BotLoadBoostAsyncPriority` to High did not help once runs were compared in the same warm game
   process: later raids of one process assemble about twice as fast as the first (contract, "Native run"). Offline:
-  the runner over `9ec59088` passed (three TeamBox wrappers after the known OfflineSessionHelperTests rerun). Open: the
-  owner's decision whether to merge.
+  the runner over `9ec59088` passed (three TeamBox wrappers after the known OfflineSessionHelperTests rerun).
 - **Development, 2026-11-29: Fort and Skybridge admitted (merged into `master` as `d17c06d9`, not pushed), native acceptance passed.** Fort (location id
   `arena_prison`) and Skybridge (`arena_railwaystation`) are ArenaMapPort's eighth and ninth maps. They are admitted as
   optional maps in every mode on the branch `feature/fort-skybridge`, worktree
