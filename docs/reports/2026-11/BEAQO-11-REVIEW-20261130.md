@@ -1,6 +1,7 @@
 # BEAQO 1.1.0: source review and whitelist entry
 
-30 November 2026, branch `feature/beaqo-whitelist` from `master` `4a610251` (unreleased state after 0.7.0). The owner's
+30 November 2026, branch `feature/beaqo-whitelist` from `master` `4a610251` (unreleased state after 0.7.0), merged into `master` as
+`518d2892` on the owner's word, not pushed. The owner's
 request (German): the author reduced BEAQO to a pure map pack; look whether adaptations on our side make sense, then put
 the mod on the whitelist.
 
@@ -67,7 +68,7 @@ PitFireTeam Tactical needs exactly five and ends the match as no contest (the ru
 
 ## Findings
 
-1. **Our saved map list (defect on our side, checked; fixed on this branch, proposal A).** `UpgradeOptionalClientAllowlist` upgrades only a list that EQUALS an
+1. **Our saved map list (defect on our side, checked; fixed, proposal A).** `UpgradeOptionalClientAllowlist` upgrades only a list that EQUALS an
    unedited earlier default, and `Settings` records revision 8 either way. A list with BEAQO's keys appended equals none, so
    a user with BEAQO and ArenaMapPort who updates from 0.7.0 never gets Fort and Skybridge, nor any later map, until they
    add it in F12 by hand. The server's config is only affected when BEAQO's in-memory entries were saved to `config.json`
@@ -94,11 +95,11 @@ PitFireTeam Tactical needs exactly five and ends the match as no contest (the ru
    in the plugin folder, `config/deadzone.json` in the server mod's folder and, as a developer option, a noise export; its
    only request goes to its own server mod's status route. ArenaMode finds ArenaMapPort's interfaces only by ArenaMapPort's plugin id and type names, so it cannot
    bind to BEAQO's copies.
-6. **Cosmetic on our server (fixed on this branch, proposal D).** A BEAQO map whose data folder is missing is still listed, and
+6. **Cosmetic on our server (fixed, proposal D).** A BEAQO map whose data folder is missing is still listed, and
    its refusal named ArenaMapPort (an external map now gets a neutral text); a Save on the config page wrote BEAQO's in-memory
    map entries into `config.json` (the written copy no longer carries entries that are not ours, not in the file and unedited).
 
-## Proposals for our side (A to D implemented on this branch, E open)
+## Proposals for our side (A to D implemented, E open)
 
 The owner approved A to D on 30 November 2026 ("bitte A bis D umsetzen, ingame-test später"). They are on
 `feature/beaqo-whitelist`, checked offline: the xunit suite (5,102 passed, 4 known skips; new classes `ForeignMapListTests`,
