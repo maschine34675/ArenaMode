@@ -410,8 +410,18 @@ The Gun Game weapon pool is generated at server load from the item database's we
 the database cannot build must never fail the whole pool: `ArenaPresetGuard` runs on the raw preset before
 `Plainer`, each preset/candidate/entry has its own try, and the left-out presets are reported once at
 Warning. Read docs/reviews/WEAPON-VARIANTS-REVIEW.md ("Preset guard") before changing `LadderGenerator`; keep
-`Consider`'s name and signature unique (the BEAQO add-on patches it by reflection) and `ArenaWeaponVariants.CreateCatalog`
+`Consider`'s name and signature unique (BEAQO 1.0 patches it by reflection; 1.1 no longer does) and `ArenaWeaponVariants.CreateCatalog`
 keeping `base-invalid` entries.
+
+BEAQO 1.1 (`com.sankese.CWMapPort`, whitelisted since 2026-11-30, not maintained any more) adds its maps to Arena by name lookup
+and Harmony. Renaming one of these members, or changing its signature, makes its maps drop out of Arena, mostly with one log
+line: client and server `ArenaMapCatalog.CanonicalOptionalMapId(string locationId)` (the parameter NAME too); client
+`ArenaMenuSelection.IsMapConfigured`, `.IsSelected`, `.IsSelectedFor(RaidSettings)`, `ArenaLocationSelectionPatch.IsArena(screen)`,
+`ArenaPortedMapPresentation.Create` (static, five parameters, the first two `string` and `RectTransform`), `._target`, `.Refresh()`, `Settings.IsArenaMap`, `Settings.Maps`,
+`ArenaClientConfig.IsMapEnabledOnServer`, `ArenaParticipantSettings.Entries`/`._file`, `ArenaParticipantPolicy.DefaultTotal(string, string)`,
+`ArenaSession.IsActive`/`.ArmedForNextRaid`; server `ConfigStore.Reload`, `ArenaContext.Config.Maps`, `ArenaMapConfig.SpawnZones`/`BotMax`/
+`MaxBotPerZone`/`BurstMinAliveBots`. Name it to the owner before changing one; see
+docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md.
 
 Damage assists add proportional base points without changing the killer reward,
 kill limits or Tactical money. Read docs/reviews/ASSIST-SCORING-REVIEW.md before changing HP

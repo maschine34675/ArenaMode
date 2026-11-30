@@ -12,6 +12,13 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-11-30: BEAQO 1.1.0 on the default whitelist (`feature/beaqo-whitelist`, not merged, not pushed).** Worktree
+  `D:\SPT41\Development\ArenaMode-beaqo`, cut from `master` `4a610251`; nothing installed. The owner asked to look whether
+  adaptations on our side make sense now that BEAQO is a pure map pack, and to whitelist it. One entry
+  (`com.sankese.CWMapPort`, 1.1.0 on both sides). Review of the source only, nothing of BEAQO was run or downloaded as a
+  binary: every member it looks up still exists. The proposals that wait for the owner (saved map list, contract test,
+  PitFireTeam on its small maps, two cosmetic server items) and the clash with ArenaMapPort's start time are in
+  [BEAQO-11-REVIEW-20261130](reports/2026-11/BEAQO-11-REVIEW-20261130.md).
 - **Development, 2026-11-29: Fort and Skybridge admitted (merged into `master` as `d17c06d9`, not pushed), native acceptance passed.** Fort (location id
   `arena_prison`) and Skybridge (`arena_railwaystation`) are ArenaMapPort's eighth and ninth maps. They are admitted as
   optional maps in every mode on the branch `feature/fort-skybridge`, worktree

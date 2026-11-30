@@ -70,7 +70,8 @@ Arena runs only with whitelisted mods: the default list allows SAIN, APBS, ABPS,
 Waypoints, ArenaMapPort, Killcam, Redeploy and the other mods of this author (AutoCorpseSearch,
 DefaultAutoFireMode, DualSideDoorBreach, LinkedSearchInStash, LowAmmoCue, RaidMenuCleanupFix, StashFilter,
 SurroundAudio, UnloadAllMagazines), PitFireTeam, DynamicMaps, UIFixes, WTT-CommonLib 3.0.8, WTT-ContentBackport 2.0.7
-(and its patcher), WTT-Armory 2.0.5 (the package is labelled 3.0.0), SVM, give-ui, ContinuousHealing, Continuous Load Ammo, Recoil Rework Legacy,
+(and its patcher), WTT-Armory 2.0.5 (the package is labelled 3.0.0), BEAQO 1.1.0 (Sankese's map pack; source review only,
+see [BEAQO-11-REVIEW-20261130](reports/2026-11/BEAQO-11-REVIEW-20261130.md)), SVM, give-ui, ContinuousHealing, Continuous Load Ammo, Recoil Rework Legacy,
 Freecam, DoorDash, Anvil-WebOverlay, ArmorClassIcon,
 Caliber Under Ammo Name, Compatibility Highlighter, Trader Modding and Improved Weapon Building,
 BetterAmmoLoadingList, BrighterInteriors, DevBalaclavaFix, HealingAutoCancel and SmajlecLights, plus

@@ -28,6 +28,10 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   a `_comment` member, and so do the README and the Forge description. Editing that list
   or using your own whitelist file (above all `"unlisted": "allow"`) is at your own
   risk; Arena problems in such a setup get no support, and errors are very likely.
+- Added BEAQO 1.1.0 (Sankese's map pack, client and server GUID `com.sankese.CWMapPort`) to the default whitelist.
+  It adds its maps to Arena through ArenaMode's internal code, so a later ArenaMode version can make them drop out.
+  Admitted from a review of its source; not run in the game.
+  [Report](docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md)
 - Texts that still named the Arena session buttons by their old names now use the names
   the menu shows: the refusal of an ordinary raid in an Arena session says "RETURN TO
   SPT · RESTART" (it said "RETURN TO NORMAL SESSION"), and the package's INSTALL text
