@@ -50,7 +50,12 @@ internal static class Program
         var cold = new Attempt();
         Check(cold.Start() == 1 && cold.Begins == 0 && Harness.NativeCalls == 0 && Harness.RealPlans == 0,
             "submission and real placement never run while profile preparation is unresolved");
+        Check(Harness.Events.IndexOf("probe-begin") >= 0 && Harness.Events.IndexOf("probe-begin") < Harness.Events.IndexOf("create")
+            && Harness.Events.IndexOf("create") < Harness.Events.IndexOf("probe-sync") && !Harness.Events.Contains("probe-end"),
+            "probe brackets Create: announced before it, closed after its synchronous part, ended after the await");
         cold.Complete();
+        Check(Harness.Events.Contains("probe-end") && Harness.Events.IndexOf("probe-end") > Harness.Events.IndexOf("probe-sync"),
+            "probe brackets Create: announced before it, closed after its synchronous part, ended after the await");
         Check(cold.Begins == 1 && cold.BeginAfterPreparation && cold.BeginAfterPlacement,
             "one-shot transition runs after actual await and fresh area placement");
         Check(cold.Admitted && cold.Observers == 1 && cold.Finishes == 1 && cold.Handed && Harness.NativeOwned,

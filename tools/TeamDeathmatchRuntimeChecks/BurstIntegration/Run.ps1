@@ -59,9 +59,13 @@ if (!$BaselineOnly) {
         @{ Name = 'missing-transition'; Find = '|| !IsRequestStillCurrent(beginNativeDispatch, role)'; Replace = '|| false';
            Failure = 'one-shot transition runs after actual await and fresh area placement' },
         @{ Name = 'transition-before-preparation';
-           Find = 'data = await BotCreationData.Create(profileParams, spawner._botCreator, count, spawner);';
-           Replace = 'IsRequestStillCurrent(beginNativeDispatch, role); data = await BotCreationData.Create(profileParams, spawner._botCreator, count, spawner);';
+           Find = 'data = await creating;';
+           Replace = 'IsRequestStillCurrent(beginNativeDispatch, role); data = await creating;';
            Failure = 'submission and real placement never run while profile preparation is unresolved' },
+        @{ Name = 'probe-begin-missing'; Find = 'if (explicitFaction) TeamPreparationProbe.Begin(requestId, role);'; Replace = '';
+           Failure = 'probe brackets Create: announced before it, closed after its synchronous part, ended after the await' },
+        @{ Name = 'probe-sync-missing'; Find = 'finally { if (explicitFaction) TeamPreparationProbe.SyncReturned(); }'; Replace = 'finally { }';
+           Failure = 'probe brackets Create: announced before it, closed after its synchronous part, ended after the await' },
         @{ Name = 'missing-public-callback-guard';
            Find = '|| observer == null || requestStillCurrent == null || beginNativeDispatch == null';
            Replace = '|| observer == null || requestStillCurrent == null';

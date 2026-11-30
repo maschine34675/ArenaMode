@@ -249,6 +249,43 @@ $cases = @(
         Name = 'late-time-limit'; Path = $policy; Property = 'PolicySource';
         Find = 'now - StartedAt >= TimeLimitSeconds'; Replace = 'now - StartedAt > TimeLimitSeconds';
         Failure = 'frozen time-limit settings finish an equal score as a draw exactly at deadline'
+    },
+    # 2026-11-29: the 0.25 s start checks. Refill, retirement and the other 1 Hz duties must stay on the full tick.
+    @{
+        Name = 'fast-start-refill'; Path = $mode; Property = 'ModeSource';
+        Find = 'try { EvaluateMatchStart(); }'; Replace = 'try { Refill(true); Refill(false); EvaluateMatchStart(); }';
+        Failure = 'FAST: refill stays on the 1 Hz tick'
+    },
+    @{
+        Name = 'fast-start-no-clean-gate'; Path = $mode; Property = 'ModeSource';
+        Find = '_nextFastStart, _lastFullTickClean, MatchPhase'; Replace = '_nextFastStart, true, MatchPhase';
+        Failure = 'no fast start check after a full tick that did not finish its validations'
+    },
+    @{
+        Name = 'fast-start-one-hertz'; Path = $policy; Property = 'PolicySource';
+        Find = 'internal const float FastSeconds = 0.25f;'; Replace = 'internal const float FastSeconds = 1f;';
+        Failure = 'readiness between two roster ticks starts the countdown at the next 0.25 s check'
+    },
+    @{
+        Name = 'fast-start-skips-countdown'; Path = $mode; Property = 'ModeSource';
+        Find = 'try { EvaluateMatchStart(); }'; Replace = 'try { if (MatchPhase != TdmMatchPhase.Countdown) EvaluateMatchStart(); }';
+        Failure = 'the countdown end releases combat at the next 0.25 s check'
+    },
+    @{
+        Name = 'assembly-timer-text'; Path = $flow; Property = 'FlowSource';
+        Find = 'private string AssemblingText => TeamDeathmatchStartCadence.AssemblingText(Time.time, _assemblyStartedAt);';
+        Replace = 'private string AssemblingText => "ASSEMBLING TEAMS";';
+        Failure = 'TIMER: assembly starts at 0:00'
+    },
+    @{
+        Name = 'assembly-timer-start'; Path = $mode; Property = 'ModeSource';
+        Find = 'if (_assemblyStartedAt < 0f) _assemblyStartedAt = Time.time;'; Replace = '';
+        Failure = 'TIMER: assembly starts at 0:00'
+    },
+    @{
+        Name = 'assembly-summary'; Path = $mode; Property = 'ModeSource';
+        Find = 'Bots.TeamPreparationProbe.LogAssemblySummary();'; Replace = '';
+        Failure = 'one assembly summary when the match goes live'
     }
 )
 # The shared helper runs the baseline, every mutation (side by side, each in its own output directory; the

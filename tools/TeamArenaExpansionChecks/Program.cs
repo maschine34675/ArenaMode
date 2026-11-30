@@ -2145,7 +2145,7 @@ internal static class Program
             "data?.StopSpawn()",
             "ReleaseReservedIfCurrent(",
             "RetireStaleSpawn(bot, role)");
-        Assert(burst.IndexOf("await BotCreationData.Create", StringComparison.Ordinal)
+        Assert(burst.IndexOf("data = await creating;", StringComparison.Ordinal)
                < burst.IndexOf("if (!IsSpawnLeaseCurrent(operationGeneration", StringComparison.Ordinal),
             "profile generation revalidates the exact raid lease immediately after its await");
 

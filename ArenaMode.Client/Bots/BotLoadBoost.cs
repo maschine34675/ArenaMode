@@ -104,6 +104,7 @@ internal static class BotLoadBoost
     private static float _heldSince;
     private static bool _loggedFailure;
     private static bool _loggedTrip;
+    private static bool _loggedEngaged;
     private static bool _loggedWindowTypeMismatch;
     private static bool _overBudget;
     private static double _windowTicks;
@@ -112,6 +113,12 @@ internal static class BotLoadBoost
     private static ThreadPriority _previousAsyncPriority;
     private static ThreadPriority _writtenAsyncPriority;
 
+    /// <summary>How often this boost took the hold since the plugin started; the preparation probe compares two reads.</summary>
+    internal static int Engagements { get; private set; }
+
+    /// <summary>The boost holds the scheduler's force mode right now.</summary>
+    internal static bool Holding => _forcedByUs;
+
     public static void Reset()
     {
         Release("session reset");
@@ -119,12 +126,16 @@ internal static class BotLoadBoost
         _state = BotLoadBoostPolicy.State.Idle;
         _loggedFailure = false;
         _loggedTrip = false;
+        _loggedEngaged = false;
     }
 
     public static void Tick()
     {
         try
         {
+            // The team-preparation probe's per-frame sample rides on this existing per-frame hook (two compares
+            // while no probe record is open).
+            TeamPreparationProbe.SampleFrame();
             bool active = ArenaSession.IsActive && Singleton<GameWorld>.Instantiated;
             ReadLoading(active, out bool loading, out int signature);
             bool wasTripped = _state.Tripped;
@@ -277,6 +288,15 @@ internal static class BotLoadBoost
         scheduler.SetForceMode(true, budget);
         _forcedByUs = true;
         _heldSince = Time.realtimeSinceStartup;
+        Engagements++;
+        if (!_loggedEngaged)
+        {
+            // Once per raid, at Debug: the team-preparation probe's lines say whether the boost was active, and
+            // this says when it first was (the detailed line below needs developer mode).
+            _loggedEngaged = true;
+            Plugin.ModLogger.LogDebug(FormattableString.Invariant(
+                $"Arena load boost engaged {Time.realtimeSinceStartup - _state.LoadingSince:F1}s into loading (step budget x{budget:F2} per frame)."));
+        }
 
         if (!ArenaMode.Diagnostics.ArenaLog.DeveloperEnabled) return;
         // Both machines' logs then show the decision and what it rested on.

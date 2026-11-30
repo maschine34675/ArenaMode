@@ -10,6 +10,17 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
 ## Unreleased
 
+- Team Deathmatch and Domination now check **match start every 0.25 s instead of once a second**: the countdown starts
+  at the next quarter second once both teams are complete and active, the countdown end releases the spawn gates (and
+  polls their opening) at the next quarter second, and the match goes live as soon as the gates are open. Refilling,
+  retiring and validating bots, relations and the scoreboard stay at once a second, a lost bot still resets the
+  countdown, and the countdown is still 3 seconds. About one second less per match.
+- While a Team Deathmatch or Domination match is assembling, the HUD now shows how long it has been assembling:
+  `ASSEMBLING TEAMS · 0:23` (elapsed time only, no estimate; the bot counts are unchanged).
+- Diagnostics (Debug log only, no behaviour change): every team-bot preparation writes one `Team Deathmatch preparation
+  probe` line (total, backend round trip or pool hit, bundle loading, frames, mean and longest frame, load boost) and
+  the end of the assembly writes one `assembly summary` line per faction; the load boost logs once per raid when it
+  engages. [Contract](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
 - Added optional **Fort** and **Skybridge** support (ArenaMapPort ids `arena_prison` and `arena_railwaystation`) in every
   mode: Gun Game, Deathmatch, Team Deathmatch, Domination, Tactical and Zombies, solo and with a PitFireTeam squad (20
   and 18 bot spawn points). Default is eight participants. Team DM and Domination use the maps' original pockets (Fort:

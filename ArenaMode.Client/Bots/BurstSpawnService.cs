@@ -244,8 +244,15 @@ internal static class BurstSpawnService
             // Profile generation is best-effort: the request can come back with
             // fewer profiles than asked for, or with none at all.
             float profileStartedAt = Time.realtimeSinceStartup;
-            data = await BotCreationData.Create(profileParams, spawner._botCreator, count, spawner);
+            // Measurement only (TeamPreparationProbe): the probe binds this request to the creation data inside
+            // Create's synchronous part, so the call is split from its await; nothing else changes.
+            if (explicitFaction) TeamPreparationProbe.Begin(requestId, role);
+            System.Threading.Tasks.Task<BotCreationData> creating;
+            try { creating = BotCreationData.Create(profileParams, spawner._botCreator, count, spawner); }
+            finally { if (explicitFaction) TeamPreparationProbe.SyncReturned(); }
+            data = await creating;
             float profileSeconds = Time.realtimeSinceStartup - profileStartedAt;
+            if (explicitFaction) TeamPreparationProbe.End(requestId, role);
             if (explicitFaction)
                 Plugin.ModLogger.LogDebug($"Team Deathmatch preparation request {requestId} ({role}): "
                     + FormattableString.Invariant($"preflight={preflightSeconds:F3}s, BotCreationData.Create={profileSeconds:F3}s; profiles={data?.Count ?? 0}."));

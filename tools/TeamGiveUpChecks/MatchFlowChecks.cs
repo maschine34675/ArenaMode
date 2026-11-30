@@ -68,7 +68,7 @@ internal static partial class Program
                 raid.Match.ReportLocalDeath();
                 raid.Local.HealthController.IsAlive = true;
             }
-            Check(raid.Mode.TryGetMatchNotice(out heading, out _) && heading == "ASSEMBLING TEAMS"
+            Check(raid.Mode.TryGetMatchNotice(out heading, out _) && heading.StartsWith("ASSEMBLING TEAMS", StringComparison.Ordinal)
                 && raid.Match.Deaths == 0 && raid.Match.Kills == 0,
                 handover ? "staging body handover immediately invalidates countdown without a score"
                     : "unscored staging death immediately invalidates countdown before any roster tick");
