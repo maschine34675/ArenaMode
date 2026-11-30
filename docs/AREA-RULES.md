@@ -1774,6 +1774,12 @@ Zombie performance trims are bounded. `ZombieKitWarmupPolicy` (bc21205) skips on
 
 *(handoff lines 1762-1765)*
 
+Raid bundle release (2026-11-30, docs/reviews/RAID-BUNDLE-RELEASE-20261130.md; read it before touching bundle tokens): only the
+tokens EFT itself drops (`SlotView.CreateItemAsync`, overwritten `Pools.AddToken`) are kept, only for a body of a player of the
+armed or active Arena raid world, and each is released once, after that world object is destroyed. Never release a token
+during a raid (an unload destroys the meshes under living models), never an unfinished one, and never a token of a pool or of
+`_loadedBundles`. Default off; keeping the holds is what makes later matches assemble faster.
+
 ## Logging and diagnostics
 
 ### From the handoff (snapshot of 2026-10-29)

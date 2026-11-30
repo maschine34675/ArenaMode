@@ -21,6 +21,10 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   probe` line (total, backend round trip or pool hit, bundle loading, frames, mean and longest frame, load boost) and
   the end of the assembly writes one `assembly summary` line per faction; the load boost logs once per raid when it
   engages. [Contract](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
+- Experimental, off by default: `Performance/ReleaseRaidBundles` gives the models of the gear worn in an Arena raid back once
+  the raid is over. The game never does, so an Arena session grew by 1.5 to 3 GB per 10v10 match; with it on the session
+  levels off, but later matches no longer assemble faster than the first. Ordinary raids are not touched.
+  [Contract and measurements](docs/reviews/RAID-BUNDLE-RELEASE-20261130.md)
 - With PitFireTeam installed, an Arena raid started shortly after the previous Arena raid ended no longer ends in the
   blocking "Arena start cancelled to protect your profile ... retry shortly" dialog. PitFireTeam's post-raid protection
   window (30 s) is unchanged and the server still never arms inside it; the loading screen now shows "Arena: waiting

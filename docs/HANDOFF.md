@@ -12,6 +12,15 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-11-30: raid bundle release prototype on `feature/raid-bundle-release` (not merged, not installed).**
+  Worktree `D:\SPT41\Development\ArenaMode-bundles`, cut from `master` `f769305d`. The memory growth of an
+  Arena session is an EFT leak (dropped `SlotView` bundle tokens and overwritten pool tokens). The prototype keeps those tokens for
+  an armed Arena raid and releases each once after the raid's world is gone; setting `Performance/ReleaseRaidBundles`, default
+  off. Native pair on SPT-GPU-2 (Fort 10v10): bundles 1750 against 571 after four matches, textures 8.0 against 2.2 GB, no
+  error, no missing model; but later matches then assemble in 65 to 80 s instead of 37 s, because the leak was the warm-up, and
+  leaving took about 4 s longer. Offline green (harness 111 source faults, ledger tests). **Open:** the owner's decision between
+  off, on and an automatic release only when memory gets tight. Contract:
+  [RAID-BUNDLE-RELEASE-20261130](reviews/RAID-BUNDLE-RELEASE-20261130.md).
 - **Development, 2026-11-30: Arena waits out the PitFireTeam post-raid window (merged into `master` as `f35b3ba8`, not pushed).**
   Built on `feature/pft-settle-wait`; the code of `master` equals the installed local test build `0.7.0+c248c77e` (a test merge of
   this branch and `feature/team-assembly-speed`). Live failure of 2026-11-30: with PitFireTeam, an Arena start 29.5 s after the previous Arena raid was refused by the

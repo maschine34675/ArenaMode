@@ -70,6 +70,7 @@
     <Compile Include="..\ArenaMode.Client\Performance\ProfileBuildBudgetPolicy.cs" Link="ClientRules\ProfileBuildBudgetPolicy.cs" />
     <Compile Include="..\ArenaMode.Client\Bots\BackupProfileDuplicatePolicy.cs" Link="ClientRules\BackupProfileDuplicatePolicy.cs" />
     <Compile Include="..\ArenaMode.Client\Bots\TeamPreparationProbePolicy.cs" Link="ClientRules\TeamPreparationProbePolicy.cs" />
+    <Compile Include="..\ArenaMode.Client\Performance\RaidBundleHoldLedger.cs" Link="ClientRules\RaidBundleHoldLedger.cs" />
     <Compile Include="..\ArenaMode.Client\Modes\TeamDeathmatchMatchPolicy.cs" Link="ClientRules\TeamDeathmatchMatchPolicy.cs" />
     <Compile Include="..\ArenaMode.Client\Audio\AudioContainerReturnPolicy.cs" Link="ClientRules\AudioContainerReturnPolicy.cs" />
     <Compile Include="..\ArenaMode.Client\Modes\ArenaEquipmentChoice.cs" Link="ClientRules\ArenaEquipmentChoice.cs" />

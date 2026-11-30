@@ -922,6 +922,11 @@ Traps met while building it:
   them (`BotLoadBoostAsyncPriority` High) looked like a 25 % gain until a control run with the default in the same warm
   state was as fast. Compare assembly timings only between runs in the same state (both cold after a fresh start, or both
   after a warm-up raid), and run a control. See docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md, "Native run".
+- **The warm-up is a leak (2026-11-30).** Later raids assemble faster because the game never gives the previous raids'
+  worn models back (`PlayerBody.SlotView.CreateItemAsync` drops its bundle token, `Pools.AddToken` overwrites tokens of
+  overlapping loads). Releasing them (docs/reviews/RAID-BUNDLE-RELEASE-20261130.md, `ReleaseRaidBundles`) keeps memory flat and
+  every assembly as slow as the first: 65 to 80 s for 10v10 on Fort against 77 down to 37 s. Anything that changes what stays
+  loaded between raids has to be measured on both sides.
 
 ## PitFireTeam post-raid wait (2026-11-30)
 

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0414;CS0660;CS0661</NoWarn>
+    <!-- Every production file the checks compile or read is a property so a mutant can point the build at a copy. -->
+    <HoldsSource Condition="'$(HoldsSource)' == ''">../../ArenaMode.Client/Performance/ArenaRaidBundleHolds.cs</HoldsSource>
+    <LedgerSource Condition="'$(LedgerSource)' == ''">../../ArenaMode.Client/Performance/RaidBundleHoldLedger.cs</LedgerSource>
+    <ReportSource Condition="'$(ReportSource)' == ''">../../ArenaMode.Client/Performance/ArenaRaidBundleHoldReport.cs</ReportSource>
+    <PluginText Condition="'$(PluginText)' == ''">$(MSBuildThisFileDirectory)../../ArenaMode.Client/Plugin.cs</PluginText>
+    <SettingsText Condition="'$(SettingsText)' == ''">$(MSBuildThisFileDirectory)../../ArenaMode.Client/Config/Settings.cs</SettingsText>
+    <MenuText Condition="'$(MenuText)' == ''">$(MSBuildThisFileDirectory)../../ArenaMode.Client/Config/ArenaConfigMenuLayout.cs</MenuText>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(LedgerSource)" Link="Production/RaidBundleHoldLedger.cs" />
+    <Compile Include="$(HoldsSource)" Link="Production/ArenaRaidBundleHolds.cs" />
+    <Compile Include="$(ReportSource)" Link="Production/ArenaRaidBundleHoldReport.cs" />
+    <!-- Real Harmony (the package the game's own copy is built from), so that the stand-in methods are really patched. -->
+    <PackageReference Include="Lib.Harmony" Version="2.3.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="PluginText" Value="$([System.IO.Path]::GetFullPath('$(PluginText)'))" />
+    <AssemblyMetadata Include="SettingsText" Value="$([System.IO.Path]::GetFullPath('$(SettingsText)'))" />
+    <AssemblyMetadata Include="MenuText" Value="$([System.IO.Path]::GetFullPath('$(MenuText)'))" />
+  </ItemGroup>
+</Project>

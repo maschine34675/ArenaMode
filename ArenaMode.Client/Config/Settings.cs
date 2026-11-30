@@ -70,6 +70,7 @@ public static class Settings
     public static ConfigEntry<bool> EmptySecureContainer { get; private set; }
     public static ConfigEntry<bool> BotLoadBoost { get; private set; }
     public static ConfigEntry<float> BotLoadBoostBudget { get; private set; }
+    public static ConfigEntry<bool> ReleaseRaidBundles { get; private set; }
     public static ConfigEntry<float> BotLoadBoostDelaySeconds { get; private set; }
     public static ConfigEntry<AsyncLoadPriority> BotLoadBoostAsyncPriority { get; private set; }
     public static ConfigEntry<KitPreloadScope> KitPreloadInLoadingScreen { get; private set; }
@@ -1030,6 +1031,16 @@ public static class Settings
             "ShowVictimNames",
             true,
             "End-of-raid kill list shows PMC names without requiring their dogtags.");
+
+        ReleaseRaidBundles = config.Bind(
+            "Performance",
+            "ReleaseRaidBundles",
+            false,
+            "Experimental. The game never unloads the models of gear that was worn in a raid, so every Arena " +
+            "match leaves memory behind for as long as the game runs. With this on, Arena releases what its " +
+            "own raid held once that raid is over and its scene is gone. Later matches then no longer " +
+            "assemble faster than the first one. Nothing is released during a raid, and ordinary raids are " +
+            "not touched.");
 
         MaxCorpses = config.Bind(
             "Performance",

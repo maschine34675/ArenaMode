@@ -302,6 +302,7 @@ internal static class ArenaConfigMenuLayout
             I("CorpseLightsOff", "Corpse Lights Off"),
             I("NoCorpseLooting", "No Bot Corpse Looting"),
             I("KitPreloadInLoadingScreen", "Kit Preload In Loading Screen"),
+            I("ReleaseRaidBundles", "Release Raid Models After The Match (Experimental)"),
             I("BotLoadBoost", "Bot Load Boost"),
             I("BotLoadBoostBudget", "Bot Load Boost Budget (x)"),
             I("BotLoadBoostDelaySeconds", "Bot Load Boost Delay (s)"),

@@ -150,6 +150,7 @@ public class Plugin : BaseUnityPlugin
         RaidLifecycle.OnRaidEnded += Bots.ZombieBodyCullingRuntime.Reset;
         Performance.ArenaBotHotPaths.Initialize();
         Performance.ProfileBuildBudget.Initialize();
+        Performance.ArenaRaidBundleHolds.Enable();
         Bots.ZombieMeleePatch.EnablePatch();
         Areas.ArenaAreaNavigationPatches.Enable();
         Areas.ArenaAreaSpawnPointsPatch.EnablePatch();
@@ -228,6 +229,7 @@ public class Plugin : BaseUnityPlugin
     {
         ArenaBigBrainLibrary.Tick();
         ArenaSessionBanner.Tick();
+        Performance.ArenaRaidBundleHolds.Tick();
         Combat.Translocator.ArenaTranslocatorRuntime.Tick();
         Combat.Translocator.ArenaTranslocatorPose.Tick();
     }

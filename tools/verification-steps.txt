@@ -129,6 +129,7 @@ TacticalOpeningChecks
 TacticalFreshGearChecks
 BackupProfileDuplicateChecks
 AudioContainerGuardChecks
+RaidBundleReleaseChecks
 TacticalPolishChecks
 TdmMatchMenuChecks
 TdmMonitorChecks
