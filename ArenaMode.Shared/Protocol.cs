@@ -28,6 +28,13 @@ public static class Protocol
     public const string StatusRoute = "/arenamode/status";
 
     /// <summary>
+    /// Optional integer member of the ping: milliseconds the PitFireTeam post-raid finalization window
+    /// of the asking session still runs. Present only while that session is Idle inside the window;
+    /// absent from an older server, which a client reads as "no wait offered".
+    /// </summary>
+    public const string PostRaidSettleField = "postRaidSettleMs";
+
+    /// <summary>
     /// Solo Tactical: the client reports the round it is in, so the server's gear band follows the
     /// opening rounds (docs/reviews/TACTICAL-OPENING-ROUNDS-20261119.md). Bound to the exact live
     /// session (the SPT session id of the request) and to the arm token.

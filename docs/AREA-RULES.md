@@ -544,6 +544,15 @@ No Fika dependency. Arena is solo by default; the optional API-validated
 PitFireTeam compatibility path supports protected Tactical (PMC + 1-4 companions versus five enemies) and
 Zombie squad survival; read docs/reviews/PFT-SQUAD-SIZE-REVIEW.md for the frozen roster contract; read docs/reviews/ZOMBIE-PITFIRETEAM-REVIEW.md before changing the latter.
 
+PitFireTeam's post-raid window (30 s, `PitFireTeamPersistenceGuard.PostRaidFinalizationWindow`) is the server's profile
+protection and stays as it is: the server never arms inside it and refuses a raid-start that arrives in it. The CLIENT
+waits it out instead of showing the refusal (2026-11-30, `ArenaPostRaidSettleWait`, contract
+docs/reviews/PFT-SETTLE-WAIT-20261130.md; read it before touching the start prefix): the ping carries `postRaidSettleMs`
+only for an Idle session inside a window opened by `BeginPostRaidFinalization`; the prefix plans the wait after the ping
+and before anything is armed, waits asynchronously, and runs the whole patched `LocalRaidStarted` once more with a
+one-shot mark. Never report a remaining time from the guard without both conditions, never wait on an ordinary raid or
+with an arm pending, and never let the second pass wait again.
+
 Tactical's capture point (solo and PitFireTeam): one verified point of the map's Domination layout
 per round, a pure hold clock (`Modes/TacticalObjectivePolicy.cs`), opening lanes and the point for
 the enemy squad through the shared `Bots/DominationObjectiveBridge.cs` behind

@@ -897,3 +897,20 @@ Traps met while building it:
   2026-11-20 100 receipts, 24 of them paid (433,000 RUB, 43,300 XP) on the test profile.
 - **Host logs are UTC, file times on the VM are local.** The 10:26 and 12:15 writers above appear as 09:26 and 11:15 in
   the host logs; match on seconds, not on the hour.
+
+
+## PitFireTeam post-raid wait (2026-11-30)
+
+- **The guard's `IsProtected` is true for three different windows.** An armed window, a running-raid window (refreshed on
+  every access of a live session, the 5-minute boundary refresh) and the 30 s post-raid window all answer "protected". Only
+  the last one is a countdown a client may wait out; the guard marks it (`ProtectionWindow.PostRaid`) and the session must
+  be Idle. A remaining time read from the expiry of any window would report a refreshed leak limiter as "wait 5 minutes".
+- **A Prefix that returns an async task still gets the Postfix.** `ArenaLocalRaidStartedPatch.Postfix` wraps the task of an
+  armed or ordinary start; a waiting task is safe only because nothing is armed, pending or ordinary at that point
+  (`ArenaPostRaidSettleWait.Plan` takes those as inputs). Re-entering `LocalRaidStarted` from the continuation passes the
+  Prefix again: the one-shot mark (bound to the same `LocalRaidSettings`, consumed by the first call that looks) is the only
+  thing that stops a second wait, so never key it on a counter or a time.
+- **EFT cannot cancel the start.** `TarkovApplication.LocalGameCreate` awaits `LocalRaidStarted` without a token and a local
+  raid never offers the abort button, so the wait polls its own abort signals (newer negotiation, selection, `InRaid`).
+  A wait superseded by a newer negotiation must not touch the flag, the compatibility state or any arm: the new negotiation
+  owns them.

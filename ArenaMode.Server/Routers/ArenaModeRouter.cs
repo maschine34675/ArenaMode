@@ -133,7 +133,7 @@ public sealed class ArenaModeRouter : StaticRouter
     [
         new RouteAction<EmptyRequestData>(
             Protocol.PingRoute,
-            (url, info, sessionId, output, _) => new ValueTask<string>(Json(BuildPing()))),
+            (url, info, sessionId, output, _) => new ValueTask<string>(Json(BuildPing(Sessions, sessionId)))),
 
         new RouteAction<EmptyRequestData>(
             Protocol.ConfigRoute,
@@ -898,13 +898,25 @@ public sealed class ArenaModeRouter : StaticRouter
     private static string Json(object value) => JsonSerializer.Serialize(value);
 
     /// <summary>
+    /// Milliseconds (rounded up, at least 1) the post-raid window of this session still runs, or null
+    /// when it has none; see <see cref="ArenaSessionService.GetPostRaidSettleRemaining"/> for what counts.
+    /// </summary>
+    internal static int? PostRaidSettleMs(ArenaSessionService? sessions, MongoId sessionId)
+    {
+        TimeSpan? remaining = sessions?.GetPostRaidSettleRemaining(sessionId);
+        if (remaining is not { } left || left <= TimeSpan.Zero)
+            return null;
+        return (int)Math.Min(int.MaxValue, Math.Ceiling(left.TotalMilliseconds));
+    }
+
+    /// <summary>
     /// The ping body. <c>arenaInstance</c> and <c>serverMods</c> are the Arena session feature
     /// (docs/ARENA-SESSION-20261021.md, section 8); an older server omits both and the client reads
     /// absence as "no session offer" rather than as false/empty. <c>policyHash</c> exists only on the
     /// Arena instance (the hash from its marker, JSON null when the marker gives none), so the ping of
     /// a normal server stays exactly what it was with the two fields above.
     /// </summary>
-    private static Dictionary<string, object?> BuildPing()
+    internal static Dictionary<string, object?> BuildPing(ArenaSessionService? sessions, MongoId sessionId)
     {
         var ping = new Dictionary<string, object?>
         {
@@ -916,6 +928,11 @@ public sealed class ArenaModeRouter : StaticRouter
             ping["policyHash"] = ArenaServerInstance.PolicyHash;
         if (ArenaTarkovaColaState.Failure is { } failure)
             ping["admissionFailure"] = failure;
+        // Additive and read-only: present only while this very session is Idle inside PitFireTeam's
+        // post-raid finalization window, so the ping of every other state is exactly what it was. An
+        // older client ignores it; the raid-start refusal below stays the fallback either way.
+        if (PostRaidSettleMs(sessions, sessionId) is { } settleMs)
+            ping[Protocol.PostRaidSettleField] = settleMs;
         return ping;
     }
 }

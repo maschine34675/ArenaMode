@@ -84,6 +84,7 @@ public class Plugin : BaseUnityPlugin
         Modes.ArenaMatchService.Initialize();
         Performance.GcThresholdMonitor.Initialize();
         Spectator.ArenaSpectatorService.Initialize();
+        ArenaPostRaidSettleWait.StatusSink = ArenaPostRaidSettleStatus.Show;
         ArenaLocalRaidStartedPatch.EnablePatch();
         ArenaSideSelectionPatch.Enable();
         ArenaSessionNavigation.Enable();

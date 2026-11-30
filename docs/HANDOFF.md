@@ -12,6 +12,16 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-11-30: Arena waits out the PitFireTeam post-raid window on feature/pft-settle-wait (not merged).**
+  Worktree `D:\SPT41\Development\ArenaMode-settle` from `master` `4a610251`; nothing pushed, nothing installed, no in-game
+  run. Live failure of 2026-11-30: with PitFireTeam, an Arena start 15 s after the previous Arena raid was refused by the
+  server (the 30 s window) and EFT showed the blocking "Arena start cancelled ... retry shortly" dialog. The owner approved
+  waiting instead. The window and the server refusal are unchanged; the ping gains `postRaidSettleMs` (Idle session inside
+  the post-raid window only) and `ArenaLocalRaidStartedPatch` waits asynchronously (cap 45 s in total), shows the countdown
+  through EFT's matching status and runs the patched `LocalRaidStarted` once more. Contract and the call-path proof:
+  [PFT-SETTLE-WAIT-20261130](reviews/PFT-SETTLE-WAIT-20261130.md). **Open:** a native run (countdown line shows, the raid
+  starts by itself about 30 s after the previous end, the arm is accepted on the second pass); the owner's merge decision.
+
 - **Development, 2026-11-29: Fort and Skybridge admitted (merged into `master` as `d17c06d9`, not pushed), native acceptance passed.** Fort (location id
   `arena_prison`) and Skybridge (`arena_railwaystation`) are ArenaMapPort's eighth and ninth maps. They are admitted as
   optional maps in every mode on the branch `feature/fort-skybridge`, worktree

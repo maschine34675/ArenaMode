@@ -10,6 +10,14 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
 ## Unreleased
 
+- With PitFireTeam installed, an Arena raid started shortly after the previous Arena raid ended no longer ends in the
+  blocking "Arena start cancelled to protect your profile ... retry shortly" dialog. PitFireTeam's post-raid protection
+  window (30 s) is unchanged and the server still never arms inside it; the loading screen now shows "Arena: waiting
+  for PitFireTeam to finish saving (N s)..." and the raid starts by itself when the window is over (one wait, then the
+  normal start; if the server still refuses, the same message as before follows). Ordinary raids, raids with Fika and
+  starts outside the window are untouched. Checked offline only; not yet run in the game.
+  [Contract](docs/reviews/PFT-SETTLE-WAIT-20261130.md)
+
 - Added optional **Fort** and **Skybridge** support (ArenaMapPort ids `arena_prison` and `arena_railwaystation`) in every
   mode: Gun Game, Deathmatch, Team Deathmatch, Domination, Tactical and Zombies, solo and with a PitFireTeam squad (20
   and 18 bot spawn points). Default is eight participants. Team DM and Domination use the maps' original pockets (Fort:

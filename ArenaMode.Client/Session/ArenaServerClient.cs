@@ -60,12 +60,21 @@ public static class ArenaServerClient
     private static List<ArenaServerModInfo> _serverMods;
     private static string _policyHash;
     private static int _pingGeneration;
+    private static int? _postRaidSettleMs;
 
     /// <summary>
     /// Counts completed ping attempts (successful or not). Cached answers derived from the ping, such
     /// as the whitelist admission, are valid for exactly one generation.
     /// </summary>
     internal static int PingGeneration => _pingGeneration;
+
+    /// <summary>
+    /// Milliseconds the PitFireTeam post-raid window of this session still ran when the last successful
+    /// ping was answered, or null: the server sent none (nothing to wait out, or an older server), the
+    /// member was not a positive integer, or the last ping failed. Only meaningful right after
+    /// <see cref="RefreshAvailability"/>: a cached value from an earlier ping is a stale countdown.
+    /// </summary>
+    internal static int? PostRaidSettleRemainingMs => _available == true ? _postRaidSettleMs : null;
 
     /// <summary>True when the last successful ping carried the Arena-session fields (a current server).</summary>
     internal static bool SessionFieldsPresent => _available == true && _sessionFieldsPresent;
@@ -209,6 +218,7 @@ public static class ArenaServerClient
         _arenaInstance = false;
         _serverMods = null;
         _policyHash = null;
+        _postRaidSettleMs = null;
     }
 
     /// <summary>
@@ -229,6 +239,12 @@ public static class ArenaServerClient
         var hash = ping["policyHash"];
         _policyHash = hash?.Type == JTokenType.String && !string.IsNullOrWhiteSpace(hash.Value<string>())
             ? hash.Value<string>()
+            : null;
+        var settle = ping[Protocol.PostRaidSettleField];
+        // Pattern-matched on the stored long: a BigInteger or a float member is simply absent, never a throw
+        // that would turn a readable ping into "server unavailable".
+        _postRaidSettleMs = settle is JValue { Value: long raw } && raw > 0 && raw <= int.MaxValue
+            ? (int)raw
             : null;
         if (mods == null) return;
 

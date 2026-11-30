@@ -27,6 +27,11 @@ internal sealed class ArenaLocalRaidStartedPatch : ModulePatch
     [PatchPrefix]
     private static bool Prefix(EftClientBackendSession __instance, LocalRaidSettings settings, ref Task<LocalSettings> __result)
     {
+        // Every call that is not the settle wait's own marked second pass starts a new negotiation and
+        // ends any wait still running for an older one (ArenaPostRaidSettleWait).
+        bool settlePass = ArenaPostRaidSettleWait.ConsumeOnePass(settings);
+        if (!settlePass)
+            ArenaPostRaidSettleWait.Supersede();
         var arenaRequested = ArenaMenuSelection.IsSelected;
         var protectionRequired = arenaRequested || ArenaServerClient.HasPendingArm
             || ArenaServerClient.HasPendingEnd
@@ -91,6 +96,24 @@ internal sealed class ArenaLocalRaidStartedPatch : ModulePatch
 
             if (!ArenaServerClient.RefreshAvailability())
                 throw new InvalidOperationException("Arena server mod is unavailable.");
+
+            // PitFireTeam's post-raid window of the previous Arena raid is still running: the server would
+            // refuse this start and EFT would show its blocking error dialog. Nothing is armed or pending
+            // here (Plan checks it), so hold the start back for the remaining time and run this whole path
+            // once more afterwards. The server's refusal stays the fallback of that second pass.
+            var settleWait = ArenaPostRaidSettleWait.Plan(ArenaServerClient.PostRaidSettleRemainingMs, settlePass,
+                ArenaServerClient.HasPendingArm, ArenaSession.ArmedForNextRaid, ArenaServerClient.HasOrdinaryLifecycle);
+            if (settleWait.HasValue)
+            {
+                int epoch = ArenaPostRaidSettleWait.CurrentEpoch;
+                Plugin.ModLogger.LogDebug(
+                    $"Arena start waits {settleWait.Value.TotalSeconds:0.#} s for PitFireTeam's post-raid window to end.");
+                __result = ArenaPostRaidSettleWait.WaitThenStartAsync(settleWait.Value,
+                    () => SettleWaitAborted(epoch), settings,
+                    () => __instance.LocalRaidStarted(settings),
+                    () => SettleWaitCancelled(epoch));
+                return false;
+            }
 
             // BEFORE the announcement, not after. The server shapes the raid's
             // location clone from the mode it is told — Tactical needs a silent
@@ -211,6 +234,38 @@ internal sealed class ArenaLocalRaidStartedPatch : ModulePatch
                 "Arena start cancelled to protect your profile.", ex));
             return false;
         }
+    }
+
+    // The wait ends without starting anything when a newer negotiation began, the Arena selection ended or
+    // the loading screen's raid flag is gone (GamePrepare set it before LocalRaidStarted; OnGameEnd and the
+    // refusal path reset it). EFT passes no cancellation token into LocalGameCreate, so these are the
+    // only signals there are.
+    private static bool SettleWaitAborted(int epoch)
+    {
+#pragma warning disable CS0618
+        return !ArenaPostRaidSettleWait.IsCurrent(epoch) || !ArenaMenuSelection.IsSelected || !InGameStatus.InRaid;
+#pragma warning restore CS0618
+    }
+
+    // Same end state as the refusal above, except that a wait superseded by a newer negotiation touches
+    // nothing: that negotiation owns the flag, the compatibility state and any arm now. The waiter itself
+    // never armed anything, so there is no server arm to cancel.
+    private static Exception SettleWaitCancelled(int epoch)
+    {
+        if (ArenaPostRaidSettleWait.IsCurrent(epoch))
+        {
+            ArenaMenuSelection.ClearCompatibilityState("arena start wait ended");
+#pragma warning disable CS0618
+            InGameStatus.InRaid = false;
+#pragma warning restore CS0618
+        }
+
+        Plugin.ModLogger.LogWarning("Arena start wait ended without starting: the loading screen or the selection is gone.");
+        // A faulted task like every other start failure (EFT's handler treats any exception alike); the
+        // cancellation stays visible as the cause.
+        return new InvalidOperationException(
+            "Arena start cancelled while waiting for PitFireTeam to finish saving the previous raid.",
+            new OperationCanceledException());
     }
 
     [PatchPostfix]
