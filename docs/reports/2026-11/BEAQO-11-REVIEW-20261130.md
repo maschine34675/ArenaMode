@@ -67,11 +67,12 @@ PitFireTeam Tactical needs exactly five and ends the match as no contest (the ru
 
 ## Findings
 
-1. **Our saved map list (defect on our side, checked).** `UpgradeOptionalClientAllowlist` upgrades only a list that EQUALS an
+1. **Our saved map list (defect on our side, checked; fixed on this branch, proposal A).** `UpgradeOptionalClientAllowlist` upgrades only a list that EQUALS an
    unedited earlier default, and `Settings` records revision 8 either way. A list with BEAQO's keys appended equals none, so
    a user with BEAQO and ArenaMapPort who updates from 0.7.0 never gets Fort and Skybridge, nor any later map, until they
    add it in F12 by hand. The server's config is only affected when BEAQO's in-memory entries were saved to `config.json`
-   (a Save on the config page does that).
+   (a Save on the config page does that). Now: foreign ids (none of the ids of `DefaultClientAllowlist`, decided from the literal
+   ids by `ArenaMapCatalog.IsOwnMap`) are ignored in the comparison and kept, on the client and in the server's `ExactMapSet`.
 2. **ArenaMapPort's start time (clash between BEAQO and ArenaMapPort, checked in both sources and in EFT's `InitWeather`).**
    BEAQO kept ArenaMapPort's time-of-day prefix, which acts on every id that starts with `arena_` but knows only its own
    maps. For an ArenaMapPort map it therefore takes the legacy branch (on by default, hidden in F12) and seeds the game's
@@ -93,18 +94,35 @@ PitFireTeam Tactical needs exactly five and ends the match as no contest (the ru
    in the plugin folder, `config/deadzone.json` in the server mod's folder and, as a developer option, a noise export; its
    only request goes to its own server mod's status route. ArenaMode finds ArenaMapPort's interfaces only by ArenaMapPort's plugin id and type names, so it cannot
    bind to BEAQO's copies.
-6. **Cosmetic on our server.** A BEAQO map whose data folder is missing is still listed, and its refusal names ArenaMapPort; a
-   Save on the config page writes BEAQO's in-memory map entries into `config.json`.
+6. **Cosmetic on our server (fixed on this branch, proposal D).** A BEAQO map whose data folder is missing is still listed, and
+   its refusal named ArenaMapPort (an external map now gets a neutral text); a Save on the config page wrote BEAQO's in-memory
+   map entries into `config.json` (the written copy no longer carries entries that are not ours, not in the file and unedited).
 
-## Proposals for our side (none implemented, the owner decides)
+## Proposals for our side (A to D implemented on this branch, E open)
 
-- **A. Saved map list:** compare with the known defaults while ignoring ids that are in no default, keep those ids, and do
-  the same on the server. Fixes finding 1 before revision 8 is published.
-- **B. Contract test:** pin the members of the table above (names, signatures, the parameter name), so a rename fails a
-  test instead of silently dropping a whitelisted, unmaintained mod.
-- **C. PitFireTeam:** refuse PitFireTeam Tactical (and Zombies) on maps that are in none of our tables, as on Chop Shop.
-- **D. Server wording and Save filter** (finding 6).
-- **E. Native check on GPU-2:** one raid per mode on a BEAQO map and one with ArenaMapPort beside it; needs BEAQO's files
+The owner approved A to D on 30 November 2026 ("bitte A bis D umsetzen, ingame-test später"). They are on
+`feature/beaqo-whitelist`, checked offline: the xunit suite (5,102 passed, 4 known skips; new classes `ForeignMapListTests`,
+`ExternalMapPackContractTests`, `ExternalMapPitFireTeamTests`, `ConfigSaveFilterTests`) and `AreaConfigChecks` (real BepInEx
+binding of a saved list with foreign ids, plus a mutant that drops them). The Harmony tests use a stand-in postfix, not
+BEAQO. **None of it has been run in the game, and BEAQO itself was still neither installed nor run.** The in-game check is E.
+Two existing cases (`Fort`/`SkybridgeMapTests`: the exact Block default plus `custom-map` at revision 7 stays unchanged) encoded
+the old behaviour and were removed on purpose; `ForeignMapListTests` owns that case now.
+
+- **A. Saved map list (done):** the client's `UpgradeOptionalClientAllowlist` and the server's `ExactMapSet` ignore ids that are
+  none of ours and keep them. Client: a token is foreign when its trimmed text is non-empty and not an own map; the own part (the
+  other tokens, blanks included, joined by `,`) is compared with the defaults exactly as before (ordinal, same cutoffs, revision 8
+  unchanged); an upgrade yields the current default followed by the foreign tokens in their original order and spelling,
+  otherwise the original string comes back unchanged. Without a foreign token the result is the old one. Deliberate change:
+  an otherwise unedited default plus unknown ids now counts as unedited. Limit: a list that an earlier build already stamped at its
+  revision while foreign ids were present is not rescued. Server: `ExactMapSet` looks only at the own keys of `maps`.
+- **B. Contract test (done):** `ExternalMapPackContractTests` pins the members of the table above; `CanonicalOptionalMapId` got
+  `[MethodImpl(NoInlining)]`, and a Harmony postfix test shows the catalog follows it and that it can be removed again.
+- **C. PitFireTeam (done):** Tactical and Zombies with a squad are refused on an external map in `ArenaAreaCatalog.TryResolve`, next
+  to the Chop Shop and Equator refusals; solo and our own maps are unaffected. The map is "external" by `IsExternalMap`, which
+  never asks the patched lookup whether an id is ours.
+- **D. Server wording and Save filter (done):** see finding 6. A missing file counts as a file without entries (the first save
+  drops unedited in-memory additions too); an unreadable or unparseable file keeps everything.
+- **E. Native check on GPU-2 (open):** one raid per mode on a BEAQO map and one with ArenaMapPort beside it; needs BEAQO's files
   (about 4.7 GB of Git LFS objects) downloaded and installed, with the owner's consent.
 
 For the author: the README no longer needs "Arena Whitelist Off" once a release ships the entry; the time-of-day prefix

@@ -51,6 +51,13 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   It adds its maps to Arena through ArenaMode's internal code, so a later ArenaMode version can make them drop out.
   Admitted from a review of its source; not run in the game.
   [Report](docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md)
+- A saved map list that also holds maps another mod added (for example BEAQO's) now still gets the new maps: only the ids
+  Arena knows are compared with the earlier unedited defaults, and the extra ids are kept after them. A map you removed from
+  the list still stays removed.
+- With a PitFireTeam squad, Tactical and Zombies cannot be picked on a map that another mod adds to Arena ("This map has not
+  been checked for a PitFireTeam squad; select Solo or another map."). Solo and Arena's own maps are unchanged.
+- Saving the server config page no longer writes map entries into `config.json` that a mod only added in memory (unless you
+  changed them there); the refusal for such a map whose server data is missing no longer names ArenaMapPort.
 - Texts that still named the Arena session buttons by their old names now use the names
   the menu shows: the refusal of an ordinary raid in an Arena session says "RETURN TO
   SPT · RESTART" (it said "RETURN TO NORMAL SESSION"), and the package's INSTALL text

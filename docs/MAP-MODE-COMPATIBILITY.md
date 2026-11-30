@@ -34,6 +34,10 @@ geschützte Ausrüstung voraus. Portierte Karten brauchen ArenaMapPort auf Clien
 und Server; individuelle Karten-Allowlisten bleiben verbindlich. Andere EFT-Karten
 werden durch diese Änderung nicht freigegeben.
 
+Karten, die ein anderes Mod zu Arena hinzufügt (zum Beispiel BEAQO), sind hier nicht aufgeführt und nicht geprüft: Mit einem
+PitFireTeam-Trupp sind Tactical und Zombies auf ihnen gesperrt, solo und die übrigen Modi (außer Domination) gehen wie auf den
+portierten Karten über die allgemeinen Pfade.
+
 Für ganze Karten verwenden die Modi überwiegend die bestehenden generischen
 Spawnpunkte. Ausnahme: Equator-Team-DM nutzt die ursprünglichen Nord-/Süd-Teamboxen
 mit eigenen Arena-Markern für Einstieg und Respawns; siehe
