@@ -172,8 +172,8 @@ foreach (string? legacy in new[] { null, "endless", "rounds", "future-mode" })
 string SpawnRowsData(string map, string what)
     => map == ArenaMapCatalog.PrisonId || map == ArenaMapCatalog.RailwayStationId
         ? "SPAWN-ROWS-DATA: " + what + " for " + map + (map == ArenaMapCatalog.PrisonId ? " (Fort)" : " (Skybridge)")
-            + ". Install an ArenaMapPort build that ships " + map + " (the unreleased feature/v1.0.0; the published 0.7.0 and the installed "
-            + "0.7.0+ builds without the map predate it). The Fort and Skybridge admission was decided on the installed "
+            + ". Install an ArenaMapPort build that ships " + map + " (ArenaMapPort 1.0.0 or newer; the published 0.7.0 and the "
+            + "0.7.0+ test builds without the map predate it). The Fort and Skybridge admission was decided on the installed "
             + "Bot/BotPmc rows and four Player rows, so it cannot be verified on other data, and a red pin on older data is "
             + "not an ArenaMode defect. Both maps are still being worked on: a changed row count is to be re-decided, not re-pinned."
     : map == ArenaMapCatalog.YardId

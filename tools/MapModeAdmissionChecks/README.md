@@ -26,8 +26,8 @@ sentence that names the needed build, because the Tactical admissions of 2026-11
 were decided on those rows and a red pin on older data is not an ArenaMode defect;
 for Block it names "an ArenaMapPort build that ships arena_yard": the published 0.6.0
 does not, the installed 0.6.0+1d8faa8 of ArenaMapPort's feature/yard does; for Fort and Skybridge it names
-"an ArenaMapPort build that ships arena_prison" or "arena_railwaystation": only the unreleased feature/v1.0.0 does,
-and both maps are still being worked on),
+"an ArenaMapPort build that ships arena_prison" or "arena_railwaystation": ArenaMapPort 1.0.0, published 2026-12-03, is
+the first release that does),
 `EQUATOR-GRID`, `ICEBERG-GRID`, `BLOCK-GRID`, `FORT-GRID` and `SKYBRIDGE-GRID` (the minimum of the production selector's
 `CountUsable` over the bounding box of the map's Bot rows, 1 m steps, y of the nearest
 row, is at least five; today 6, 9 and, for Block, 9; Fort and Skybridge are not measured yet, the first run

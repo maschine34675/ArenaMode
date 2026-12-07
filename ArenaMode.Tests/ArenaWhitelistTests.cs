@@ -364,7 +364,7 @@ public sealed class ArenaWhitelistTests
             ("com.acidphantasm.botplacementsystem", "ABPS", ArenaWhitelistTier.Mod, "2.1.0", "2.1.0"),
             ("xyz.drakia.bigbrain", "BigBrain", ArenaWhitelistTier.Mod, "1.5.0", null),
             ("xyz.drakia.waypoints", "Waypoints", ArenaWhitelistTier.Mod, "1.9.0", null),
-            ("com.maschine.ArenaMapPort", "ArenaMapPort", ArenaWhitelistTier.Mod, "0.7.0", "0.7.0"),
+            ("com.maschine.ArenaMapPort", "ArenaMapPort", ArenaWhitelistTier.Mod, "1.0.0", "1.0.0"),
             ("com.sankese.CWMapPort", "BEAQO", ArenaWhitelistTier.Mod, "1.1.0", "1.1.0"),
             ("com.maschine.Killcam", "Killcam", ArenaWhitelistTier.Mod, "1.0.1", null),
             ("com.maschine.Redeploy", "Redeploy", ArenaWhitelistTier.Mod, "1.1.4", "1.1.4"),

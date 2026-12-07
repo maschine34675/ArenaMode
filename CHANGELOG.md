@@ -33,8 +33,8 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   mode: Gun Game, Deathmatch, Team Deathmatch, Domination, Tactical and Zombies, solo and with a PitFireTeam squad (20
   and 18 bot spawn points). Default is eight participants. Team DM and Domination use the maps' original pockets (Fort:
   USEC north / BEAR south, Skybridge: USEC east / BEAR west) for 2v2-10v10, and Domination has two capture points, A and
-  B, on each map. The maps are offered only when an installed ArenaMapPort build ships them; no ArenaMapPort release does
-  yet, so nothing changes without such a build. The saved map list gains both once through optional-map revision 8 (only
+  B, on each map. The maps need **ArenaMapPort 1.0.0** (published 2026-12-03), which the whitelist now records; with an older ArenaMapPort
+  they are not offered and nothing changes. The saved map list gains both once through optional-map revision 8 (only
   a list that equals an unedited earlier default; an edited list stays as it is). Checked offline and run in the game on a test machine (Team Deathmatch,
   Domination, Deathmatch with 8, Zombies and Tactical solo, plus an ordinary PMC raid); not run: any PitFireTeam squad,
   Gun Game, Deathmatch above 8 and a match played to its result.

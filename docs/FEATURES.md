@@ -748,9 +748,9 @@ Sources: [replay selection](reviews/KILLCAM-MODES-REVIEW.md),
   an oriented box without a gate clip; Skybridge: USEC east / BEAR west, a sealed room behind two sliding doors each;
   2v2-10v10), Domination with two points (A and B, the collider floors under the capture-point light roots as height),
   eight participants by default (20 and 18 Bot rows), the ordinary 10 s gate watchdog. They need an ArenaMapPort build
-  that ships them (today only the unreleased `feature/v1.0.0`, which reports 0.7.0), are detected by the live location,
-  never by version, and are not named in the README, the Forge text or the whitelist until an ArenaMapPort release
-  ships them. **Checked offline, then natively on SPT-GPU-2 on 2026-11-29** (every mode solo, no PitFireTeam squad: 10/10 safe
+  that ships them (ArenaMapPort 1.0.0, published 2026-12-03, is the first release that does), are detected by the live location,
+  never by version; the whitelist records 1.0.0 since 2026-12-07, the README and the Forge text name them with the next
+  ArenaMode release. **Checked offline, then natively on SPT-GPU-2 on 2026-11-29** (every mode solo, no PitFireTeam squad: 10/10 safe
   places per side, gates open 2.00 to 3.01 s after the release, Domination points verified, no error line;
   [report](reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)); every PitFireTeam variant, Gun Game and a match played to
   its result are unmeasured ([contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)).
@@ -1014,7 +1014,7 @@ See also [profile construction](reviews/PROFILE-BUILD-BUDGET-20261017.md) and
   without a dedicated adapter; its own grenade/spectator semantics remain.
 - Reviewed-version drift is advisory in direct play and new private sessions,
   including UIFixes. Actual identity, deny/dependency and protection/API checks
-  still decide admission. The whitelist records ArenaMapPort 0.7.0 (published 2026-11-22;
+  still decide admission. The whitelist records ArenaMapPort 1.0.0 (published 2026-12-03;
   an older version only produces a version advisory) and Redeploy 1.1.4.
 - RaidInfoPanels and CombatSlide functionality is incorporated; Arena's local
   full-auto, search and notification behavior does not require their separate
