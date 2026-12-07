@@ -18,6 +18,9 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   ArenaMapPort 1.0.0 shows a version advisory and nothing else. `README.md` and `docs/FORGE-DESCRIPTION.md` still describe
   ArenaMode 0.7.0 with ArenaMapPort 0.7.0 and seven maps: they are release texts and follow with the next ArenaMode release.
   The "no announcement before an ArenaMapPort release" rule of the Fort and Skybridge entry below is thereby fulfilled.
+  Offline: the runner over `3c977cba` (`-ChangedSince b37fd66c`, 58 steps, xunit 5,106 with the 3 known skips) passed 56; the two
+  that failed (`FortTeamBoxChecks`, `PftTacticalKitChecks` integration) hit the known parallel-load flake of
+  `OfflineSessionHelperTests` and passed in a sequential rerun. Not pushed.
 - **Development, 2026-11-30: BEAQO 1.1.0 on the default whitelist (merged into `master` as `518d2892`, the owner's word, not pushed).**
   Built on `feature/beaqo-whitelist`, cut from `master` `4a610251` (branch and worktree removed, ignored files archived under
   `artifacts/archived-worktrees/beaqo-20261130/`); nothing installed. The owner asked to look whether
