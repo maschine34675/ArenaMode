@@ -33,14 +33,19 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   in-memory additions. "Own map" is `ArenaMapCatalog.IsOwnMap` (literal ids), never the patched lookup. Offline only: the runner
   over `57fd47ea` passed 95 of 95 selected steps (xunit 5,103, 3 known skips). **Open:**
   E, the native check with BEAQO's files installed (about 4.7 GB, needs the owner's consent).
-- **Development, 2026-11-30: raid bundle release prototype on `feature/raid-bundle-release` (not merged, not installed).**
-  Worktree `D:\SPT41\Development\ArenaMode-bundles`, cut from `master` `f769305d`. The memory growth of an
-  Arena session is an EFT leak (dropped `SlotView` bundle tokens and overwritten pool tokens). The prototype keeps those tokens for
-  an armed Arena raid and releases each once after the raid's world is gone; setting `Performance/ReleaseRaidBundles`, default
-  off. Native pair on SPT-GPU-2 (Fort 10v10): bundles 1750 against 571 after four matches, textures 8.0 against 2.2 GB, no
-  error, no missing model; but later matches then assemble in 65 to 80 s instead of 37 s, because the leak was the warm-up, and
-  leaving took about 4 s longer. Offline green (harness 111 source faults, ledger tests). **Open:** the owner's decision between
-  off, on and an automatic release only when memory gets tight. Contract:
+- **Development, 2026-12-07: automatic raid bundle release on `feature/raid-bundle-release` (not merged, not installed).**
+  Worktree `D:\SPT41\Development\ArenaMode-bundles` (prototype of 2026-11-30 from `master` `f769305d`, `master` merged in on
+  2026-12-07). The memory growth of an Arena session is an EFT leak (dropped `SlotView` bundle tokens and overwritten pool
+  tokens), and that leak is also the warm-up of later matches. The owner chose the automatic release: holds are kept per raid
+  and the oldest raid's are given back between raids when the next raid would not leave enough RAM or video memory free;
+  what a raid takes is measured (lowest free memory during the raid against the menu before it). Setting
+  `Performance/RaidBundleRelease` (`WhenMemoryIsTight` default, `AfterEveryMatch`, `Off`) with two limits, 2 GB each.
+  Commit counts only with a page file of fixed size. Native on SPT-GPU-2 (Fort 10v10, six matches): two to three raids
+  kept, later matches assemble in 47 to 59 s (56 to 77 s with everything released), the Windows-managed page file grew
+  from 3 to 12 GB by itself, no error, no missing model in a Deathmatch and a Zombies raid afterwards. The installation
+  was put back (backup `D:\SPT41-Backups\bundle-auto\20261207-111837`). **Not run:** the final video default of 2 GB (the
+  run used 1.5), a fixed page file, an ordinary raid after Arena raids in one process, Gun Game, Domination, Tactical, a
+  PitFireTeam squad. **Open:** the owner's merge decision. Contract:
   [RAID-BUNDLE-RELEASE-20261130](reviews/RAID-BUNDLE-RELEASE-20261130.md).
 - **Development, 2026-11-30: Arena waits out the PitFireTeam post-raid window (merged into `master` as `f35b3ba8`, not pushed).**
   Built on `feature/pft-settle-wait`; the code of `master` equals the installed local test build `0.7.0+c248c77e` (a test merge of

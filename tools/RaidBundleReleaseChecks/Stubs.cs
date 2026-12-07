@@ -35,8 +35,12 @@ namespace UnityEngine
     {
         public Component Parent;
 
+        /// <summary>How often a hook looked up the owner of a body: outside an Arena raid it must not.</summary>
+        public static int LookupCalls;
+
         public T GetComponentInParent<T>(bool includeInactive) where T : class
         {
+            LookupCalls++;
             for (Component c = this; !ReferenceEquals(c, null); c = c.Parent)
                 if (c is T t) return t;
             return null;
@@ -46,15 +50,29 @@ namespace UnityEngine
     public class MonoBehaviour : Component { }
 
     public static class Time { public static float realtimeSinceStartup; }
+
+    /// <summary>The memory numbers the release decision reads; the test sets them.</summary>
+    public static class Texture { public static ulong currentTextureMemory; }
+
+    public static class SystemInfo { public static int graphicsMemorySize; }
 }
 
 namespace Comfort.Common
 {
     public static class Singleton<T> where T : class
     {
-        public static T Instance;
-        public static bool Instantiated => Instance != null;
+        private static T _instance;
+        /// <summary>How often the singleton was read: outside an Arena raid the hooks must not look at the world.</summary>
+        public static int Reads;
+        public static T Instance { get { Reads++; return _instance; } set { _instance = value; } }
+        public static bool Instantiated { get { Reads++; return _instance != null; } }
     }
+}
+
+/// <summary>The game's MonoBehaviourSingleton (global namespace): the test decides whether the instance exists.</summary>
+public abstract class MonoBehaviourSingleton<T> : UnityEngine.MonoBehaviour where T : MonoBehaviourSingleton<T>
+{
+    public static bool Instantiated => Comfort.Common.Singleton<T>.Instantiated;
 }
 
 namespace Diz.DependencyManager
@@ -452,6 +470,13 @@ namespace EFT
 
     public class AbstractGame { }
 
+    /// <summary>The game's own flag: set by TarkovApplication.GamePrepare before a raid loads, cleared by OnGameEnd.</summary>
+    public static class InGameStatus
+    {
+        [Obsolete("Use any means necessary to avoid InGameStatus.InRaid")]
+        public static bool InRaid;
+    }
+
     public class ResourceKey
     {
         public readonly string Path;
@@ -544,6 +569,12 @@ namespace EFT
     }
 }
 
+namespace EFT.UI
+{
+    /// <summary>The main menu: it exists between raids once the game has rebuilt it, not on the result screens.</summary>
+    public class MenuUI : MonoBehaviourSingleton<MenuUI> { }
+}
+
 namespace EFT.InventoryLogic
 {
     public class Item
@@ -594,7 +625,32 @@ namespace ArenaMode.Config
 
     public static class Settings
     {
-        public static ConfigEntry<bool> ReleaseRaidBundles { get; set; }
+        public static ConfigEntry<ArenaMode.Performance.RaidBundleReleaseMode> RaidBundleRelease { get; set; }
+        public static ConfigEntry<float> RaidBundleReleaseFreeRamGB { get; set; }
+        public static ConfigEntry<float> RaidBundleReleaseFreeVideoGB { get; set; }
+    }
+}
+
+namespace ArenaMode.Performance
+{
+    /// <summary>
+    /// Stands in for the kernel32 read: the real file is not compiled here (it is read as text, see the wiring checks).
+    /// <see cref="FreeRam"/> and <see cref="FreeCommit"/> are what the system would answer; a negative value reads as "could not
+    /// be read". Every call is counted and noted with the clock (<see cref="Times"/>): the tick reads the memory both for its
+    /// samples during a raid and for its looks between raids, and the checks tell the two apart by when they happen.
+    /// </summary>
+    internal static class SystemMemory
+    {
+        public static long FreeRam = -1, FreeCommit = -1;
+        public static int Reads;
+        public static readonly List<float> Times = new();
+        internal static void Read(out long freeRamBytes, out long freeCommitBytes)
+        {
+            Reads++;
+            Times.Add(UnityEngine.Time.realtimeSinceStartup);
+            freeRamBytes = FreeRam;
+            freeCommitBytes = FreeCommit;
+        }
     }
 }
 

@@ -35,16 +35,22 @@ internal sealed class RaidBundleHoldSummary
     /// <summary>How many of those loads handed a token to the hook; zero with loads seen means the hook does not fire.</summary>
     internal int TokensSeen { get; set; }
 
+    /// <summary>From the start of this raid's release to its last hold.</summary>
     internal float Seconds { get; set; }
+
+    /// <summary>How long the holds were kept after the raid's world was gone, before their release began.</summary>
+    internal float KeptSeconds { get; set; }
 
     internal int Captured => CapturedSlotViews + CapturedPoolTokens;
 }
 
 /// <summary>
-/// The bundle holds of one raid each, kept until that raid's world is gone and then released exactly once. No Unity or
-/// EFT types, so the rules are testable: nothing is ever released while the world lives, holds of one world are never
-/// released for another, an unfinished token is never released (its loading task would never complete), a token somebody
-/// else released is not released again, and the work per call is bounded.
+/// The bundle holds of one raid each, kept at least until that raid's world is gone and then released exactly once, when
+/// the caller says so. No Unity or EFT types, so the rules are testable: nothing is ever released while its world lives,
+/// holds of one world are never released for another, raids are released oldest first and one at a time, a release that
+/// has begun is finished (it can pause), an unfinished token is never released (its loading task would never complete), a
+/// token somebody else released is not released again, a raid that holds nothing is dropped without being asked for, and
+/// the work per call is bounded.
 /// Not thread-safe on purpose: everything runs on the main thread.
 /// </summary>
 internal sealed class RaidBundleHoldLedger<TWorld, TToken>
@@ -62,7 +68,8 @@ internal sealed class RaidBundleHoldLedger<TWorld, TToken>
     /// <summary>Release cost per call, over all raids (a token costs its bundle count). One token is always allowed.</summary>
     internal const int CostPerTick = 400;
 
-    /// <summary>How long an unfinished token may finish after the world is gone before it is left alone.</summary>
+    /// <summary>How long an unfinished token may finish after the world is gone before it is left alone. A raid whose
+    /// release begins later than this leaves a token that is still loading at once: it is stuck.</summary>
     internal const float UnfinishedLimitSeconds = 60f;
 
     private sealed class Entry
@@ -72,8 +79,8 @@ internal sealed class RaidBundleHoldLedger<TWorld, TToken>
         internal readonly HashSet<TToken> Known = new(IdentityComparer.Instance);
         internal readonly RaidBundleHoldSummary Summary = new();
         internal int GoneTicks;
-        internal float GoneAt;
-        internal bool Gone;
+        internal float GoneAt, ReleaseStartedAt;
+        internal bool Gone, Releasing;
     }
 
     private sealed class IdentityComparer : IEqualityComparer<TToken>
@@ -106,6 +113,26 @@ internal sealed class RaidBundleHoldLedger<TWorld, TToken>
 
     internal int HeldFor(TWorld world) => Find(world)?.Tokens.Count ?? 0;
 
+    /// <summary>Raids whose world is gone and whose holds are still kept or are being released.</summary>
+    internal int KeptRaids => Count(gone: true, out _);
+
+    /// <summary>The holds of those raids.</summary>
+    internal int KeptHolds { get { Count(gone: true, out int holds); return holds; } }
+
+    /// <summary>A tracked world has not been seen gone yet.</summary>
+    internal bool HasLiveWorld => Count(gone: false, out _) > 0;
+
+    /// <summary>A raid's release has begun and is not finished.</summary>
+    internal bool IsReleasing
+    {
+        get
+        {
+            foreach (var entry in _entries)
+                if (entry.Releasing) return true;
+            return false;
+        }
+    }
+
     internal void CountLoad(TWorld world, bool tokenSeen)
     {
         var entry = Find(world);
@@ -133,12 +160,20 @@ internal sealed class RaidBundleHoldLedger<TWorld, TToken>
         return true;
     }
 
-    /// <summary>One step. <paramref name="released"/> sees every token right after its release.</summary>
+    /// <summary>
+    /// One step. <paramref name="releaseOldest"/> lets the release of the oldest raid whose world is gone begin (it is
+    /// ignored while that raid has not settled, so the caller repeats it until <see cref="IsReleasing"/>); a release that
+    /// has begun goes on in every call, whatever that flag says. With <paramref name="paused"/> nothing is released and
+    /// nothing begins in this call; worlds are still seen gone. <paramref name="released"/> sees every token right after
+    /// its release.
+    /// </summary>
     /// <returns>The summary of a raid whose last hold was settled in this call, otherwise null.</returns>
-    internal RaidBundleHoldSummary Tick(float now, Action<TToken> released = null)
+    internal RaidBundleHoldSummary Tick(float now, bool releaseOldest, bool paused, Action<TToken> released = null)
     {
         _releasesLeft = ReleasesPerTick;
         _costLeft = CostPerTick;
+        RaidBundleHoldSummary summary = null;
+        bool oldestSeen = false;
         for (int i = 0; i < _entries.Count; i++)
         {
             var entry = _entries[i];
@@ -150,15 +185,36 @@ internal sealed class RaidBundleHoldLedger<TWorld, TToken>
                 entry.World = null; // the managed shell of a destroyed world is not worth keeping
             }
 
-            if (++entry.GoneTicks < SettleTicks) continue;
+            bool settled = entry.GoneTicks >= SettleTicks || ++entry.GoneTicks >= SettleTicks;
+            if (summary != null) continue; // at most one summary per call
+            if (settled && !entry.Releasing && entry.Tokens.Count == 0)
+            {
+                // Nothing is held for this raid: there is nothing to keep, to ask about or to release.
+                _entries.RemoveAt(i--);
+                entry.Summary.KeptSeconds = now - entry.GoneAt;
+                summary = entry.Summary;
+                continue;
+            }
+
+            if (oldestSeen) continue; // one raid at a time, the oldest first; younger ones only age
+            oldestSeen = true;
+            if (!settled || paused) continue;
+            if (!entry.Releasing)
+            {
+                if (!releaseOldest) continue;
+                entry.Releasing = true;
+                entry.ReleaseStartedAt = now;
+            }
+
             ReleaseSome(entry, now, released);
             if (entry.Tokens.Count > 0) continue;
-            _entries.RemoveAt(i);
-            entry.Summary.Seconds = now - entry.GoneAt;
-            return entry.Summary; // at most one per call; the next raid's list waits for the next call
+            _entries.RemoveAt(i--);
+            entry.Summary.KeptSeconds = entry.ReleaseStartedAt - entry.GoneAt;
+            entry.Summary.Seconds = now - entry.ReleaseStartedAt;
+            summary = entry.Summary; // no younger raid is touched in this call
         }
 
-        return null;
+        return summary;
     }
 
     private void ReleaseSome(Entry entry, float now, Action<TToken> released)
@@ -207,6 +263,28 @@ internal sealed class RaidBundleHoldLedger<TWorld, TToken>
         }
 
         tokens.RemoveRange(kept, tokens.Count - kept);
+    }
+
+    /// <summary>Every hold still kept, of living and of finished raids (for the measurement report).</summary>
+    internal void VisitHeld(Action<TToken> visit)
+    {
+        foreach (var entry in _entries)
+        foreach (var token in entry.Tokens)
+            visit(token);
+    }
+
+    private int Count(bool gone, out int holds)
+    {
+        int raids = 0;
+        holds = 0;
+        foreach (var entry in _entries)
+        {
+            if (entry.Gone != gone) continue;
+            raids++;
+            holds += entry.Tokens.Count;
+        }
+
+        return raids;
     }
 
     private Entry Find(TWorld world)

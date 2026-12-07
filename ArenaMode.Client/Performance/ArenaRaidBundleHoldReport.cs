@@ -2,6 +2,7 @@ using Comfort.Common;
 using Diz.DependencyManager;
 using Diz.Resources;
 using EFT;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -15,7 +16,8 @@ namespace ArenaMode.Performance;
 ///   adds one per loaded parent, ProcessPendingUnloads takes it back);
 /// - pool tokens (<c>ObjectsFactory.Pools.PoolsDictionary</c>): gear and ammunition pools legitimately survive two raids
 ///   (ObjectsFactory.cs:377-392, 593-630);
-/// - tokens of the raid's plain bundle list (<c>ObjectsFactory._loadedBundles</c>).
+/// - tokens of the raid's plain bundle list (<c>ObjectsFactory._loadedBundles</c>);
+/// - the holds <see cref="ArenaRaidBundleHolds"/> still keeps for other raids.
 /// What is left over ("unexplained") belongs to holders that cannot be listed: menu models, the hideout, effects - and to
 /// holds nobody will ever give back. The first group stays the same from raid to raid, the second grows, so the
 /// comparison between raids is what counts, never one number. Holds the graph has queued but not yet applied are not
@@ -27,7 +29,8 @@ internal static class ArenaRaidBundleHoldReport
 {
     private const int NamesShown = 40;
 
-    internal static IEnumerable<string> Describe(HashSet<Node<IEasyBundle>> released, bool names)
+    internal static IEnumerable<string> Describe(HashSet<Node<IEasyBundle>> released, bool names,
+        Action<Action<DependencyGraph<IEasyBundle>.Token>> visitKept = null)
     {
         var lines = new List<string>();
         int held = released.Count(node => node.RefCount > 0);
@@ -81,6 +84,14 @@ internal static class ArenaRaidBundleHoldReport
             foreach (var node in token.Nodes) Count(explained, node);
         }
 
+        int keptTokens = 0;
+        visitKept?.Invoke(token =>
+        {
+            if (token == null || token._released || !seen.Add(token)) return;
+            keptTokens++;
+            foreach (var node in token.Nodes) Count(explained, node);
+        });
+
         var unexplained = graph.Nodes.Values
             .Select(node => (Node: node, Extra: node.RefCount - (explained.TryGetValue(node, out int known) ? known : 0)))
             .Where(entry => entry.Extra != 0).ToList();
@@ -88,7 +99,8 @@ internal static class ArenaRaidBundleHoldReport
         int unexplainedReleased = unexplained.Count(entry => released.Contains(entry.Node));
         lines.Add(
             $"{loadedTotal} bundles loaded in all; {poolTokens} pool tokens ({poolTokensWithoutPool} without a pool, " +
-            $"{poolNodesWithoutPool} bundle holds in those), {listTokens} list tokens; {unexplained.Count} bundles with holds of " +
+            $"{poolNodesWithoutPool} bundle holds in those), {listTokens} list tokens, {keptTokens} holds kept for other raids; " +
+            $"{unexplained.Count} bundles with holds of " +
             $"unlisted holders ({unexplained.Sum(entry => entry.Extra)} holds), {unexplainedReleased} of them among the released ones; {missing} bundles with fewer holds than listed");
         if (names)
             lines.Add("unlisted holders: " + string.Join(", ", unexplained

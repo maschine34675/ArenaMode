@@ -55,7 +55,8 @@ public sealed class RaidBundleHoldLedgerTests
                 withCost ? token => token.ThrowOnCost ? throw new InvalidOperationException("cost failed") : token.Cost : null);
         }
 
-        public RaidBundleHoldSummary Tick(float now) => Ledger.Tick(now, token =>
+        /// <summary>A call of the ledger; <paramref name="release"/> is the caller's request to begin the oldest raid's release.</summary>
+        public RaidBundleHoldSummary Tick(float now, bool release = true, bool paused = false) => Ledger.Tick(now, release, paused, token =>
         {
             Seen.Add(token);
             if (ThrowInReleased) throw new InvalidOperationException("released callback failed");
@@ -632,7 +633,7 @@ public sealed class RaidBundleHoldLedgerTests
         var token = Token("a");
         rig.Ledger.Add(world, token, RaidBundleHoldSource.SlotView);
         world.Gone = true;
-        for (int i = 0; i < RaidBundleHoldLedger<HoldWorld, HoldToken>.SettleTicks; i++) rig.Ledger.Tick(1f);
+        for (int i = 0; i < RaidBundleHoldLedger<HoldWorld, HoldToken>.SettleTicks; i++) rig.Ledger.Tick(1f, true, false);
         Assert.Equal(1, token.ReleaseCalls);
     }
 
@@ -644,7 +645,7 @@ public sealed class RaidBundleHoldLedgerTests
     }
 
     [Fact]
-    public void TwoGoneRaidsShareOneReleaseBudgetPerTick()
+    public void OnlyTheOldestGoneRaidIsTouchedAndTheYoungerOneKeepsEveryHoldEvenWithBudgetLeft()
     {
         int budget = RaidBundleHoldLedger<HoldWorld, HoldToken>.ReleasesPerTick;
         var rig = new Rig();
@@ -657,38 +658,48 @@ public sealed class RaidBundleHoldLedgerTests
 
         Assert.Null(rig.Tick(1f));
         Assert.Equal(aTokens.Take(budget), rig.ReleaseOrder); // the second raid got nothing of this call's budget
-        var first = rig.Tick(2f);
+        var first = rig.Tick(2f);                               // the first raid ends with 8 releases; 24 of the call's budget stay unspent
         Assert.NotNull(first);
         Assert.Equal(budget + 8, first.Released);
-        Assert.Equal(budget + 8, rig.ReleaseOrder.Count);
-        Assert.Null(rig.Tick(3f));
-        Assert.Equal(budget + 8 + budget, rig.ReleaseOrder.Count);
+        Assert.Equal(aTokens, rig.ReleaseOrder);
+        Assert.All(bTokens, t => Assert.Equal(0, t.ReleaseCalls));
+        Assert.Equal(1, rig.Ledger.KeptRaids);
+        Assert.Equal(budget + 8, rig.Ledger.KeptHolds);
+        Assert.Null(rig.Tick(3f)); // the second raid begins in the next call
+        Assert.Equal(aTokens.Concat(bTokens.Take(budget)), rig.ReleaseOrder);
         var second = rig.Tick(4f);
         Assert.NotNull(second);
+        Assert.Equal(budget + 8, second.Released);
         Assert.Equal(aTokens.Concat(bTokens), rig.ReleaseOrder);
         Assert.All(aTokens.Concat(bTokens), t => Assert.Equal(1, t.ReleaseCalls));
     }
 
     [Fact]
-    public void TwoGoneRaidsShareOneCostBudgetPerTick()
+    public void TheCostBudgetOfACallGoesToTheOldestGoneRaidAloneAndTheYoungerOneWaits()
     {
         var rig = new Rig(withCost: true);
         var a = Tracked(rig, "a");
         var b = Tracked(rig, "b");
         var aTokens = Costly(rig, a, "a", 2, 150);
-        var aWaiting = Costly(rig, a, "w", 1, 150, finished: false)[0]; // keeps the first raid's list (and the loop) going
+        var aWaiting = Costly(rig, a, "w", 1, 150, finished: false)[0]; // keeps the first raid's list going
         var bTokens = Costly(rig, b, "b", 3, 150);
         a.Gone = true; b.Gone = true;
         rig.TickToBeforeSettle(1f);
 
         Assert.Null(rig.Tick(1f));
-        // 400 - 150 - 150 = 100 is left for the second raid: one more token may pass it, then the call is out of budget.
-        Assert.Equal(new[] { aTokens[0], aTokens[1], bTokens[0] }, rig.ReleaseOrder);
-        var second = rig.Tick(2f); // the second raid is done now, the first still waits for its unfinished token
+        Assert.Equal(new[] { aTokens[0], aTokens[1] }, rig.ReleaseOrder); // 100 of the cost budget are left, the second raid still gets none
+        Assert.All(bTokens, t => Assert.Equal(0, t.ReleaseCalls));
+        aWaiting.Finished = true;
+        var first = rig.Tick(2f);
+        Assert.NotNull(first);
+        Assert.Equal(3, first.Released);
+        Assert.Equal(new[] { aTokens[0], aTokens[1], aWaiting }, rig.ReleaseOrder);
+        Assert.All(bTokens, t => Assert.Equal(0, t.ReleaseCalls));
+        // 400 - 150 - 150 = 100 is left after two tokens: the third one may still pass it.
+        var second = rig.Tick(3f);
         Assert.NotNull(second);
         Assert.Equal(3, second.Released);
-        Assert.Equal(new[] { aTokens[0], aTokens[1], bTokens[0], bTokens[1], bTokens[2] }, rig.ReleaseOrder);
-        Assert.Equal(0, aWaiting.ReleaseCalls);
+        Assert.Equal(new[] { aTokens[0], aTokens[1], aWaiting }.Concat(bTokens), rig.ReleaseOrder);
     }
 
     [Fact]
@@ -798,6 +809,573 @@ public sealed class RaidBundleHoldLedgerTests
         Assert.Equal(0, summary.Released);
         Assert.Empty(rig.Seen);
         Assert.Equal(1, bad.ReleaseCalls);
+    }
+
+    private const int Settle = RaidBundleHoldLedger<HoldWorld, HoldToken>.SettleTicks;
+
+    private static List<HoldToken> Added(Rig rig, HoldWorld world, string prefix, int count)
+    {
+        var tokens = Enumerable.Range(1, count).Select(i => Token(prefix + i)).ToList();
+        foreach (var t in tokens) Assert.True(rig.Ledger.Add(world, t, RaidBundleHoldSource.SlotView));
+        return tokens;
+    }
+
+    private static void AssertState(Rig rig, int keptRaids, int keptHolds, bool liveWorld, bool releasing)
+    {
+        Assert.Equal(keptRaids, rig.Ledger.KeptRaids);
+        Assert.Equal(keptHolds, rig.Ledger.KeptHolds);
+        Assert.Equal(liveWorld, rig.Ledger.HasLiveWorld);
+        Assert.Equal(releasing, rig.Ledger.IsReleasing);
+    }
+
+    [Fact]
+    public void AGoneRaidIsKeptForAnyNumberOfTicksWithoutARequest()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var tokens = Added(rig, world, "t", 3);
+        world.Gone = true;
+        for (int i = 0; i < 5000; i++) Assert.Null(rig.Tick(10f + i, release: false));
+        Assert.Empty(rig.ReleaseOrder);
+        Assert.All(tokens, t => Assert.Equal(0, t.ReleaseCalls));
+        AssertState(rig, 1, 3, liveWorld: false, releasing: false);
+        Assert.False(rig.Ledger.IsEmpty);
+
+        var summary = rig.Tick(6000f, release: true); // long settled: the request begins the release at once
+        Assert.NotNull(summary);
+        Assert.Equal(3, summary.Released);
+        Assert.Equal(5990f, summary.KeptSeconds);
+        Assert.Equal(0f, summary.Seconds);
+        Assert.Equal(tokens, rig.ReleaseOrder);
+        Assert.True(rig.Ledger.IsEmpty);
+    }
+
+    [Fact]
+    public void ARequestBeforeTheRaidSettledIsIgnoredAndARepeatedOneStartsOnTheSettleTick()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var token = Token("a");
+        rig.Ledger.Add(world, token, RaidBundleHoldSource.SlotView);
+        world.Gone = true;
+        for (int i = 0; i < Settle - 1; i++)
+        {
+            Assert.Null(rig.Tick(1f + i, release: true));
+            Assert.False(rig.Ledger.IsReleasing);
+            Assert.Equal(0, token.ReleaseCalls);
+        }
+
+        var summary = rig.Tick(10f, release: true); // the settle tick
+        Assert.NotNull(summary);
+        Assert.Equal(1, token.ReleaseCalls);
+        Assert.Equal(1, summary.Released);
+    }
+
+    [Fact]
+    public void ARequestThatCameBeforeTheSettleTickIsNotRemembered()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var token = Token("a");
+        rig.Ledger.Add(world, token, RaidBundleHoldSource.SlotView);
+        world.Gone = true;
+        Assert.Null(rig.Tick(1f, release: true)); // ignored: not settled
+        for (int i = 0; i < 40; i++) Assert.Null(rig.Tick(2f + i, release: false));
+        Assert.Equal(0, token.ReleaseCalls);
+        AssertState(rig, 1, 1, liveWorld: false, releasing: false);
+    }
+
+    [Fact]
+    public void RaidsAreReleasedOldestFirstOneRequestEach()
+    {
+        var rig = new Rig();
+        var a = Tracked(rig, "a"); var b = Tracked(rig, "b"); var c = Tracked(rig, "c");
+        var aTokens = Added(rig, a, "a", 2);
+        var bTokens = Added(rig, b, "b", 2);
+        var cTokens = Added(rig, c, "c", 2);
+        a.Gone = true; b.Gone = true; c.Gone = true;
+        for (int i = 0; i < Settle + 2; i++) Assert.Null(rig.Tick(1f + i, release: false));
+        Assert.Empty(rig.ReleaseOrder);
+
+        var first = rig.Tick(10f, release: true);
+        Assert.NotNull(first);
+        Assert.Equal(aTokens, rig.ReleaseOrder);
+        AssertState(rig, 2, 4, liveWorld: false, releasing: false);
+        for (int i = 0; i < 6; i++) Assert.Null(rig.Tick(11f + i, release: false));
+        Assert.Equal(aTokens, rig.ReleaseOrder); // nothing without the next request
+
+        Assert.NotNull(rig.Tick(20f, release: true));
+        Assert.Equal(aTokens.Concat(bTokens), rig.ReleaseOrder);
+        Assert.NotNull(rig.Tick(21f, release: true));
+        Assert.Equal(aTokens.Concat(bTokens).Concat(cTokens), rig.ReleaseOrder);
+        Assert.True(rig.Ledger.IsEmpty);
+    }
+
+    [Fact]
+    public void ABegunReleaseGoesOnWithoutTheFlag()
+    {
+        int budget = RaidBundleHoldLedger<HoldWorld, HoldToken>.ReleasesPerTick;
+        var rig = new Rig();
+        var a = Tracked(rig, "a"); var b = Tracked(rig, "b");
+        var aTokens = Costly(rig, a, "a", budget + 5, 1);
+        var waiting = Token("waiting", finished: false);
+        rig.Ledger.Add(a, waiting, RaidBundleHoldSource.SlotView);
+        var bTokens = Added(rig, b, "b", 2);
+        a.Gone = true; b.Gone = true;
+        rig.TickToBeforeSettle(1f);
+
+        Assert.Null(rig.Tick(1f, release: true));
+        Assert.True(rig.Ledger.IsReleasing);
+        Assert.Equal(budget, rig.ReleaseOrder.Count);
+        Assert.Null(rig.Tick(2f, release: false)); // the other 5 follow without a request
+        Assert.Equal(aTokens, rig.ReleaseOrder);
+        for (int i = 0; i < 10; i++) Assert.Null(rig.Tick(3f + i, release: false)); // the unfinished token keeps it going
+        Assert.True(rig.Ledger.IsReleasing);
+        Assert.Equal(aTokens, rig.ReleaseOrder);
+
+        waiting.Finished = true;
+        var summary = rig.Tick(20f, release: false);
+        Assert.NotNull(summary);
+        Assert.Equal(budget + 6, summary.Released);
+        Assert.False(rig.Ledger.IsReleasing);
+        Assert.All(bTokens, t => Assert.Equal(0, t.ReleaseCalls)); // the second raid needs its own request
+        AssertState(rig, 1, 2, liveWorld: false, releasing: false);
+    }
+
+    [Fact]
+    public void ANewRequestOnlyStartsTheNextRaidOnceTheFirstIsDone()
+    {
+        var rig = new Rig();
+        var a = Tracked(rig, "a"); var b = Tracked(rig, "b");
+        var waiting = Token("waiting", finished: false);
+        var aDone = Added(rig, a, "a", 1);
+        rig.Ledger.Add(a, waiting, RaidBundleHoldSource.SlotView);
+        var bTokens = Added(rig, b, "b", 2);
+        a.Gone = true; b.Gone = true;
+        rig.TickToBeforeSettle(1f);
+
+        for (int i = 0; i < 20; i++) Assert.Null(rig.Tick(1f + i, release: true)); // asked on every call, a is still unfinished
+        Assert.Equal(aDone, rig.ReleaseOrder);
+        Assert.All(bTokens, t => Assert.Equal(0, t.ReleaseCalls));
+        Assert.True(rig.Ledger.IsReleasing);
+
+        waiting.Finished = true;
+        var first = rig.Tick(30f, release: true); // a ends in this call; b is not begun in it
+        Assert.NotNull(first);
+        Assert.Equal(2, first.Released);
+        Assert.All(bTokens, t => Assert.Equal(0, t.ReleaseCalls));
+        AssertState(rig, 1, 2, liveWorld: false, releasing: false);
+
+        Assert.Null(rig.Tick(31f, release: false)); // no request, no release
+        Assert.All(bTokens, t => Assert.Equal(0, t.ReleaseCalls));
+        var second = rig.Tick(32f, release: true);
+        Assert.NotNull(second);
+        Assert.Equal(2, second.Released);
+        Assert.Equal(aDone.Append(waiting).Concat(bTokens), rig.ReleaseOrder);
+    }
+
+    [Fact]
+    public void AtMostOneSummaryPerCallEvenWhenTwoEmptyRaidsAreSettled()
+    {
+        var rig = new Rig();
+        var a = Tracked(rig, "a"); var b = Tracked(rig, "b");
+        rig.Ledger.CountLoad(a, true);
+        rig.Ledger.CountLoad(b, false);
+        rig.Ledger.CountLoad(b, false);
+        a.Gone = true; b.Gone = true;
+        for (int i = 0; i < Settle - 1; i++) Assert.Null(rig.Tick(1f + i, release: false));
+
+        var first = rig.Tick(10f, release: false); // both are settled and empty: a's summary alone
+        Assert.NotNull(first);
+        Assert.Equal(1, first.LoadsSeen);
+        Assert.Equal(1, rig.Ledger.KeptRaids);
+        var second = rig.Tick(11f, release: false);
+        Assert.NotNull(second);
+        Assert.Equal(2, second.LoadsSeen);
+        Assert.True(rig.Ledger.IsEmpty);
+    }
+
+    [Fact]
+    public void TheStateIsReadableInEveryPhase()
+    {
+        var rig = new Rig();
+        AssertState(rig, 0, 0, liveWorld: false, releasing: false);
+        var a = Tracked(rig, "a");
+        AssertState(rig, 0, 0, liveWorld: true, releasing: false);
+        var aTokens = Added(rig, a, "a", 3);
+        var waiting = Token("waiting", finished: false);
+        rig.Ledger.Add(a, waiting, RaidBundleHoldSource.SlotView);
+        AssertState(rig, 0, 0, liveWorld: true, releasing: false);
+
+        a.Gone = true; // not noticed yet
+        AssertState(rig, 0, 0, liveWorld: true, releasing: false);
+        Assert.Null(rig.Tick(1f, release: false)); // noticed
+        AssertState(rig, 1, 4, liveWorld: false, releasing: false);
+
+        var b = Tracked(rig, "b");
+        var bTokens = Added(rig, b, "b", 2);
+        AssertState(rig, 1, 4, liveWorld: true, releasing: false);
+        Assert.Null(rig.Tick(2f, release: false));
+        Assert.Null(rig.Tick(3f, release: true)); // the settle tick: a's release begins, its unfinished token stays
+        AssertState(rig, 1, 1, liveWorld: true, releasing: true);
+        Assert.Equal(aTokens, rig.ReleaseOrder);
+
+        waiting.Finished = true;
+        Assert.NotNull(rig.Tick(4f, release: false));
+        AssertState(rig, 0, 0, liveWorld: true, releasing: false);
+
+        b.Gone = true;
+        Assert.Null(rig.Tick(5f, release: false));
+        AssertState(rig, 1, 2, liveWorld: false, releasing: false);
+        Assert.Null(rig.Tick(6f, release: false));
+        Assert.NotNull(rig.Tick(7f, release: true));
+        AssertState(rig, 0, 0, liveWorld: false, releasing: false);
+        Assert.True(rig.Ledger.IsEmpty);
+        Assert.Equal(bTokens, rig.ReleaseOrder.Skip(4));
+    }
+
+    [Fact]
+    public void KeptSecondsRunFromTheWorldsEndToTheReleaseStartAndSecondsFromThereToTheLastHold()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var done = Token("done");
+        var slow = Token("slow", finished: false);
+        rig.Ledger.Add(world, done, RaidBundleHoldSource.SlotView);
+        rig.Ledger.Add(world, slow, RaidBundleHoldSource.SlotView);
+        world.Gone = true;
+        rig.TickToBeforeSettle(10f); // the world is noticed gone at 10
+        Assert.Null(rig.Tick(30f, release: false)); // settled, not asked
+        Assert.Null(rig.Tick(30f, release: true));  // the release begins at 30; the slow token is 20 s past the world's end
+        slow.Finished = true;
+        var summary = rig.Tick(35f, release: false);
+        Assert.NotNull(summary);
+        Assert.Equal(20f, summary.KeptSeconds);
+        Assert.Equal(5f, summary.Seconds);
+        Assert.Equal(2, summary.Released);
+    }
+
+    [Fact]
+    public void UnfinishedTokensOfALongKeptRaidAreAbandonedNotReleased()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var done = Token("done");
+        var unfinished = Token("u", finished: false);
+        rig.Ledger.Add(world, done, RaidBundleHoldSource.SlotView);
+        rig.Ledger.Add(world, unfinished, RaidBundleHoldSource.SlotView);
+        world.Gone = true;
+        rig.TickToBeforeSettle(100f);
+        Assert.Null(rig.Tick(100f, release: false));
+        var summary = rig.Tick(100f + 1000f, release: true);
+        Assert.NotNull(summary);
+        Assert.Equal(1, summary.Released);
+        Assert.Equal(1, summary.Abandoned);
+        Assert.Equal(0, unfinished.ReleaseCalls);
+        Assert.False(unfinished.Released);
+        Assert.Equal(new[] { done }, rig.ReleaseOrder);
+        Assert.Equal(1000f, summary.KeptSeconds);
+        Assert.Equal(0f, summary.Seconds);
+    }
+
+    [Fact]
+    public void TheUnfinishedLimitCountsFromTheWorldsEndNotFromTheReleaseStart()
+    {
+        float limit = RaidBundleHoldLedger<HoldWorld, HoldToken>.UnfinishedLimitSeconds;
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var unfinished = Token("u", finished: false);
+        rig.Ledger.Add(world, unfinished, RaidBundleHoldSource.SlotView);
+        world.Gone = true;
+        rig.TickToBeforeSettle(100f);
+        Assert.Null(rig.Tick(100f + limit - 5f, release: true)); // begins 5 s before the limit: still waiting
+        Assert.True(rig.Ledger.IsReleasing);
+        Assert.Null(rig.Tick(100f + limit - 0.5f, release: false));
+        var summary = rig.Tick(100f + limit, release: false); // 60 s after the world's end, 5 s after the release began
+        Assert.NotNull(summary);
+        Assert.Equal(1, summary.Abandoned);
+        Assert.Equal(limit - 5f, summary.KeptSeconds);
+        Assert.Equal(5f, summary.Seconds);
+    }
+
+    [Fact]
+    public void ALiveWorldIsNeverReleasedWhateverTheFlagSays()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var tokens = Added(rig, world, "t", 3);
+        for (int i = 0; i < 300; i++) Assert.Null(rig.Tick(1f + i * 20f, release: true));
+        Assert.Empty(rig.ReleaseOrder);
+        Assert.Equal(3, rig.Ledger.HeldFor(world));
+        AssertState(rig, 0, 0, liveWorld: true, releasing: false);
+
+        world.Gone = true; // the world ends: only now, and only after the settle ticks
+        for (int i = 0; i < Settle - 1; i++)
+        {
+            Assert.Null(rig.Tick(10000f + i, release: true));
+            Assert.Empty(rig.ReleaseOrder);
+        }
+
+        Assert.NotNull(rig.Tick(10100f, release: true));
+        Assert.Equal(tokens, rig.ReleaseOrder);
+    }
+
+    [Fact]
+    public void ARaidKeptForAVeryLongTimeStillSettlesImmediatelyAndCountersDoNotWrap()
+    {
+        // The settle counter stops at SettleTicks, so neither the oldest raid nor the younger ones that only age can overflow it.
+        var rig = new Rig();
+        var a = Tracked(rig, "a"); var b = Tracked(rig, "b");
+        var aTokens = Added(rig, a, "a", 1);
+        var bTokens = Added(rig, b, "b", 1);
+        a.Gone = true; b.Gone = true;
+        for (int i = 0; i < 200_000; i++) rig.Ledger.Tick(i, releaseOldest: false, paused: false);
+        Assert.Empty(rig.ReleaseOrder);
+        AssertState(rig, 2, 2, liveWorld: false, releasing: false);
+
+        var first = rig.Tick(200_000f, release: true);
+        Assert.NotNull(first);
+        Assert.Equal(aTokens, rig.ReleaseOrder);
+        Assert.Equal(0f, first.Seconds);
+        var second = rig.Tick(200_001f, release: true);
+        Assert.NotNull(second);
+        Assert.Equal(aTokens.Concat(bTokens), rig.ReleaseOrder);
+        Assert.True(rig.Ledger.IsEmpty);
+    }
+
+    // ---- Paused: nothing is released, nothing begins; worlds are still seen gone ---------------------------------------
+
+    [Fact]
+    public void PausedBlocksTheStartOfAReleaseWhateverTheRequestSays()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var tokens = Added(rig, world, "t", 2);
+        world.Gone = true;
+        rig.TickToBeforeSettle(1f);
+        for (int i = 0; i < 200; i++) Assert.Null(rig.Tick(2f + i, release: true, paused: true));
+        Assert.Empty(rig.ReleaseOrder);
+        Assert.All(tokens, t => Assert.Equal(0, t.ReleaseCalls));
+        AssertState(rig, 1, 2, liveWorld: false, releasing: false);
+
+        var summary = rig.Tick(300f, release: true, paused: false); // the pause ends: the request is taken at once
+        Assert.NotNull(summary);
+        Assert.Equal(2, summary.Released);
+        Assert.Equal(tokens, rig.ReleaseOrder);
+    }
+
+    [Fact]
+    public void PausedPausesABegunReleaseAndItGoesOnAfterwardsWithoutANewRequest()
+    {
+        int budget = RaidBundleHoldLedger<HoldWorld, HoldToken>.ReleasesPerTick;
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var tokens = Added(rig, world, "t", budget + 5);
+        world.Gone = true;
+        rig.TickToBeforeSettle(1f);
+        Assert.Null(rig.Tick(1f, release: true));
+        Assert.True(rig.Ledger.IsReleasing);
+        Assert.Equal(budget, rig.ReleaseOrder.Count);
+
+        for (int i = 0; i < 20; i++) Assert.Null(rig.Tick(2f + i, release: false, paused: true));
+        Assert.Equal(budget, rig.ReleaseOrder.Count); // nothing moved while paused
+        Assert.True(rig.Ledger.IsReleasing);
+        AssertState(rig, 1, 5, liveWorld: false, releasing: true);
+
+        var summary = rig.Tick(30f, release: false, paused: false); // no request, no new start: the begun release goes on
+        Assert.NotNull(summary);
+        Assert.Equal(budget + 5, summary.Released);
+        Assert.Equal(tokens, rig.ReleaseOrder);
+        Assert.All(tokens, t => Assert.Equal(1, t.ReleaseCalls));
+        Assert.False(rig.Ledger.IsReleasing);
+        Assert.True(rig.Ledger.IsEmpty);
+    }
+
+    [Fact]
+    public void PausedStillMarksWorldsGoneAndSettlesThem()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        var tokens = Added(rig, world, "t", 2);
+        AssertState(rig, 0, 0, liveWorld: true, releasing: false);
+        world.Gone = true;
+        Assert.Null(rig.Tick(10f, release: true, paused: true)); // noticed gone while paused
+        AssertState(rig, 1, 2, liveWorld: false, releasing: false);
+        Assert.Null(rig.Tick(11f, release: true, paused: true));
+        Assert.Null(rig.Tick(12f, release: true, paused: true)); // settled by now
+        Assert.Empty(rig.ReleaseOrder);
+
+        var summary = rig.Tick(50f, release: true, paused: false); // the first unpaused call releases at once
+        Assert.NotNull(summary);
+        Assert.Equal(tokens, rig.ReleaseOrder);
+        Assert.Equal(40f, summary.KeptSeconds); // counted from the call that saw the world gone, paused or not
+        Assert.Equal(0f, summary.Seconds);
+    }
+
+    [Fact]
+    public void ALiveWorldIsNotReleasedWhilePausedEither()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        Added(rig, world, "t", 2);
+        for (int i = 0; i < 50; i++) Assert.Null(rig.Tick(1f + i, release: true, paused: true));
+        Assert.Empty(rig.ReleaseOrder);
+        AssertState(rig, 0, 0, liveWorld: true, releasing: false);
+    }
+
+    // ---- A raid that holds nothing is dropped at once, asked or not ------------------------------------------------
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEmptyGoneRaidIsDroppedOnItsSettleTickWithASummaryAndWithoutARequest(bool paused)
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        rig.Ledger.CountLoad(world, true);
+        rig.Ledger.CountLoad(world, false);
+        world.Gone = true;
+        Assert.Null(rig.Tick(10f, release: false, paused: paused)); // noticed
+        Assert.Null(rig.Tick(11f, release: false, paused: paused)); // not settled yet: not dropped
+        Assert.False(rig.Ledger.IsEmpty);
+        AssertState(rig, 1, 0, liveWorld: false, releasing: false);
+
+        var summary = rig.Tick(25f, release: false, paused: paused); // the settle tick
+        Assert.NotNull(summary);
+        Assert.Equal(2, summary.LoadsSeen);
+        Assert.Equal(1, summary.TokensSeen);
+        Assert.Equal(0, summary.Captured);
+        Assert.Equal(0, summary.Released);
+        Assert.Equal(15f, summary.KeptSeconds);
+        Assert.Equal(0f, summary.Seconds);
+        Assert.True(rig.Ledger.IsEmpty);
+        Assert.Empty(rig.ReleaseOrder);
+        Assert.Null(rig.Tick(26f, release: true, paused: paused));
+    }
+
+    [Fact]
+    public void AnEmptyRaidIsNotDroppedBeforeItSettled()
+    {
+        var rig = new Rig();
+        var world = Tracked(rig);
+        world.Gone = true;
+        for (int i = 0; i < Settle - 1; i++)
+        {
+            Assert.Null(rig.Tick(1f + i, release: true));
+            Assert.False(rig.Ledger.IsEmpty);
+        }
+
+        Assert.NotNull(rig.Tick(10f, release: true));
+        Assert.True(rig.Ledger.IsEmpty);
+    }
+
+    [Fact]
+    public void AnEmptyRaidThatIsNotTheOldestIsDroppedToo()
+    {
+        var rig = new Rig();
+        var a = Tracked(rig, "a"); var b = Tracked(rig, "b");
+        var aTokens = Added(rig, a, "a", 2);
+        rig.Ledger.CountLoad(b, false);
+        a.Gone = true; b.Gone = true;
+        rig.TickToBeforeSettle(1f);
+        var summary = rig.Tick(1f, release: false); // a is the oldest and is not asked for; b holds nothing
+        Assert.NotNull(summary);
+        Assert.Equal(1, summary.LoadsSeen);
+        Assert.Equal(0, summary.Released);
+        AssertState(rig, 1, 2, liveWorld: false, releasing: false);
+        Assert.All(aTokens, t => Assert.Equal(0, t.ReleaseCalls));
+    }
+
+    [Fact]
+    public void AnEmptyYoungerRaidIsDroppedWhileTheOlderOneWaitsPaused()
+    {
+        int budget = RaidBundleHoldLedger<HoldWorld, HoldToken>.ReleasesPerTick;
+        var rig = new Rig();
+        var a = Tracked(rig, "a"); var b = Tracked(rig, "b");
+        Added(rig, a, "a", budget + 5);
+        a.Gone = true; b.Gone = true;
+        rig.TickToBeforeSettle(1f);
+        var first = rig.Tick(1f, release: true, paused: true); // b is dropped, a waits
+        Assert.NotNull(first);
+        Assert.Empty(rig.ReleaseOrder);
+        AssertState(rig, 1, budget + 5, liveWorld: false, releasing: false);
+    }
+
+    [Fact]
+    public void OneSummaryPerCallWhenAnEmptyRaidAndAFinishedReleaseCoincide()
+    {
+        var rig = new Rig();
+        var a = Tracked(rig, "a"); var b = Tracked(rig, "b");
+        rig.Ledger.CountLoad(a, false);
+        var bTokens = Added(rig, b, "b", 2);
+        a.Gone = true; b.Gone = true;
+        rig.TickToBeforeSettle(1f);
+        var first = rig.Tick(1f, release: true); // a is empty and dropped; b's release does not begin in this call
+        Assert.NotNull(first);
+        Assert.Equal(1, first.LoadsSeen);
+        Assert.Equal(0, first.Released);
+        Assert.All(bTokens, t => Assert.Equal(0, t.ReleaseCalls));
+        Assert.False(rig.Ledger.IsReleasing);
+        AssertState(rig, 1, 2, liveWorld: false, releasing: false);
+
+        var second = rig.Tick(2f, release: true);
+        Assert.NotNull(second);
+        Assert.Equal(2, second.Released);
+        Assert.True(rig.Ledger.IsEmpty);
+    }
+
+    [Fact]
+    public void ABegunReleaseDoesNotAdvanceInTheCallThatDropsAnEmptyRaid()
+    {
+        int budget = RaidBundleHoldLedger<HoldWorld, HoldToken>.ReleasesPerTick;
+        var rig = new Rig();
+        var empty = Tracked(rig, "empty"); // the older raid, still living while the other one is released
+        var a = Tracked(rig, "a");
+        var aTokens = Added(rig, a, "a", budget * 2 + 10);
+        a.Gone = true;
+        rig.TickToBeforeSettle(1f);
+        Assert.Null(rig.Tick(1f, release: true));
+        Assert.Equal(budget, rig.ReleaseOrder.Count);
+
+        empty.Gone = true;
+        Assert.Null(rig.Tick(2f, release: false, paused: true)); // noticed; a paused
+        Assert.Null(rig.Tick(3f, release: false, paused: true));
+        Assert.Equal(budget, rig.ReleaseOrder.Count);
+        var summary = rig.Tick(4f, release: false); // the empty raid settles: dropped, and the release stays where it was
+        Assert.NotNull(summary);
+        Assert.Equal(0, summary.Released);
+        Assert.Equal(budget, rig.ReleaseOrder.Count);
+        Assert.True(rig.Ledger.IsReleasing);
+
+        Assert.Null(rig.Tick(5f, release: false)); // the next call goes on with the release
+        Assert.Equal(budget * 2, rig.ReleaseOrder.Count);
+        Assert.Equal(aTokens.Take(budget * 2), rig.ReleaseOrder);
+    }
+
+    // ---- VisitHeld ---------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void VisitHeldSeesTheHoldsOfLivingAndOfKeptRaidsAndNoneOfAReleasedOne()
+    {
+        var rig = new Rig();
+        var released = Tracked(rig, "released"); var kept = Tracked(rig, "kept"); var living = Tracked(rig, "living");
+        var releasedTokens = Added(rig, released, "r", 2);
+        var keptTokens = Added(rig, kept, "k", 2);
+        var livingTokens = Added(rig, living, "l", 3);
+        released.Gone = true;
+        rig.TickToBeforeSettle(1f);
+        Assert.NotNull(rig.Tick(1f, release: true)); // the first raid is released and gone from the ledger
+        kept.Gone = true;
+        Assert.Null(rig.Tick(2f, release: false)); // noticed, not asked for
+
+        var seen = new List<HoldToken>();
+        rig.Ledger.VisitHeld(seen.Add);
+        Assert.Equal(keptTokens.Concat(livingTokens), seen);
+        Assert.DoesNotContain(seen, t => releasedTokens.Contains(t));
+
+        var none = new List<HoldToken>();
+        new Rig().Ledger.VisitHeld(none.Add);
+        Assert.Empty(none);
     }
 
     [Fact]
