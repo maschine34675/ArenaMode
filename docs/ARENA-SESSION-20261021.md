@@ -82,7 +82,7 @@ warning, and a mod that exists on one side only simply is not installed on the o
 | mod | ABPS (`com.acidphantasm.botplacementsystem`) | 2.1.0 | 2.1.0 |
 | mod | BigBrain (`xyz.drakia.bigbrain`) | 1.5.0 | - |
 | mod | Waypoints (`xyz.drakia.waypoints`) | 1.9.0 | - |
-| mod | ArenaMapPort (`com.maschine.ArenaMapPort`) | 0.7.0 | 0.7.0 |
+| mod | ArenaMapPort (`com.maschine.ArenaMapPort`) | 1.0.0 | 1.0.0 |
 | mod | Killcam (`com.maschine.Killcam`) | 1.0.1 | - |
 | mod | Redeploy (`com.maschine.Redeploy`) | 1.1.4 | 1.1.4 |
 | mod | AutoCorpseSearch (`com.maschine.AutoCorpseSearch`) | 2.2.0 | - |
@@ -100,6 +100,7 @@ warning, and a mod that exists on one side only simply is not installed on the o
 | mod | WTT-CommonLib (`com.wtt.commonlib`) | 3.0.8 | 3.0.8 |
 | mod | WTT-ContentBackport (`com.wtt.contentbackport`) | 2.0.7 | 2.0.7 |
 | mod | WTT-Armory (`com.wtt.armory`) | 2.0.5 | 2.0.5 |
+| mod | BEAQO (`com.sankese.CWMapPort`) | 1.1.0 | 1.1.0 |
 | mod | SVM (`fika.ghostfenixx.svm`) | - | 2.2.3 |
 | mod | give-ui (`com.agavalda.giveui`) | - | 5.0.1 |
 | mod | ContinuousHealing (`com.lacyway.ch`) | 1.6.3 | - |

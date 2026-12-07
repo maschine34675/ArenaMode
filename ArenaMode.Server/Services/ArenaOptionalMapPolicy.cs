@@ -24,6 +24,17 @@ internal static class ArenaOptionalMapPolicy
         catch { return false; }
     }
 
+    /// <summary>
+    /// The refusal for an optional map that is not available. Our own optional maps name their
+    /// matching ArenaMapPort server location; a map that another mod added to the optional set
+    /// gets a neutral text that names no mod (decided from literal ids, never through the patched
+    /// lookup).
+    /// </summary>
+    internal static string UnavailableReason(string? map)
+        => ArenaMapCatalog.IsOwnMap(map!)
+            ? "This map requires its matching enabled ArenaMapPort server location."
+            : "This map requires the server part of the mod that adds it, with the map enabled.";
+
     internal static string ClientConfigJson(ArenaModeConfig config)
     {
         // Filter a detached transport view; never persist availability or change

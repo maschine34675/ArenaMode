@@ -37,8 +37,8 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   mode: Gun Game, Deathmatch, Team Deathmatch, Domination, Tactical and Zombies, solo and with a PitFireTeam squad (20
   and 18 bot spawn points). Default is eight participants. Team DM and Domination use the maps' original pockets (Fort:
   USEC north / BEAR south, Skybridge: USEC east / BEAR west) for 2v2-10v10, and Domination has two capture points, A and
-  B, on each map. The maps are offered only when an installed ArenaMapPort build ships them; no ArenaMapPort release does
-  yet, so nothing changes without such a build. The saved map list gains both once through optional-map revision 8 (only
+  B, on each map. The maps need **ArenaMapPort 1.0.0** (published 2026-12-03), which the whitelist now records; with an older ArenaMapPort
+  they are not offered and nothing changes. The saved map list gains both once through optional-map revision 8 (only
   a list that equals an unedited earlier default; an edited list stays as it is). Checked offline and run in the game on a test machine (Team Deathmatch,
   Domination, Deathmatch with 8, Zombies and Tactical solo, plus an ordinary PMC raid); not run: any PitFireTeam squad,
   Gun Game, Deathmatch above 8 and a match played to its result.
@@ -51,6 +51,17 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   a `_comment` member, and so do the README and the Forge description. Editing that list
   or using your own whitelist file (above all `"unlisted": "allow"`) is at your own
   risk; Arena problems in such a setup get no support, and errors are very likely.
+- Added BEAQO 1.1.0 (Sankese's map pack, client and server GUID `com.sankese.CWMapPort`) to the default whitelist.
+  It adds its maps to Arena through ArenaMode's internal code, so a later ArenaMode version can make them drop out.
+  Admitted from a review of its source; not run in the game.
+  [Report](docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md)
+- A saved map list that also holds maps another mod added (for example BEAQO's) now still gets the new maps: only the ids
+  Arena knows are compared with the earlier unedited defaults, and the extra ids are kept after them. A map you removed from
+  the list still stays removed.
+- With a PitFireTeam squad, Tactical and Zombies cannot be picked on a map that another mod adds to Arena ("This map has not
+  been checked for a PitFireTeam squad; select Solo or another map."). Solo and Arena's own maps are unchanged.
+- Saving the server config page no longer writes map entries into `config.json` that a mod only added in memory (unless you
+  changed them there); the refusal for such a map whose server data is missing no longer names ArenaMapPort.
 - Texts that still named the Arena session buttons by their old names now use the names
   the menu shows: the refusal of an ordinary raid in an Arena session says "RETURN TO
   SPT · RESTART" (it said "RETURN TO NORMAL SESSION"), and the package's INSTALL text

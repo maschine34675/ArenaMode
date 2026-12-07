@@ -304,12 +304,13 @@ Sorted by file name.
 - [Zombie wave completion and pending spawn ownership](reviews/ZOMBIE-WAVE-PENDING-REVIEW.md)
 - [Zombie opening countdown and protected squad gear refill](reviews/ZOMBIE-WAVE-REFILL-20261015.md)
 
-## Reports (311)
+## Reports (312)
 
 Dated records, newest month first, sorted by file name within a month. Check the cited source commit, installed hashes and stated limits before carrying a result forward.
 
 ### 2026-11
 
+- [BEAQO 1.1.0 source review, 2026-11-30: whitelist entry, the ArenaMode members it uses, modes on its maps, the saved-map-list defect and the clash with ArenaMapPort's start time, proposals (nothing run)](reports/2026-11/BEAQO-11-REVIEW-20261130.md)
 - [Fort and Skybridge native acceptance on GPU-2, 2026-11-29: menu labels, Team DM 4v4 and 10v10, Domination, Deathmatch, Zombies, solo Tactical and a PMC control on both maps (Skybridge without a separate 4v4); capacity 10/10 per side, gates open 2.00 to 3.01 s after the release, the gate-wait question answered, the contract's native items closed or open, the UiBridge sweep false positive](reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)
 - [Release cycle 0.7.0 / Redeploy 1.1.4 on GPU-2, 2026-11-22: Chop Shop Deathmatch with six, Block Team DM with the published ArenaMapPort 0.7.0, a Redeploy respawn on Factory, the Arena session round trip](reports/2026-11/GPU-RELEASE-070-20261122.md)
 - [Branch and worktree collection, 2026-11-22: feature/yard (Block) merged, two branches and nine ArenaMode worktrees plus one Redeploy worktree removed (Fika left out), their ignored files archived, Chop Shop's recommendation back to six](reports/2026-11/WORKTREE-CLEANUP-20261122.md)

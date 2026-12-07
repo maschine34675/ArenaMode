@@ -17,8 +17,8 @@ der Stand vom 17.10.2026, wo nicht anders vermerkt.
 | Iceberg (Karte seit ArenaMapPort 0.5.0; die 17 Botpunkte für Tactical ab ArenaMapPort 0.6.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, drei Punkte (A/B/C) | Ja / Ja: 17 Botpunkte, in der alten Kartenmitte mindestens neun über 25 m (bis 12.11.: Nein) | Ja / Ja |
 | Chop Shop (Karte und Botpunkte ab ArenaMapPort 0.6.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, ein Punkt (X) | Solo ja; PFT nein: in der Hofmitte nur drei bis fünf entfernte Botpunkte (bis 12.11.: Nein) | Solo ja; PFT nein: zu wenig Platz für den Fünfertrupp mit Zombie-Welle |
 | Block (Karte seit ArenaMapPort 0.7.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 18 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens elf über 25 m; solo nativ gelaufen, PFT-Trupp nicht | Ja / Ja; solo nativ gelaufen, PFT-Trupp nicht |
-| Fort (Karte nur im noch nicht veröffentlichten ArenaMapPort-Build `feature/v1.0.0`) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 20 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens zehn über 25 m; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht | Ja / Ja; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht |
-| Skybridge (Karte nur im noch nicht veröffentlichten ArenaMapPort-Build `feature/v1.0.0`) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 18 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens zehn über 25 m; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht | Ja / Ja; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht |
+| Fort (Karte seit ArenaMapPort 1.0.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 20 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens zehn über 25 m; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht | Ja / Ja; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht |
+| Skybridge (Karte seit ArenaMapPort 1.0.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, zwei Punkte (A/B) | Ja / Ja: 18 Botpunkte, nach ArenaMapPorts Prüfung überall mindestens zehn über 25 m; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht | Ja / Ja; solo nativ gelaufen (29.11.2026), PFT-Trupp nicht |
 | Equator (Tactical: 16 Botpunkte ab ArenaMapPort 0.6.0) | Ja | Ja, Teamboxen 2v2–10v10 | Ja, ein Punkt | Ja / Ja: 16 Botpunkte, neun über 25 m vom Atrium, überall mindestens sechs (bis 12.11.: Nein) | Solo ja; PFT nein: zu wenig Platz für den Fünfertrupp mit Zombie-Welle |
 | Customs, ganze Karte | Nein | Nein | Nein | Nein | Nein |
 | Drei begrenzte Customs-Areale | Ja, mit Teilnehmerzahl | Ja, 2v2–5v5 | Ja, je Areal drei Punkte (A/B/C), 2v2–5v5; ohne PitFireTeam | Ja, standardmäßig 1v5 / PMC + 1–4 Begleiter gegen fünf | Ja, solo / PMC + 1–4 Begleiter |
@@ -33,6 +33,10 @@ PFT setzt weiterhin die unterstützte Version, 1–4 eingeladene Begleiter und d
 geschützte Ausrüstung voraus. Portierte Karten brauchen ArenaMapPort auf Client
 und Server; individuelle Karten-Allowlisten bleiben verbindlich. Andere EFT-Karten
 werden durch diese Änderung nicht freigegeben.
+
+Karten, die ein anderes Mod zu Arena hinzufügt (zum Beispiel BEAQO), sind hier nicht aufgeführt und nicht geprüft: Mit einem
+PitFireTeam-Trupp sind Tactical und Zombies auf ihnen gesperrt, solo und die übrigen Modi (außer Domination) gehen wie auf den
+portierten Karten über die allgemeinen Pfade.
 
 Für ganze Karten verwenden die Modi überwiegend die bestehenden generischen
 Spawnpunkte. Ausnahme: Equator-Team-DM nutzt die ursprünglichen Nord-/Süd-Teamboxen
@@ -166,8 +170,8 @@ nichts davon gehört. README, Forge-Text und Whitelist nennen die Karte seit Are
 Fort (ArenaMapPort-ID `arena_prison`) und Skybridge (`arena_railwaystation`) sind seit dem 29.11.2026 in allen Modi
 freigegeben (Zweig `feature/fort-skybridge`, am selben Tag als `d17c06d9` nach `master` gemergt, nicht gepusht). Die Entscheidungen stammen vom Orchestrator,
 der Besitzer hat sie am 29.11.2026 bestätigt („Entscheidungen passen“). Beide Karten gibt es nur in einem ArenaMapPort-Build, der sie mitbringt. Das ist
-heute der noch nicht veröffentlichte Zweig `feature/v1.0.0`; er meldet sich wie das veröffentlichte ArenaMapPort 0.7.0
-(das keine der beiden Karten hat) als `0.7.0`. Deshalb erkennt ArenaMode die Karten nur an der vorhandenen,
+seit dem 03.12.2026 das veröffentlichte ArenaMapPort 1.0.0 (0.7.0 hat keine der beiden Karten; der Testbuild vom 29.11.2026
+meldete sich noch als `0.7.0`). Die Whitelist nennt ArenaMapPort 1.0.0 seit dem 07.12.2026. ArenaMode erkennt die Karten nur an der vorhandenen,
 aktivierten Location, nie an der Version, und ohne einen solchen Build werden sie nicht angeboten. Alle Modi sind
 freigegeben, auch Tactical und Zombies mit PFT-Trupp: Fort hat 20, Skybridge 18 Botpunkte, und nach ArenaMapPorts
 eigener Prüfung auf dem gebauten Netz liegen von jeder Stelle außerhalb der Taschen mindestens zehn davon weiter als

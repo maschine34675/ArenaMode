@@ -752,6 +752,14 @@ public static class ArenaAreaCatalog
         if (pitFireTeam && ArenaMapCatalog.IsAutoService(map!)
             && string.Equals(mode, "zombie", StringComparison.OrdinalIgnoreCase))
         { reason = "Chop Shop is too small for Zombies with a PitFireTeam squad; select Solo or another map."; return false; }
+        // A map that another mod adds to the optional set (ArenaMapCatalog.IsExternalMap, decided from
+        // our literal ids: such a mod patches CanonicalOptionalMapId) has no checked spawn rows, space
+        // or squad run for a PitFireTeam squad, which needs exactly five distant rows in Tactical and
+        // room for the infected wave in Zombies. Solo stays admitted; our own maps never reach this.
+        if (pitFireTeam && ArenaMapCatalog.IsExternalMap(map!)
+            && (string.Equals(mode, "tactical", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(mode, "zombie", StringComparison.OrdinalIgnoreCase)))
+        { reason = "This map has not been checked for a PitFireTeam squad; select Solo or another map."; return false; }
         if (id == FullMapId)
         {
             if (string.Equals(map, ArenaMapCatalog.CustomsId, StringComparison.OrdinalIgnoreCase))

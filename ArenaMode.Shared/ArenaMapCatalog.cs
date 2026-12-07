@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace ArenaMode.Shared;
 
@@ -61,6 +63,33 @@ public static class ArenaMapCatalog
     public const string YardDefaultClientAllowlist = AutoServiceDefaultClientAllowlist + "," + YardId;
     public const string DefaultClientAllowlist = YardDefaultClientAllowlist + "," + PrisonId + "," + RailwayStationId;
 
+    // Our own maps are decided from these literal ids and nothing else: the five native ids and the
+    // nine ArenaMapPort ids of the current default. Never through CanonicalOptionalMapId,
+    // IsOptionalMap or IsSupportedMap: another mod can Harmony-patch CanonicalOptionalMapId so that
+    // its own ids answer as optional maps (docs/AREA-RULES.md, "External map packs").
+    private static readonly string[] OwnMapIds = DefaultClientAllowlist.Split(',');
+
+    /// <summary>
+    /// True for the maps this mod ships support for (the ids of <see cref="DefaultClientAllowlist"/>,
+    /// case-insensitive), decided from literal ids only, so a mod that adds map ids at run time cannot
+    /// make its ids "own".
+    /// </summary>
+    public static bool IsOwnMap(string locationId)
+    {
+        if (locationId == null) return false;
+        foreach (var own in OwnMapIds)
+            if (string.Equals(locationId, own, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+
+    /// <summary>
+    /// An id that answers as an optional map although it is none of ours: a map that another mod added
+    /// by patching <see cref="CanonicalOptionalMapId"/>. Without such a mod this is always false.
+    /// </summary>
+    public static bool IsExternalMap(string locationId)
+        => IsOptionalMap(locationId) && !IsOwnMap(locationId);
+
     public static bool IsSupportedMap(string locationId)
         => string.Equals(locationId, FactoryDayId, StringComparison.OrdinalIgnoreCase)
            || string.Equals(locationId, FactoryNightId, StringComparison.OrdinalIgnoreCase)
@@ -97,6 +126,9 @@ public static class ArenaMapCatalog
         => string.Equals(locationId, RailwayStationId, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Explicit canonical lookup; unknown names return empty, never another map's ID.</summary>
+    // NoInlining: a third-party mod (BEAQO) attaches a Harmony postfix here; an inlined copy in a
+    // caller would never see it. ExternalMapPackContractTests pins this attribute.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static string CanonicalOptionalMapId(string locationId)
         => IsEquator(locationId) ? EquatorId : IsBay5(locationId) ? Bay5Id
             : IsAirPit(locationId) ? AirPitId : IsBowl(locationId) ? BowlId
@@ -155,6 +187,42 @@ public static class ArenaMapCatalog
     /// resembles a pre-Equator default.
     /// </summary>
     public static string UpgradeOptionalClientAllowlist(string allowlist, int revision, bool equatorMigrationRecorded)
+    {
+        // Ids that are none of ours (a map pack's) are ignored in the comparison and kept: the own
+        // part decides exactly as before, and an upgrade appends the foreign tokens to the new
+        // default in their original order and spelling. Without a foreign token this is the
+        // plain comparison, byte for byte. Deliberate change: an otherwise unedited default plus
+        // unknown ids now counts as unedited. Limit: a list that an earlier build already stamped
+        // at its revision while foreign ids were present is not rescued (that is the same list as
+        // an intentional removal). The Maps entry is user-owned text, so a null stays a null.
+        if (allowlist == null)
+            return UpgradeOwnClientAllowlist(allowlist, revision, equatorMigrationRecorded);
+
+        var tokens = allowlist.Split(',');
+        var own = new List<string>(tokens.Length);
+        var foreign = new List<string>();
+        foreach (var token in tokens)
+        {
+            if (IsForeignToken(token)) foreign.Add(token);
+            else own.Add(token);
+        }
+        if (foreign.Count == 0)
+            return UpgradeOwnClientAllowlist(allowlist, revision, equatorMigrationRecorded);
+
+        string ownPart = string.Join(",", own);
+        string upgraded = UpgradeOwnClientAllowlist(ownPart, revision, equatorMigrationRecorded);
+        return string.Equals(upgraded, ownPart, StringComparison.Ordinal)
+            ? allowlist
+            : upgraded + "," + string.Join(",", foreign);
+    }
+
+    private static bool IsForeignToken(string token)
+    {
+        string trimmed = token.Trim();
+        return trimmed.Length != 0 && !IsOwnMap(trimmed);
+    }
+
+    private static string UpgradeOwnClientAllowlist(string allowlist, int revision, bool equatorMigrationRecorded)
         => revision < OptionalMapsRevision
            && (string.Equals(allowlist, YardDefaultClientAllowlist, StringComparison.Ordinal)
                || revision < 7 && string.Equals(allowlist, AutoServiceDefaultClientAllowlist, StringComparison.Ordinal)

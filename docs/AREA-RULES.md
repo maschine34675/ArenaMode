@@ -410,8 +410,44 @@ The Gun Game weapon pool is generated at server load from the item database's we
 the database cannot build must never fail the whole pool: `ArenaPresetGuard` runs on the raw preset before
 `Plainer`, each preset/candidate/entry has its own try, and the left-out presets are reported once at
 Warning. Read docs/reviews/WEAPON-VARIANTS-REVIEW.md ("Preset guard") before changing `LadderGenerator`; keep
-`Consider`'s name and signature unique (the BEAQO add-on patches it by reflection) and `ArenaWeaponVariants.CreateCatalog`
+`Consider`'s name and signature unique (BEAQO 1.0 patches it by reflection; 1.1 no longer does) and `ArenaWeaponVariants.CreateCatalog`
 keeping `base-invalid` entries.
+
+BEAQO 1.1 (`com.sankese.CWMapPort`, whitelisted since 2026-11-30, not maintained any more) adds its maps to Arena by name lookup
+and Harmony. Renaming one of these members, or changing its signature, makes its maps drop out of Arena, mostly with one log
+line: client and server `ArenaMapCatalog.CanonicalOptionalMapId(string locationId)` (the parameter NAME too); client
+`ArenaMenuSelection.IsMapConfigured`, `.IsSelected`, `.IsSelectedFor(RaidSettings)`, `ArenaLocationSelectionPatch.IsArena(screen)`,
+`ArenaPortedMapPresentation.Create` (static, five parameters, the first two `string` and `RectTransform`), `._target`, `.Refresh()`, `Settings.IsArenaMap`, `Settings.Maps`,
+`ArenaClientConfig.IsMapEnabledOnServer`, `ArenaParticipantSettings.Entries`/`._file`, `ArenaParticipantPolicy.DefaultTotal(string, string)`,
+`ArenaSession.IsActive`/`.ArmedForNextRaid`; server `ConfigStore.Reload`, `ArenaContext.Config.Maps`, `ArenaMapConfig.SpawnZones`/`BotMax`/
+`MaxBotPerZone`/`BurstMinAliveBots`. Name it to the owner before changing one; see
+docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md.
+
+External map packs (BEAQO) make `CanonicalOptionalMapId` answer their ids, so at run time `IsOptionalMap` and
+`IsSupportedMap` say yes for ids that are none of ours. Rules that follow:
+
+- **Own map = literal ids only.** `ArenaMapCatalog.IsOwnMap(id)` compares with the ids of `DefaultClientAllowlist`
+  (case-insensitive) and nothing else; `IsExternalMap(id)` is `IsOptionalMap(id) && !IsOwnMap(id)`. Never decide "ours" through
+  `CanonicalOptionalMapId`, `IsOptionalMap` or `IsSupportedMap`: those are exactly what the pack patches. `CanonicalOptionalMapId`
+  carries `[MethodImpl(NoInlining)]` so the postfix is always seen; the contract test pins the attribute.
+- **Contract test.** `ExternalMapPackContractTests` pins every member listed above (server and shared by reflection, client
+  types by reading the source file, because the test project does not compile them) and runs a Harmony postfix on
+  `CanonicalOptionalMapId` to show `IsOptionalMap`/`IsSupportedMap` follow it and that it is removed again. A failing pin means
+  the pack stops working: tell the owner; never weaken the pin to make a rename pass.
+- **Saved map list.** `UpgradeOptionalClientAllowlist` and the server's `ExactMapSet` ignore foreign ids in the comparison with
+  the earlier defaults and keep them (client: foreign tokens are appended after the new default in their original order and
+  spelling; server: foreign keys of `maps` stay untouched). Deliberate change: an otherwise unedited default plus unknown ids
+  counts as unedited. Limit: a list that a build without this rule already stamped at its revision while foreign ids were
+  present is not rescued (it cannot be told from an intentional removal). An own map the user removed never comes back.
+- **PitFireTeam.** `ArenaAreaCatalog.TryResolve` refuses Tactical and Zombies with a PitFireTeam squad on an external map
+  ("This map has not been checked for a PitFireTeam squad; select Solo or another map."); solo and own maps are unaffected.
+  Every caller (menu tiles, arm, ack, start, replay, the server router and session service) goes through `TryResolve`.
+- **Server wording and Save.** `ArenaOptionalMapPolicy.UnavailableReason`: our own optional maps keep "requires its matching
+  enabled ArenaMapPort server location"; an external map gets a neutral text that names no mod. `ConfigStore.Save` drops from
+  the WRITTEN copy every `maps` key that is no own map, is not in the config.json on disk and equals the live entry (a mod's
+  in-memory addition); edited entries, entries in the file and own maps are written. Nothing is dropped if the file cannot be read
+  or parsed (or has no `maps` object) or if the saved config is the live instance; a missing file counts as a file without
+  entries. The live config and the installed instance are never filtered.
 
 Damage assists add proportional base points without changing the killer reward,
 kill limits or Tactical money. Read docs/reviews/ASSIST-SCORING-REVIEW.md before changing HP
@@ -776,9 +812,9 @@ fails the PFT decision in `ArenaAreaCatalog` is to be re-taken, not the number r
 One optional-map revision, 8, covers both: the exact Block default gains both maps, the exact Chop Shop default gains
 Block, Fort and Skybridge only below revision 7 (the Chop Shop alternative of `UpgradeOptionalClientAllowlist` carries
 a `revision < 7` guard, so a Chop Shop default at revision 7, Block removed, stays). Both need an ArenaMapPort build
-that ships them (today only the unreleased `feature/v1.0.0`, which reports 0.7.0 like the published 0.7.0 that has
-neither); detect them by the live location, never by the MapPort version, and name them in no README, Forge text or
-whitelist before an ArenaMapPort release ships them. **Native acceptance ran on 2026-11-29** (every mode solo on
+that ships them (ArenaMapPort 1.0.0, published 2026-12-03, is the first release that does; the published 0.7.0 has
+neither); detect them by the live location, never by the MapPort version. The whitelist records ArenaMapPort 1.0.0 since
+2026-12-07; the README and the Forge text name the maps with the next ArenaMode release. **Native acceptance ran on 2026-11-29** (every mode solo on
 SPT-GPU-2, no PitFireTeam squad; docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); the owner confirmed the
 decisions on 2026-11-29. See docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md.
 Zombies: a failed infected dispatch reported with its time (`ZombieWavePolicy.ReportFailedDispatch(ref

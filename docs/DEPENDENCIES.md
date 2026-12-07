@@ -70,7 +70,8 @@ Arena runs only with whitelisted mods: the default list allows SAIN, APBS, ABPS,
 Waypoints, ArenaMapPort, Killcam, Redeploy and the other mods of this author (AutoCorpseSearch,
 DefaultAutoFireMode, DualSideDoorBreach, LinkedSearchInStash, LowAmmoCue, RaidMenuCleanupFix, StashFilter,
 SurroundAudio, UnloadAllMagazines), PitFireTeam, DynamicMaps, UIFixes, WTT-CommonLib 3.0.8, WTT-ContentBackport 2.0.7
-(and its patcher), WTT-Armory 2.0.5 (the package is labelled 3.0.0), SVM, give-ui, ContinuousHealing, Continuous Load Ammo, Recoil Rework Legacy,
+(and its patcher), WTT-Armory 2.0.5 (the package is labelled 3.0.0), BEAQO 1.1.0 (Sankese's map pack; source review only,
+see [BEAQO-11-REVIEW-20261130](reports/2026-11/BEAQO-11-REVIEW-20261130.md)), SVM, give-ui, ContinuousHealing, Continuous Load Ammo, Recoil Rework Legacy,
 Freecam, DoorDash, Anvil-WebOverlay, ArmorClassIcon,
 Caliber Under Ammo Name, Compatibility Highlighter, Trader Modding and Improved Weapon Building,
 BetterAmmoLoadingList, BrighterInteriors, DevBalaclavaFix, HealingAutoCancel and SmajlecLights, plus
@@ -85,7 +86,7 @@ UiBridge, ModProfiler, LogTools and ConsoleToMonitor (each with the version it w
 differing recognized version remains advisory in direct play and new private
 sessions). Versions are still attempted, including UIFixes; actual identity,
 dependency and protection/API requirements remain mandatory. The list records
-ArenaMapPort 0.7.0 (0.6.0 still works without Block, 0.5.0 also without Chop Shop and the added Bot spawn rows, 0.4.0 also
+ArenaMapPort 1.0.0 (0.7.0 still works without Fort and Skybridge, 0.6.0 also without Block, 0.5.0 also without Chop Shop and the added Bot spawn rows, 0.4.0 also
 without Iceberg and the crowd reactions, 0.3.0 also without score monitors, each with a version advisory),
 PitFireTeam 1.1.2, Tarkova Cola 4.0.0, DynamicMaps 1.3.0 and Redeploy 1.1.4 on both sides. User policy is preserved.
 The [2026-11-21 Forge audit](reports/2026-11/WHITELIST-FORGE-AUDIT-20261121.md)

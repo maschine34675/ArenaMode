@@ -12,6 +12,27 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-07: the whitelist records ArenaMapPort 1.0.0.** ArenaMapPort 1.0.0 (Fort and Skybridge) was published on
+  2026-12-03; the entry in `assets/arena-whitelist.json`, its pin in `ArenaWhitelistTests` and the documents that state the
+  recorded version follow it. A version that differs from the recorded one is advisory only, so ArenaMode 0.7.0 with
+  ArenaMapPort 1.0.0 shows a version advisory and nothing else. `README.md` and `docs/FORGE-DESCRIPTION.md` still describe
+  ArenaMode 0.7.0 with ArenaMapPort 0.7.0 and seven maps: they are release texts and follow with the next ArenaMode release.
+  The "no announcement before an ArenaMapPort release" rule of the Fort and Skybridge entry below is thereby fulfilled.
+- **Development, 2026-11-30: BEAQO 1.1.0 on the default whitelist (merged into `master` as `518d2892`, the owner's word, not pushed).**
+  Built on `feature/beaqo-whitelist`, cut from `master` `4a610251` (branch and worktree removed, ignored files archived under
+  `artifacts/archived-worktrees/beaqo-20261130/`); nothing installed. The owner asked to look whether
+  adaptations on our side make sense now that BEAQO is a pure map pack, and to whitelist it. One entry
+  (`com.sankese.CWMapPort`, 1.1.0 on both sides). Review of the source only, nothing of BEAQO was run or downloaded as a
+  binary: every member it looks up still exists. The proposals that wait for the owner (saved map list, contract test,
+  PitFireTeam on its small maps, two cosmetic server items) and the clash with ArenaMapPort's start time are in
+  [BEAQO-11-REVIEW-20261130](reports/2026-11/BEAQO-11-REVIEW-20261130.md). **Same day (with `master`
+  `f769305d` merged in): proposals A to D implemented (the owner: "bitte A bis D umsetzen, ingame-test später").** Saved map
+  list ignores foreign ids and keeps them (client `UpgradeOptionalClientAllowlist`, server `ExactMapSet`); the contract test
+  `ExternalMapPackContractTests` pins what BEAQO looks up (and `CanonicalOptionalMapId` is `NoInlining`); PitFireTeam
+  Tactical/Zombies are refused on external maps; the router's refusal names no mod for them; `ConfigStore.Save` does not write
+  in-memory additions. "Own map" is `ArenaMapCatalog.IsOwnMap` (literal ids), never the patched lookup. Offline only: the runner
+  over `57fd47ea` passed 95 of 95 selected steps (xunit 5,103, 3 known skips). **Open:**
+  E, the native check with BEAQO's files installed (about 4.7 GB, needs the owner's consent).
 - **Development, 2026-11-30: raid bundle release prototype on `feature/raid-bundle-release` (not merged, not installed).**
   Worktree `D:\SPT41\Development\ArenaMode-bundles`, cut from `master` `f769305d`. The memory growth of an
   Arena session is an EFT leak (dropped `SlotView` bundle tokens and overwritten pool tokens). The prototype keeps those tokens for

@@ -69,7 +69,8 @@ public sealed class FortMapTests
     [InlineData("factory4_day,custom-map", 0, false)]
     [InlineData(ArenaMapCatalog.YardDefaultClientAllowlist + ",arena_prison", 7, false)]
     [InlineData(ArenaMapCatalog.YardDefaultClientAllowlist + ",arena_railwaystation", 7, false)]
-    [InlineData(ArenaMapCatalog.YardDefaultClientAllowlist + ",custom-map", 7, false)]
+    // The exact Block default plus an unknown id at revision 7 used to be "edited"; it now counts as unedited and keeps the id
+    // (the one deliberate change of the external-map work; ForeignMapListTests owns the cases).
     [InlineData(ArenaMapCatalog.AutoServiceDefaultClientAllowlist + ",arena_prison", 6, false)]
     [InlineData("factory4_day,arena_prison,arena_railwaystation", 7, false)]
     public void MigrationOnlyExtendsRecognizedHistoricalDefaults(string ids, int revision, bool gain)
