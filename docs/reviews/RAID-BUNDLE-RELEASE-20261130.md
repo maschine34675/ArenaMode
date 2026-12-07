@@ -169,3 +169,10 @@ Runner over the prototype `119f6d97` (`-ChangedSince f769305d`, 72 steps, xunit 
 failed, all 8 green in a sequential rerun (five for a missing PitFireTeam decompile in the new worktree,
 `tools/Decompile-PitFireTeam.ps1` is needed once per worktree; three in the known parallel-load flake of
 `OfflineSessionHelperTests`).
+
+Runner over the automatic release `7e5e3796` (`-ChangedSince master`, 72 steps, xunit 5,260 with the 3 known skips,
+`RaidBundleReleaseChecks` with 270 rejected source faults): 60 passed, 12 failed. Eleven had one cause: `AreaConfigChecks` and
+`TdmMatchMenuChecks` compile the whole production `Settings.cs`, which now names the release mode and its limits, and did not
+link `RaidBundleReleasePolicy.cs` (the map checks and `DeathmatchMenuChecks` run those two). Both projects link it now; the
+twelfth was the known `OfflineSessionHelperTests` flake. All twelve passed in a sequential rerun.
+

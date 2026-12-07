@@ -48,7 +48,9 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   from 3 to 12 GB by itself, no error, no missing model in a Deathmatch and a Zombies raid afterwards. The installation
   was put back (backup `D:\SPT41-Backups\bundle-auto\20261207-111837`). **Not run:** the final video default of 2 GB (the
   run used 1.5), a fixed page file, an ordinary raid after Arena raids in one process, Gun Game, Domination, Tactical, a
-  PitFireTeam squad. **Open:** the owner's merge decision. Contract:
+  PitFireTeam squad. Offline: the runner over `7e5e3796` passed 60 of 72; eleven failures were two harness projects that
+  compile `Settings.cs` without the new policy file (fixed), one the known flake; all twelve passed in a rerun.
+  **Open:** the owner's merge decision. Contract:
   [RAID-BUNDLE-RELEASE-20261130](reviews/RAID-BUNDLE-RELEASE-20261130.md).
 - **Development, 2026-11-30: Arena waits out the PitFireTeam post-raid window (merged into `master` as `f35b3ba8`, not pushed).**
   Built on `feature/pft-settle-wait`; the code of `master` equals the installed local test build `0.7.0+c248c77e` (a test merge of

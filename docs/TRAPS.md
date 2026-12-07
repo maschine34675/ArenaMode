@@ -934,6 +934,10 @@ Traps met while building it:
 - **Free commit is not a limit when Windows manages the page file.** On SPT-GPU-2 free commit fell to 0.3 GB at a raid's
   peak and the page file grew from 3 to 12 GB by itself, without an error. `GlobalMemoryStatusEx` reports commit against
   the page file's current size only; the registry's `PagingFiles` lines say whether the size is fixed.
+- **`Settings.cs` is compiled whole by two harnesses.** `tools/AreaConfigChecks` and `tools/TdmMatchMenuChecks` (and through
+  them the map checks and `DeathmatchMenuChecks`) compile the unchanged production file: a setting whose type or default
+  lives in another production file needs that file linked in both projects, or eleven steps fail to compile while the
+  client itself builds.
 - **`InGameStatus.InRaid` is the only flag that is set before a raid loads** (`TarkovApplication.GamePrepare`): the raid's
   `GameWorld` becomes the singleton only after `InitLevel`, the longest part of loading, and Arena is armed in between.
   A failed ordinary start can leave the flag set until the next raid ends.
