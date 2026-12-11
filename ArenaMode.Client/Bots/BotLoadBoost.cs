@@ -35,8 +35,9 @@ namespace ArenaMode.Bots;
 /// (BundleLock.MaxConcurrentOperations = 1, TarkovApplication.cs:3017, back
 /// to unlimited when the raid is left; EasyBundle.LoadingCoroutine waits its
 /// turn and holds the lock for the whole load). Both teams' loads queue
-/// behind that lock. Nothing here touches it; lifting it for the length of
-/// an assembly is unmeasured (docs/TRAPS.md, "Team assembly speed").
+/// behind that lock. Nothing here touches it. A developer measurement can
+/// lift it for the length of a team assembly and give that window its own
+/// step budget (Performance/TeamAssemblyLoad.cs; both ship off).
 ///
 /// That is the disproportion in the logs. On the machine that ran the raid
 /// at 105-116 fps, a bot cost 0.4-2 s after the first pair and the whole kit
@@ -112,6 +113,7 @@ internal static class BotLoadBoost
 
     private static BotLoadBoostPolicy.State _state = BotLoadBoostPolicy.State.Idle;
     private static bool _forcedByUs;
+    private static float _appliedBudget;
     private static float _heldSince;
     private static bool _loggedFailure;
     private static bool _loggedTrip;
@@ -191,6 +193,8 @@ internal static class BotLoadBoost
                 Acquire();
             else
                 Release(!loading ? "idle" : _state.Tripped ? "tripped" : "disabled");
+
+            FollowBudget();
 
             // Every frame, not once at Acquire. The setting can change under a
             // hold that lasts a minute; on a streamed map the game writes Low
@@ -295,8 +299,9 @@ internal static class BotLoadBoost
         if (scheduler.IsForceModeEnabled)
             return;
 
-        float budget = Mathf.Clamp(Settings.BotLoadBoostBudget.Value, 0.25f, 3f);
+        float budget = WantedBudget();
         scheduler.SetForceMode(true, budget);
+        _appliedBudget = budget;
         _forcedByUs = true;
         _heldSince = Time.realtimeSinceStartup;
         Engagements++;
@@ -332,6 +337,34 @@ internal static class BotLoadBoost
 
         ArenaMode.Diagnostics.ArenaLog.Developer(FormattableString.Invariant(
             $"Arena load boost: on after {sinceLoading:F1}s of loading ({window}; step budget x{budget:F2} per frame; {slice})."));
+    }
+
+    /// <summary>
+    /// The step budget for this frame: the team-assembly measurement's while its window is open and its setting
+    /// asks for one (Diagnostics/TeamAssemblyStepBudget, off by default), else the configured one within its
+    /// shipped range.
+    /// </summary>
+    private static float WantedBudget()
+    {
+        float assembly = ArenaMode.Performance.TeamAssemblyLoad.StepBudget;
+        return assembly > 0f ? assembly : Mathf.Clamp(Settings.BotLoadBoostBudget.Value, 0.25f, 3f);
+    }
+
+    /// <summary>
+    /// Re-applies the budget under a live hold when it changed: the assembly window opened or closed, or the
+    /// setting moved. Only ever over this service's own hold.
+    /// </summary>
+    private static void FollowBudget()
+    {
+        if (!_forcedByUs || !Singleton<JobScheduler>.Instantiated)
+            return;
+
+        float budget = WantedBudget();
+        if (budget == _appliedBudget)
+            return;
+
+        Singleton<JobScheduler>.Instance.SetForceMode(true, budget);
+        _appliedBudget = budget;
     }
 
     private static void Release(string why)

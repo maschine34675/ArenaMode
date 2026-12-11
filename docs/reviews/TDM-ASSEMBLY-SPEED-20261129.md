@@ -148,3 +148,57 @@ at their defaults. Any comparison of assembly times needs runs in the same warm 
 
 Not run: a PitFireTeam squad, Tactical and Zombies (their spawn paths do not use the probe or the fast check), a cold
 start per setting.
+
+## D. Loading experiment for the assembly window (2026-12-11, developer switches, both off)
+
+The owner's question was why the bundle loading is slow at all and whether something throttles it. It is throttled by
+the game: once a raid has started `BundleLock.MaxConcurrentOperations` is 1 (TarkovApplication.cs:813, 2896, 3017 in the
+decompile; unlimited again at :3071 when the raid is left), and `ObjectsFactory.LoadBundlesAndCreatePools` asks for all
+bundles of one bot at once and then waits for them one after another. Each bundle is a chain of steps that cost a
+frame apiece (the dependency graph's update, the file check's return to the main thread, `LoadFromFileAsync`,
+`LoadAllAssetsAsync`, the token), so a cold assembly is bound by frames times bundles. The owner's word for the
+experiment: build the switch and measure it on GPU-2; during the assembly the frame rate does not matter.
+
+What was read before building (five readers, decompile and source; `artifacts/assembly-burst-20261211/study.json` in
+the main checkout, ignored):
+
+- Nothing relies on the 1 for correctness. The dependency order comes from `DependencyGraph.ProcessPendingLoads`, which
+  starts a bundle only when none of its direct dependencies is unloaded or loading; the lock is a bare counter without
+  a queue. The loading screen runs the same loader unlimited. Only `TarkovApplication` writes the limit, and never
+  during a raid.
+- `EasyBundle.LoadingCoroutine` has no `try/finally`: an exception after `Lock()` leaks a slot. At the game's limit of
+  1 that blocks every later load; at a higher limit it costs one slot. The summary line below prints the counter at the
+  end of the window so a leak shows.
+- The frame rate does matter. A waiting step re-queues itself, so in force mode the scheduler spins on it until the
+  step budget is spent (`JobScheduler.ExecuteContinuations`); a larger budget makes every wait that costs a frame cost
+  a frame of that length. That is what the budget run of 2026-11-29 showed. The second switch exists to measure it
+  with the limit lifted.
+
+**The window** is `TeamDeathmatchMode.IsAssemblingTeams`: a current match, the roster not yet announced ready, phase
+`Assembling`. Damage and scoring are off and the start booths are closed. The countdown is not part of it (the gates
+open there). It is read from the match every frame and has no latch: a countdown, a native stop, the raid's end and a
+session reset close it. A countdown that loses readiness opens it again. Team Deathmatch and Domination only; Tactical
+and Zombies assemble through other paths and are untouched.
+
+**Diagnostics/TeamAssemblyBundleLoads** (1 to 256, default 1 = the game's own, nothing written). While the window is
+open the limit is lifted to this number, and handed back when it closes. `TeamAssemblyLoadPolicy` keeps the game the
+owner of the number: it lifts only from the game's in-raid value 1; a hold counts as its own only while the lock still
+reads what it wrote, and is forgotten without a write otherwise (the game's reset on leaving the raid is never
+answered); handing back writes 1 and only over its own number. Lowering the limit never touches a load in flight.
+`TeamAssemblyLoad` reads the lock through the protected `ClientApplication.BundleLock` field and fails open: a lock it
+cannot read is never written, and the summary says "not readable".
+
+**Diagnostics/TeamAssemblyStepBudget** (0 to 50, default 0 = off). Replaces Bot Load Boost Budget (range 0.25 to 3)
+while the window is open; `BotLoadBoost` re-applies the budget under its own hold when the window opens or closes.
+
+**Lines (Debug, one pair per window).** `Team assembly loading: bundle limit 1 -> 8 (0 in flight).` on a write, and when
+the window closes `Team assembly loading: window 41.2s (assembly ended), 1904 frames, mean frame 21.6 ms, max frame
+480 ms; bundle limit 8 (setting 8, step budget setting 0, async priority Game); a bot load in flight 97% of the time,
+bundles loading 78%, at the limit 12%; peak 8 bundles at once, 0 in flight at the end.` The line is written with both
+switches off as well: at the limit 1 the share "at the limit" says how much of an assembly waits behind the lock.
+
+Not built: a higher frame rate for the window (GPU-2 runs under its limit of 120 during an assembly, so it would show
+nothing there), pool building at `Immediate` priority, the dependency graph's `RETAIN_COUNT_FOR_AWAIT`.
+
+Checks: `ArenaMode.Tests/TeamAssemblyLoadPolicyTests.cs` (the limit rules, the window sums, the line). The Unity half
+has no harness; it is a developer measurement.

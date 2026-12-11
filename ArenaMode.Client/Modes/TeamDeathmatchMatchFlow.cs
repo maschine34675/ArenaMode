@@ -14,6 +14,9 @@ public sealed partial class TeamDeathmatchMode
     private float _gateCountdownEndsAt;
 
     internal bool HasResult => MatchPhase == TdmMatchPhase.Finished;
+    // Read-only: the window in which the teams load and nobody can fight yet (damage off, booths closed). It ends
+    // with the countdown; a countdown that loses readiness opens it again.
+    internal bool IsAssemblingTeams => IsCurrentMatch() && !_announcedReady && MatchPhase == TdmMatchPhase.Assembling;
     // Read-only: AI admission must never advance clocks or publish a result.
     internal bool IsSearchActive => IsCurrentMatch() && MatchPhase == TdmMatchPhase.Live;
     internal bool ResultOwnsCurrentRaid => HasResult && IsCurrentRaid()

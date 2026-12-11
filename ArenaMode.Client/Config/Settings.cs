@@ -88,6 +88,8 @@ public static class Settings
     public static ConfigEntry<float> ProfileBuildBudgetMs { get; private set; }
 
     public static ConfigEntry<bool> DeveloperMode { get; private set; }
+    public static ConfigEntry<int> TeamAssemblyBundleLoads { get; private set; }
+    public static ConfigEntry<float> TeamAssemblyStepBudget { get; private set; }
     public static ConfigEntry<bool> LogDamageExceptions { get; private set; }
     public static ConfigEntry<bool> NoCorpseLooting { get; private set; }
     public static ConfigEntry<bool> NoBotGestures { get; private set; }
@@ -620,6 +622,20 @@ public static class Settings
             "Enable detailed Arena diagnostic probes (per-body, audio, movement and native model faults) and Core respawn timing. " +
             "These appear as [dev] Info messages without enabling global BepInEx Debug logging. " +
             "Ordinary technical details use Debug. Warnings, errors and LogDamageExceptions remain independent.");
+        TeamAssemblyBundleLoads = config.Bind("Diagnostics", "TeamAssemblyBundleLoads", 1,
+            new ConfigDescription(
+                "EXPERIMENTAL, developer measurement, off at 1. How many asset bundles may load at the same time while the " +
+                "teams of a Team Deathmatch or Domination match assemble. The game allows one at a time once a raid has " +
+                "started (and any number in the loading screen); this lifts that limit for the assembly only and hands it " +
+                "back at the countdown. More at once needs more memory at the same moment. Read every frame of the assembly.",
+                new AcceptableValueRange<int>(1, 256)));
+        TeamAssemblyStepBudget = config.Bind("Diagnostics", "TeamAssemblyStepBudget", 0f,
+            new ConfigDescription(
+                "EXPERIMENTAL, developer measurement, off at 0. Replaces Bot Load Boost Budget while the teams assemble, " +
+                "beyond that setting's range (a multiple of half the target frame: at a 120 fps limit 10 = 40 ms a frame). " +
+                "Expected to slow loading down rather than speed it up, because every wait that costs a frame then costs " +
+                "a frame of that length; it exists to measure exactly that.",
+                new AcceptableValueRange<float>(0f, 50f)));
         AreaCaptureEnabled = config.Bind("Development - Area outline", "Enabled", false,
             "Opt-in point capture. Normal PMC raids additionally require AllowInNormalPmc. Exports drafts; NEVER changes live boundaries or spawns. " +
             "Use Waypoints for spawn visualization. Draft points survive respawns but clear when disabled or the raid ends; export first.");
