@@ -947,7 +947,7 @@ Traps met while building it:
   taken and holds it for its whole load (file check, `LoadFromFileAsync`, `LoadAllAssetsAsync`). Both teams' preparation
   lanes queue behind it; a loading screen does not (unlimited there, and force mode x3). EngineFixes 0.30 does not touch
   the lock. ArenaMode lifts it to 8 for the assembly window of a Team Deathmatch or Domination match and hands it back
-  at the countdown (`Diagnostics/TeamAssemblyBundleLoads`, default 8 since 2026-12-11; 1 = the game's own): a `Team
+  at the countdown (`Performance/TeamAssemblyBundleLoads`, default 8 since 2026-12-11; 1 = the game's own): a `Team
   assembly loading: bundle limit 1 -> 8` Debug line in every assembly is that default, not a changed setting. Lifted, a
   Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and 19 to 23 s at 4, against 46 to 74 s at the game's
   own limit. Nothing is gained beyond about 8, and neither the async upload priority nor the scheduler's step budget

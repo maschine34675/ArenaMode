@@ -30,7 +30,7 @@ namespace ArenaMode.Performance;
 /// own, so a countdown, a native stop, the raid's end and a session reset all close it by themselves. Replacement
 /// bots of a live match load under the game's own limit as before.
 ///
-/// Diagnostics/TeamAssemblyBundleLoads lifts the limit for the window and hands it back
+/// Performance/TeamAssemblyBundleLoads lifts the limit for the window and hands it back
 /// (<see cref="TeamAssemblyLoadPolicy"/> holds the three rules that keep the game the owner of the number).
 /// Lowering it again never touches a load in flight: bundles that hold a slot finish, new ones wait.
 ///

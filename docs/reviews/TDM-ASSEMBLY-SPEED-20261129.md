@@ -189,14 +189,16 @@ open there). It is read from the match every frame and has no latch: a countdown
 session reset close it. A countdown that loses readiness opens it again. Team Deathmatch and Domination only; Tactical
 and Zombies assemble through other paths and are untouched.
 
-**Diagnostics/TeamAssemblyBundleLoads** (1 to 256, default 8; 1 = the game's own limit, nothing written). While the
-window is open the limit is lifted to this number, and handed back when it closes. `TeamAssemblyLoadPolicy` keeps the
-game the owner of the number: it lifts only from the game's in-raid value 1; a hold counts as its own only while the
-lock still reads what it wrote, and is forgotten without a write otherwise (the game's reset on leaving the raid is
-never answered); handing back writes 1 and only over its own number. Lowering the limit never touches a load in flight.
-`TeamAssemblyLoad` reads the lock through the protected `ClientApplication.BundleLock` field and fails open: a lock it
-cannot read is never written, and the summary says "not readable". After any failure nothing more is lifted in that
-raid, and a limit still held is handed back (one Warning per raid).
+**Performance/TeamAssemblyBundleLoads** (1 to 256, default 8; 1 = the game's own limit, nothing written; bound under
+`Diagnostics` until the owner moved it on 2026-12-11, so it now shows without the F12 menu's advanced filter, as `Team
+Assembly: Bundles At Once`). While the window is open the limit is lifted to this number, and handed back when it
+closes. `TeamAssemblyLoadPolicy` keeps the game the owner of the number: it lifts only from the game's in-raid value 1;
+a hold counts as its own only while the lock still reads what it wrote, and is forgotten without a write otherwise (the
+game's reset on leaving the raid is never answered); handing back writes 1 and only over its own number. Lowering the
+limit never touches a load in flight. `TeamAssemblyLoad` reads the lock through the protected
+`ClientApplication.BundleLock` field and fails open: a lock it cannot read is never written, and the summary says "not
+readable". After any failure nothing more is lifted in that raid, and a limit still held is handed back (one Warning per
+raid).
 
 **Diagnostics/TeamAssemblyStepBudget** (0 to 50, default 0 = off; a developer measurement, no value measured was
 faster). Replaces Bot Load Boost Budget (range 0.25 to 3) while the window is open; `BotLoadBoost` re-applies the budget

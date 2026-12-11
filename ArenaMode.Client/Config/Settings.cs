@@ -622,14 +622,15 @@ public static class Settings
             "Enable detailed Arena diagnostic probes (per-body, audio, movement and native model faults) and Core respawn timing. " +
             "These appear as [dev] Info messages without enabling global BepInEx Debug logging. " +
             "Ordinary technical details use Debug. Warnings, errors and LogDamageExceptions remain independent.");
-        TeamAssemblyBundleLoads = config.Bind("Diagnostics", "TeamAssemblyBundleLoads", 8,
+        TeamAssemblyBundleLoads = config.Bind("Performance", "TeamAssemblyBundleLoads", 8,
             new ConfigDescription(
                 "How many asset bundles may load at the same time while the teams of a Team Deathmatch or Domination " +
                 "match assemble. The game allows one at a time once a raid has started (and any number in the loading " +
                 "screen); this lifts that limit for the assembly only and hands it back at the countdown. 1 = the game's " +
                 "own limit, nothing is changed. Measured on one host (Fort 10v10 Team Deathmatch): at 8 an assembly took " +
                 "about a quarter of the time it takes at 1, with no further gain at 16 or 64 and mean frames about 3 ms " +
-                "longer while it lasts. Read every frame of the assembly.",
+                "longer while it lasts. Domination, other maps and weaker machines are not measured. Applies " +
+                "immediately, also during an assembly. Arena only.",
                 new AcceptableValueRange<int>(1, 256)));
         TeamAssemblyStepBudget = config.Bind("Diagnostics", "TeamAssemblyStepBudget", 0f,
             new ConfigDescription(

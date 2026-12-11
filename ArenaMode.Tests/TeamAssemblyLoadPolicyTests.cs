@@ -325,8 +325,9 @@ public sealed class TeamAssemblyLoadPolicyTests
 
     /// <summary>
     /// What ships: the bundle limit lifted to 8 while the teams assemble and never outside the window, and the
-    /// step budget off, so <see cref="TeamAssemblyLoadPolicy.WantedStepBudget"/> asks for nothing. Read from the
-    /// source, because the settings class binds against BepInEx and is not part of this project.
+    /// step budget off, so <see cref="TeamAssemblyLoadPolicy.WantedStepBudget"/> asks for nothing. The limit is an
+    /// ordinary Performance setting, the step budget a developer measurement in Diagnostics. Read from the source,
+    /// because the settings class binds against BepInEx and is not part of this project.
     /// </summary>
     [Fact]
     public void TheBundleLimitShipsLiftedToEightAndTheStepBudgetOff()
@@ -335,12 +336,12 @@ public sealed class TeamAssemblyLoadPolicyTests
 
         // Default and range of each bind; the range is the first one after the bind's name, which is its own.
         var limits = Regex.Matches(settings,
-            @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyBundleLoads"",\s*([^,]+),.*?new AcceptableValueRange<int>\((\d+),\s*(\d+)\)",
+            @"config\.Bind\(""Performance"",\s*""TeamAssemblyBundleLoads"",\s*([^,]+),.*?new AcceptableValueRange<int>\((\d+),\s*(\d+)\)",
             RegexOptions.Singleline);
         var budgets = Regex.Matches(settings,
             @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyStepBudget"",\s*([^,]+),.*?new AcceptableValueRange<float>\(([\d.]+)f,\s*([\d.]+)f\)",
             RegexOptions.Singleline);
-        Assert.True(limits.Count == 1, "the bundle limit setting is bound exactly once in Diagnostics, with a range");
+        Assert.True(limits.Count == 1, "the bundle limit setting is bound exactly once in Performance, with a range");
         Assert.True(budgets.Count == 1, "the step budget setting is bound exactly once in Diagnostics, with a range");
         var limit = limits[0];
         var budget = budgets[0];
