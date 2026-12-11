@@ -88,6 +88,8 @@ public static class Settings
     public static ConfigEntry<float> ProfileBuildBudgetMs { get; private set; }
 
     public static ConfigEntry<bool> DeveloperMode { get; private set; }
+    public static ConfigEntry<int> TeamAssemblyBundleLoads { get; private set; }
+    public static ConfigEntry<float> TeamAssemblyStepBudget { get; private set; }
     public static ConfigEntry<bool> LogDamageExceptions { get; private set; }
     public static ConfigEntry<bool> NoCorpseLooting { get; private set; }
     public static ConfigEntry<bool> NoBotGestures { get; private set; }
@@ -620,6 +622,23 @@ public static class Settings
             "Enable detailed Arena diagnostic probes (per-body, audio, movement and native model faults) and Core respawn timing. " +
             "These appear as [dev] Info messages without enabling global BepInEx Debug logging. " +
             "Ordinary technical details use Debug. Warnings, errors and LogDamageExceptions remain independent.");
+        TeamAssemblyBundleLoads = config.Bind("Diagnostics", "TeamAssemblyBundleLoads", 8,
+            new ConfigDescription(
+                "How many asset bundles may load at the same time while the teams of a Team Deathmatch or Domination " +
+                "match assemble. The game allows one at a time once a raid has started (and any number in the loading " +
+                "screen); this lifts that limit for the assembly only and hands it back at the countdown. 1 = the game's " +
+                "own limit, nothing is changed. Measured on one host (Fort 10v10 Team Deathmatch): at 8 an assembly took " +
+                "about a quarter of the time it takes at 1, with no further gain at 16 or 64 and mean frames about 3 ms " +
+                "longer while it lasts. Read every frame of the assembly.",
+                new AcceptableValueRange<int>(1, 256)));
+        TeamAssemblyStepBudget = config.Bind("Diagnostics", "TeamAssemblyStepBudget", 0f,
+            new ConfigDescription(
+                "EXPERIMENTAL, developer measurement, off at 0. Replaces Bot Load Boost Budget while the teams assemble, " +
+                "beyond that setting's range (a multiple of half the target frame: at a 120 fps limit 10 = 40 ms a frame). " +
+                "Measured: 10 is slower, because every wait that costs a frame then costs a frame of that length, and " +
+                "0.25 is no faster. Acts only while Bot Load Boost holds the " +
+                "scheduler (the assembly's Debug summary says for how long).",
+                new AcceptableValueRange<float>(0f, 50f)));
         AreaCaptureEnabled = config.Bind("Development - Area outline", "Enabled", false,
             "Opt-in point capture. Normal PMC raids additionally require AllowInNormalPmc. Exports drafts; NEVER changes live boundaries or spawns. " +
             "Use Waypoints for spawn visualization. Draft points survive respawns but clear when disabled or the raid ends; export first.");
@@ -938,8 +957,9 @@ public static class Settings
             1f,
             new ConfigDescription(
                 "Loading time granted per frame while boosted, as a multiple of half the target " +
-                "frame (at a 120 fps limit, 1.0 = 4 ms; the value scales with the limit). Untested " +
-                "above 1: on the scheduler's arithmetic only instantiation-bound steps get faster, " +
+                "frame (at a 120 fps limit, 1.0 = 4 ms; the value scales with the limit). Not faster " +
+                "at 3 in the one run that measured it: on the scheduler's arithmetic only " +
+                "instantiation-bound steps get faster, " +
                 "while every asynchronous wait still costs at least one frame and that frame is " +
                 "longer by the extra budget. 3 is the game's own loading-screen value.",
                 new AcceptableValueRange<float>(0.25f, 3f)));

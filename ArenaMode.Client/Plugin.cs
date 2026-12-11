@@ -231,6 +231,7 @@ public class Plugin : BaseUnityPlugin
         ArenaBigBrainLibrary.Tick();
         ArenaSessionBanner.Tick();
         Performance.ArenaRaidBundleHolds.Tick();
+        Performance.TeamAssemblyLoad.Tick();
         Combat.Translocator.ArenaTranslocatorRuntime.Tick();
         Combat.Translocator.ArenaTranslocatorPose.Tick();
     }
@@ -297,6 +298,7 @@ public class Plugin : BaseUnityPlugin
         Bots.TdmSearchTempo.Shutdown();
         Bots.ArenaBotTempo.Shutdown();
         Movement.ArenaBotAgility.Shutdown();
+        Performance.TeamAssemblyLoad.Shutdown();
         Notifications.ArenaProgressNotifications.Shutdown();
         Diagnostics.ArenaPreviewDiagnostics.Shutdown();
         Diagnostics.ArenaNativeModelDiagnostics.Shutdown();

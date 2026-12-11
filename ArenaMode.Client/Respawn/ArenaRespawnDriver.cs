@@ -563,6 +563,7 @@ internal sealed class ArenaRespawnDriver : IDeathInterceptionDriver
         KitBundlePreloader.Reset();
         Bots.BurstSpawnService.Reset();
         Bots.BotLoadBoost.Reset();
+        Performance.TeamAssemblyLoad.Reset();
         Bots.ArenaProfilePreloadPatch.Reset();
         Bots.ArenaGunGameFreshGearPatch.Reset();
         Bots.ArenaTacticalFreshGearPatch.Reset();
