@@ -745,6 +745,76 @@ internal static class Program
         Hygiene("setting");
     }
 
+    // What another mod's prefix on Pools.AddToken does in the scenario below.
+    private static string foreignPoolFix = "";
+
+    private static bool ForeignPoolPrefix(ObjectsFactory.Pools __instance, ResourceKey __0, BundleToken __1)
+    {
+        if (!__instance.PoolsDictionary.TryGetValue(__0, out var data) || data?.BundleToken == null
+            || data.BundleToken._released || ReferenceEquals(data.BundleToken, __1)) return true;
+        if (foreignPoolFix == "keeps")
+        {
+            // EngineFixes 0.30: the live existing token stays in the pool, the incoming one is released, the game's code is skipped.
+            __1.Release();
+            return false;
+        }
+        if (foreignPoolFix == "releases") data.BundleToken.Release(); // the other possible fix: drop the old one, let the game store the new one
+        return true;
+    }
+
+    private static void PoolTokensNextToAnotherFix()
+    {
+        var target = typeof(ObjectsFactory.Pools).GetMethod(nameof(ObjectsFactory.Pools.AddToken))!;
+        var prefix = typeof(Program).GetMethod(nameof(ForeignPoolPrefix), BindingFlags.Static | BindingFlags.NonPublic)!;
+        foreach (string fix in new[] { "keeps", "releases" })
+        foreach (bool first in new[] { true, false })
+        {
+            string where = fix + (first ? ", its prefix before Arena's" : ", its prefix after Arena's");
+            Begin();
+            var world = NewWorld(); Arm();
+            foreignPoolFix = fix;
+            var foreign = new HarmonyLib.Harmony("RaidBundleReleaseChecks.foreign." + fix + "." + first);
+            foreign.Patch(target, prefix: new HarmonyLib.HarmonyMethod(prefix) { priority = first ? HarmonyLib.Priority.First : HarmonyLib.Priority.Last });
+            try
+            {
+                var pools = new ObjectsFactory.Pools();
+                var key = new ResourceKey("kept");
+                var old = StubAssets.Retain(new[] { "kept" }); var incoming = StubAssets.Retain(new[] { "kept" });
+                pools.AddToken(key, old);
+                pools.AddToken(key, incoming);
+                StubAssets.Settle();
+                var owned = pools.PoolsDictionary[key].BundleToken;
+                Check(fix == "keeps" ? ReferenceEquals(owned, old) && incoming._released && !old._released
+                                     : ReferenceEquals(owned, incoming) && old._released && !incoming._released,
+                    "the other mod fixed the overwrite itself (" + where + ")");
+                Check(Held(world) == 0, "a pool token another mod's fix accounts for is not captured (" + where + ")");
+                Check(StubAssets.Count("kept") == 1, "one reference is left, the pool's (" + where + ")");
+                FinishAll();
+                End(world);
+                Check(!owned._released && StubAssets.Count("kept") == 1 && StubAssets.Loaded("kept"),
+                    "the token the pool owns is not released after the raid (" + where + ")");
+                owned.Release();
+                StubAssets.Settle();
+                Check(StubAssets.Count("kept") == 0 && !StubAssets.Loaded("kept"), "the pool's own release unloads the bundle (" + where + ")");
+            }
+            finally { foreign.UnpatchAll(foreign.Id); foreignPoolFix = ""; }
+            Hygiene("pool next to another fix: " + where);
+        }
+
+        // Without the other mod the same two calls are the game's overwrite again.
+        Begin();
+        var plainWorld = NewWorld(); Arm();
+        var plainPools = new ObjectsFactory.Pools();
+        var plainKey = new ResourceKey("kept");
+        var dropped = StubAssets.Retain(new[] { "kept" });
+        plainPools.AddToken(plainKey, dropped); plainPools.AddToken(plainKey, StubAssets.Retain(new[] { "kept" }));
+        Check(Held(plainWorld) == 1, "after the other mod's patch is gone the overwritten token is captured again");
+        FinishAll(); End(plainWorld);
+        Check(dropped._released, "and released after the raid");
+        plainPools.PoolsDictionary[plainKey].BundleToken.Release();
+        Hygiene("pool after another fix");
+    }
+
     private static void PoolTokens()
     {
         Begin();
@@ -3001,6 +3071,7 @@ internal static class Program
         Scenario("another thread", AnotherThread);
         Scenario("setting", Setting);
         Scenario("pool tokens", PoolTokens);
+        Scenario("pool tokens next to another mod's fix", PoolTokensNextToAnotherFix);
         Scenario("reference counts", ReferenceCounts);
         Scenario("unfinished", Unfinished);
         Scenario("throwing release (defensive)", ThrowingRelease);

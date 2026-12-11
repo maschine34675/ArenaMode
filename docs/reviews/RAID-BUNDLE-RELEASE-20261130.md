@@ -32,8 +32,10 @@ Files: `ArenaMode.Client/Performance/RaidBundleHoldLedger.cs` (the holds of each
 tick, memory readings), `SystemMemory.cs` (Windows calls), `ArenaRaidBundleHoldReport.cs` (measurement, DeveloperMode).
 
 - **Capture.** A prefix and finalizer on `SlotView.CreateItemAsync` mark the synchronous part of one load; a postfix on
-  `GetAllBundleTokens` keeps the token while that mark is set. A prefix on `Pools.AddToken` keeps the token that is
-  about to be overwritten. Kept only while an Arena raid is armed or active, for the body of a `Player` (found through the
+  `GetAllBundleTokens` keeps the token while that mark is set. A prefix on `Pools.AddToken` notes the live token the
+  entry holds and a postfix keeps it once the entry has really lost it (2026-12-11: another mod may keep the existing
+  token and release the incoming one instead, as EngineFixes 0.30 does; the pool then still owns the old token and it
+  is the pool's to release, in either order of the two mods' patches). Kept only while an Arena raid is armed or active, for the body of a `Player` (found through the
   hierarchy, and it must be that player's own body) whose `GameWorld` is this Arena raid's: it owns bundles and pools, is
   the world singleton, and either the server has confirmed the arm for exactly this map or it is the exact active raid.
   Menu, preview, icon, hideout and in-raid inventory models have no such player. Ordinary raids track, keep and release

@@ -54,14 +54,20 @@ $faults=@(
         catch (Exception ex) { Fail(ex); }
 '@ 'the scope is cleared even when leaving it fails'),
     # The pool path.
-    (HoldsFault 'pool-captures-the-new-token' 'Ledger.Add(world, replaced, RaidBundleHoldSource.ReplacedPoolToken)' 'Ledger.Add(world, token, RaidBundleHoldSource.ReplacedPoolToken)' 'the replaced token is released and the pool''s own token is not'),
-    (HoldsFault 'pool-same-token-captured' 'replaced == null || ReferenceEquals(replaced, token) || replaced._released' 'replaced == null || replaced._released' 'the same token added again is not captured'),
-    (HoldsFault 'pool-null-token-not-guarded' 'if (replaced == null || ReferenceEquals' 'if (ReferenceEquals' 'a pool token without a world singleton is not captured and is no failure'),
+    (HoldsFault 'pool-captures-the-new-token' '=> ArenaRaidBundleHolds.AfterPoolToken(__instance, __0, __state);' '=> ArenaRaidBundleHolds.AfterPoolToken(__instance, __0, __1);' 'a replaced pool token is captured'),
+    (HoldsFault 'pool-null-token-not-guarded' 'return replaced == null || replaced._released ? null : replaced;' 'return replaced._released ? null : replaced;' 'a pool token without a world singleton is not captured and is no failure'),
     (Fault 'pool-hook-attribute-missing' $holds 'HoldsSource' @'
         [PatchPrefix]
         internal static void Prefix(ObjectsFactory.Pools
 '@ @'
         internal static void Prefix(ObjectsFactory.Pools
+'@ 'a replaced pool token is captured'),
+    (HoldsFault 'pool-kept-token-captured' 'if (pools.PoolsDictionary.TryGetValue(key, out var data) && ReferenceEquals(data?.BundleToken, replaced)) return;' '' 'the same token added again is not captured'),
+    (Fault 'pool-postfix-attribute-missing' $holds 'HoldsSource' @'
+        [PatchPostfix]
+        internal static void Postfix(ObjectsFactory.Pools
+'@ @'
+        internal static void Postfix(ObjectsFactory.Pools
 '@ 'a replaced pool token is captured'),
     # Settings, thread, failure latch.
     (HoldsFault 'tick-never-releases' 'if (!Ledger.IsEmpty)' 'if (false)' 'a captured hold is released after the raid''s world is destroyed'),
@@ -102,7 +108,12 @@ FollowUp();
     (HoldsFault 'enable-failure-escapes' 'bundles stay loaded as in the game itself: {ex.Message}");' 'bundles stay loaded as in the game itself: {ex.Message}"); throw;' 'Enable never throws'),
     # Hooks and wiring.
     (HoldsFault 'token-hook-wrong-target' 'nameof(ItemExtensions.GetAllBundleTokens)' '"GetAllBundleTokens2"' 'the token patch targets ItemExtensions.GetAllBundleTokens(Item)'),
-    (HoldsFault 'token-hook-attribute-missing' '[PatchPostfix]' '' 'a worn item of a raid player in the armed loading phase is captured'),
+    (Fault 'token-hook-attribute-missing' $holds 'HoldsSource' @'
+        [PatchPostfix]
+        internal static void Postfix(BundleToken __result)
+'@ @'
+        internal static void Postfix(BundleToken __result)
+'@ 'a worn item of a raid player in the armed loading phase is captured'),
     (Fault 'scope-hook-prefix-binding-broken' $holds 'HoldsSource' @('out PlayerBody.SlotView __state)','=> __state = ArenaRaidBundleHolds.EnterLoad(__instance);') @('out PlayerBody.SlotView state)','=> state = ArenaRaidBundleHolds.EnterLoad(__instance);') 'Enable applies the three hooks without a warning'),
     (HoldsFault 'tracking-skipped' 'Ledger.Track(world);' '' 'a worn item of a raid player in the armed loading phase is captured'),
     (HoldsFault 'world-cache-keyed-by-map' 'if (ReferenceEquals(_world, world)) return true;' 'if (!ReferenceEquals(_world, null) && _world.LocationId == world.LocationId) return true;' 'two worlds of one map alive at once each keep their own holds'),
@@ -257,7 +268,7 @@ ends with the quiet
     (HoldsFault 'menu-settle-6' 'private const float MenuSettleSeconds = 5f;' 'private const float MenuSettleSeconds = 6f;' 'the first look at the memory comes 5 s after the main menu is back'),
     (HoldsFault 'idle-check-removed-from-leave-load' 'if (_scope != null && !Idle && OwnerWorld(_scope)' 'if (_scope != null && OwnerWorld(_scope)' 'outside an Arena raid the worn item hooks look up no body owner'),
     (HoldsFault 'idle-check-removed-from-slot-view-token' 'token == null || Idle) return;' 'token == null) return;' 'outside an Arena raid the worn item hooks look up no body owner'),
-    (HoldsFault 'idle-check-removed-from-pool-token' 'if (Idle || pools == null || token == null) return;' 'if (pools == null || token == null) return;' 'outside an Arena raid a replaced pool token looks at no world'),
+    (Fault 'idle-check-removed-from-pool-token' $holds 'HoldsSource' @('if (Idle || pools == null || token == null) return null;','if (replaced == null || Idle || pools == null) return;') @('if (pools == null || token == null) return null;','if (replaced == null || pools == null) return;') 'outside an Arena raid a replaced pool token looks at no world'),
     (HoldsFault 'follow-up-without-developer-mode' 'if (!ArenaLog.DeveloperEnabled) return;' '' 'the released bundles are noted in developer mode only'),
     (HoldsFault 'interval-9' 'private const float EvaluationSeconds = 10f;' 'private const float EvaluationSeconds = 9f;' 'later looks at the memory are not before 10 s after the last one'),
     (HoldsFault 'interval-11' 'private const float EvaluationSeconds = 10f;' 'private const float EvaluationSeconds = 11f;' 'later looks at the memory come every 10 s'),
