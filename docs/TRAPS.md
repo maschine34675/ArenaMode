@@ -951,6 +951,10 @@ Traps met while building it:
   a burst of SAIN exceptions from a bot without a magazine; its cause is open and no path from the lift to it was
   found. Compare assembly times only between matches of the same position in a fresh game process. Numbers and the
   open points: [review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+- **The longest frame of a Fort assembly is ArenaMapPort's (2026-12-11).** Its indoor surface pass runs in one frame 4
+  to 5 s after the match start and takes 0.7 to 1.1 s there (`[IndoorSurface] map=arena_prison enabled=False meshes=0
+  ... elapsedMs=...`), with every setting of ArenaMode. A "max frame" of about a second in a probe or in the assembly
+  summary on Fort is that line, not bundle loading.
 - **SAIN stops ticking the bots behind one bot without a magazine.** `BotReload.MaxBulletCount` (BotReload.cs:178-193)
   dereferences the current magazine without a null check, SAIN's `SAINBotSuppressClass.CalcAmmoRatio` reads it every
   frame in SeekCover, and `BotManagerComponent.ManualUpdate` has no try/catch around its loop: one such bot throws

@@ -283,6 +283,35 @@ admission that only logs.
 mode and one host (32 GB RAM, 12 GB graphics memory). Domination, a second map, a host with a slower disk or less
 memory and a match played to its end with the limit lifted are not run. A candidate value is 8.
 
+**What is left at a limit of 8 or more.** Read from the log exports of the lifted matches and from the source by two
+readers, and recomputed by a third (`artifacts/assembly-burst-20261211/remaining-time.json`, main checkout; their
+scripts are next to it in `remaining-scripts/`).
+
+- The window is two chains, one per faction, each strictly one request after the other (the single flight of
+  `TeamDeathmatchPopulation`; 10 USEC and 9 BEAR requests on Fort, the next one starts 3 to 14 ms after the previous
+  admission). The longer chain's summed create time is 91 % of the window (88 to 94 %). Both chains are busy at the same
+  time for 71 % of it; the faster one ends a median 2.8 s before the other, so sharing the work evenly between the two
+  would save a median 1.4 s (0.2 to 3.7 s).
+- Of a median window of 15.0 s, about 12 s (80 %) is bundle loading and pool building inside `BotCreationData.Create`,
+  about 1 s per later request (median 63 frames at 13.6 ms). The rest: 0.25 s before the first request, 0.6 to 0.9 s for
+  the `LoadBots` round trip in the first request of each side, about 1.0 s from the last admission to the countdown (the
+  last bot becoming active, then the next 0.25 s check), and one frame of 0.7 to 1.3 s.
+- That one frame is not ArenaMode's. It is ArenaMapPort's indoor surface pass: `[IndoorSurface] map=arena_prison
+  enabled=False meshes=0 ... elapsedMs=656` to 1139, logged 4.3 to 5.3 s after the match start in every match, at the
+  limit of 1 as well; the window's longest frame is that number plus 35 to 90 ms. Both chains stand still for it.
+- Why the step budget does not help: a later request takes 108 / 71 / 26 frames of 10.6 / 13.6 / 51.4 ms at a budget of
+  0.25 / 1 / 10, that is 1.07 / 0.93 / 1.32 s. In force mode the scheduler spends its whole budget in every frame,
+  because a waiting step queues itself again (JobScheduler.cs:169-195): a frame lasts about 9.6 ms plus 4 ms times the
+  budget, and the waits that need a frame boundary do not get fewer in proportion. The minimum is near the default.
+- Not separable from the logs: how the 12 s split into reading and unpacking files, waits bound to a frame, building the
+  pools, and the two chains slowing each other down (requests that run alone are 20 to 30 % faster in a comparison by
+  position in the chain; plausible, not shown).
+- Levers, none built and none measured: ArenaMapPort's pass outside the window or over several frames (0.7 to 1.1 s,
+  another repository); the first `LoadBots` answers before the match start (0.6 to 0.9 s); the requests shared between
+  the lanes or more lanes per side (1.4 s from the balance alone, more is unknown, and overlapping preparations within a
+  side were not approved on 2026-11-29); shorter frames during the window, pool building at `Immediate` and loading in
+  the loading screen (gain unknown). A limit above 8 and any other step budget are ruled out by the table.
+
 **The four changes of `37771a20` in the game** (the handoff asked for a look before the next release; same session, test
 build, no EngineFixes installed, so only ArenaMode's own side is seen): the slide starts from a sprint (8.6 m/s) on the
 crouch command, `ArenaSlideController.IsSliding` reads true and the player ends crouched; six visible lasers of both

@@ -21,6 +21,10 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Result (Fort Team Deathmatch 10v10, a fresh Arena process per row): 58.6 to 73.7 s (first match) and 46.2 to 60.2 s
     (second) at the game's limit of 1; 23.3 and 18.6 s at 4; 10.3 to 17.3 s at 8, 16 and 64. Nothing beyond about 8.
     Async upload priority High and the step budget (10 and 0.25) add nothing; ten times the budget is slower.
+  - What is left at 8 or more (median 15 s): two chains, one per side, each one bot after the other; about 12 s is
+    bundle loading and pool building at about 1 s per bot. One frame of 0.7 to 1.1 s in every Fort assembly belongs to
+    ArenaMapPort's indoor surface pass (`[IndoorSurface] ... enabled=False meshes=0 ... elapsedMs=...`), at every
+    setting. The levers that remain are listed in the review; none is built.
   - Open risk: one of 24 lifted matches had 382 SAIN `NullReferenceException`s from one bot without a magazine
     (`BotReload.get_MaxBulletCount`). No path from the lift to an empty magazine slot was found in the code, and it did
     not come back in 20 matches that read every bot's weapon. Cause open; neither a guard nor a logging check is built.
