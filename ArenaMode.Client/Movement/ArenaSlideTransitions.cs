@@ -167,7 +167,11 @@ internal static class ArenaSlideTransitions
         if (_slide == null || !ReferenceEquals(__instance?._controller, _slide.Player)) return;
         try
         {
-            if (!__runOriginal || !Owns(_slide)) { Reset(); return; }
+            // A vault command only ever makes the slide let go of its input intent, so it does that whether the
+            // native translator ran or another mod's prefix handled the key itself (EngineFixes does). For every
+            // other command a skipped translator leaves the pose or jump this slide builds on unknown: let go.
+            bool vault = command == ECommand.Vaulting || command == ECommand.VaultingEnd;
+            if ((!__runOriginal && !vault) || !Owns(_slide)) { Reset(); return; }
             if (_input != null && !ReferenceEquals(_input, __instance)) { Reset(); return; }
             _input = __instance;
             if (command == ECommand.ToggleDuck || command == ECommand.PreviousWalkPose) _slide.CrouchIntent();
