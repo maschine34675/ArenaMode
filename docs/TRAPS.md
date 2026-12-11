@@ -938,14 +938,24 @@ Traps met while building it:
   them the map checks and `DeathmatchMenuChecks`) compile the unchanged production file: a setting whose type or default
   lives in another production file needs that file linked in both projects, or eleven steps fail to compile while the
   client itself builds.
-- **In a raid the game loads one asset bundle at a time (2026-12-11, read in the decompile, not measured).**
-  `TarkovApplication` sets `BundleLock.MaxConcurrentOperations = 1` right before `GameWorld.OnGameStarted`
-  (TarkovApplication.cs:813, 2896, 3017) and back to `int.MaxValue` when the raid is left (:3071).
-  `EasyBundle.LoadingCoroutine` (Diz.Resources/EasyBundle.cs:85-176) waits with `Task.Yield` while the lock is taken and
-  holds it for its whole load (file check, `LoadFromFileAsync`, `LoadAllAssetsAsync`). Both teams' preparation lanes
-  queue behind it; a loading screen does not (unlimited there, and force mode x3). Neither ArenaMode nor EngineFixes
-  0.30 touches the lock. Whether it is what bounds a cold assembly is not shown: raising it for the length of an
-  assembly is the untested lever, to be compared cold against cold and warm against warm, with a control run.
+- **In a raid the game loads one asset bundle at a time, and that is what bounds a team assembly (2026-12-11, read
+  in the decompile and measured).** `TarkovApplication` sets `BundleLock.MaxConcurrentOperations = 1` right before
+  `GameWorld.OnGameStarted` (TarkovApplication.cs:813, 2896, 3017) and back to `int.MaxValue` when the raid is left
+  (:3071). `EasyBundle.LoadingCoroutine` (Diz.Resources/EasyBundle.cs:85-176) waits with `Task.Yield` while the lock is
+  taken and holds it for its whole load (file check, `LoadFromFileAsync`, `LoadAllAssetsAsync`). Both teams'
+  preparation lanes queue behind it; a loading screen does not (unlimited there, and force mode x3). Neither ArenaMode
+  by default nor EngineFixes 0.30 touches the lock. Lifted for the assembly window by the developer switch
+  `Diagnostics/TeamAssemblyBundleLoads` (off), a Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and
+  19 to 23 s at 4, against 46 to 74 s at the game's 1. Nothing is gained beyond about 8, and neither the async upload
+  priority nor the scheduler's step budget adds anything (ten times the budget is slower). One of 24 lifted matches had
+  a burst of SAIN exceptions from a bot without a magazine; its cause is open and no path from the lift to it was
+  found. Compare assembly times only between matches of the same position in a fresh game process. Numbers and the
+  open points: [review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+- **SAIN stops ticking the bots behind one bot without a magazine.** `BotReload.MaxBulletCount` (BotReload.cs:178-193)
+  dereferences the current magazine without a null check, SAIN's `SAINBotSuppressClass.CalcAmmoRatio` reads it every
+  frame in SeekCover, and `BotManagerComponent.ManualUpdate` has no try/catch around its loop: one such bot throws
+  about 65 times a second and every bot after it in the loop gets no SAIN tick in those frames. Seen once
+  (2026-12-11); a log full of `get_MaxBulletCount` traces is this, not a broken build.
 - **The scheduler's slow-frame count is 6, not 0 (2026-12-11).** The decompile shows `SlowFrames { get; set; }` without
   a value; the constructor's IL sets `_slowFrames = 6` and `_frameTicks = 160000`. Over budget and without force mode
   the scheduler therefore makes one pass every fourth frame, not one per frame. Read constructor defaults from the IL

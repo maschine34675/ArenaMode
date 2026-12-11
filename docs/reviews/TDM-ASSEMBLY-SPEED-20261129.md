@@ -151,6 +151,10 @@ start per setting.
 
 ## D. Loading experiment for the assembly window (2026-12-11, developer switches, both off)
 
+Result in one line: the game's in-raid limit of one bundle at a time is what makes an assembly slow. Lifted to 8
+or more for the assembly window, a Fort 10v10 assembly takes 10 to 17 s instead of 46 to 74 s (numbers and the one
+open risk under "Native run of D" below). Both switches stay off; the default is the owner's decision.
+
 The owner's question was why the bundle loading is slow at all and whether something throttles it. It is throttled by
 the game: once a raid has started `BundleLock.MaxConcurrentOperations` is 1 (TarkovApplication.cs:813, 2896, 3017 in the
 decompile; unlimited again at :3071 when the raid is left), and `ObjectsFactory.LoadBundlesAndCreatePools` asks for all
@@ -167,8 +171,9 @@ the main checkout, ignored):
   a queue. The loading screen runs the same loader unlimited. Only `TarkovApplication` writes the limit, and never
   during a raid.
 - `EasyBundle.LoadingCoroutine` has no `try/finally`: an exception after `Lock()` leaks a slot. At the game's limit of
-  1 that blocks every later load; at a higher limit it costs one slot for as long as the limit is lifted, and blocks like at the game's own limit once the limit is handed back. The summary line below prints the counter at the
-  end of the window so a leak shows.
+  1 that blocks every later load; at a higher limit it costs one slot for as long as the limit is lifted, and blocks
+  like at the game's own limit once the limit is handed back. The summary line below prints the counter at the end of
+  the window so a leak shows.
 - The frame rate does matter. A waiting step re-queues itself, so in force mode the scheduler spins on it until the
   step budget is spent (`JobScheduler.ExecuteContinuations`); a larger budget makes every wait that costs a frame cost
   a frame of that length. That is what the budget run of 2026-11-29 showed. The second switch exists to measure it
@@ -192,13 +197,98 @@ cannot read is never written, and the summary says "not readable".
 while the window is open; `BotLoadBoost` re-applies the budget under its own hold when the window opens or closes.
 
 **Lines (Debug, one pair per window).** `Team assembly loading: bundle limit 1 -> 8 (0 in flight).` on a write, and when
-the window closes `Team assembly loading: window 41.2s (assembly ended), 1904 frames, mean frame 21.6 ms, max frame
-480 ms; bundle limit 8 (setting 8, step budget setting 0, async priority Game); a bot load in flight 97% of the time,
-bundles loading 78%, at the limit 12%; peak 8 bundles at once, 0 in flight at the end.` The line is written with both
-switches off as well: at the limit 1 the share "at the limit" says how much of an assembly waits behind the lock.
+the window closes `Team assembly loading: window 17.6s (assembly ended), 1401 frames, mean frame 12.6 ms, max frame
+814 ms; bundle limit 8 (setting 8, step budget setting 0, async priority Game); load boost 89% of the time at step
+budget 1; a bot load in flight 87% of the time, bundles loading 89%, at the limit 22%; peak 8 bundles at once, 0 in
+flight at the end.` (a measured line, 2026-12-11). The line is written with both switches off as well: at the limit 1
+the share "at the limit" says how much of an assembly waits behind the lock. "load boost ... at step budget" is the
+share of the window in which Bot Load Boost held the scheduler and the budget it applied there; the step budget
+switch acts only in that share.
 
 Not built: a higher frame rate for the window (GPU-2 runs under its limit of 120 during an assembly, so it would show
 nothing there), pool building at `Immediate` priority, the dependency graph's `RETAIN_COUNT_FOR_AWAIT`.
 
 Checks: `ArenaMode.Tests/TeamAssemblyLoadPolicyTests.cs` (the limit rules, the window sums, the line). The Unity half
 has no harness; it is a developer measurement.
+
+## Native run of D (2026-12-11, SPT-GPU-2)
+ Test build `0.7.0+e4937195`, installed for the run; the previous build (`0.7.0+c248c77e`) and the `.cfg` were put back
+from `D:\SPT41-Backups\assembly-burst\20261211-133851` afterwards and compared by hash on the VM and on the host. Fort
+Team Deathmatch 10v10 in the Arena session. Every row is one fresh Arena process (START ARENA from the normal session),
+so match 1 is the first team raid of its process; the rows are numbered in the order they ran. Each match is left right
+after the gates opened, with 60 s in the menu before the next. All rows ran with `Performance/RaidBundleRelease` Off and
+`Diagnostics/DeveloperMode` on, every value set through the bridge with `persist=false`. Assembly is `Arena match
+started` to `Assembling -> Countdown`; frame numbers and shares are from the window's own summary line. Evidence
+(ignored, main checkout): `artifacts/assembly-burst-20261211/native/<row>/match-<n>/` with the log export and the report
+of every match, the memory timeline per row, and `scripts/` (`arena_start.sh`, `matches.sh`, `assembly-diag.json`,
+`burst_summary.py`, `series_table.py`).
+
+| Row | Bundle limit | Other setting | Assembly, match 1 / 2 / 3 | Mean frame in the window | Share of the window at the limit | Errors | Peak working set / textures of the row |
+|---|---|---|---|---|---|---|---|
+| c01 | 1 (the game's) | - | 73.7 / 46.2 s | 9.9 / 10.8 ms | 86 / 82 % | 0 | 16.1 / 7.4 GB |
+| c06 | 1 (control) | - | 58.6 / 60.2 s | 9.5 / 10.7 ms | 86 / 85 % | 0 | 16.1 / 7.0 GB |
+| c02 | 4 | - | 23.3 / 18.6 s | 12.0 / 11.0 ms | 51 / 50 % | 0 | 16.3 / 7.1 GB |
+| c10 | 8 | - | 17.3 / 14.0 / 13.3 s | 12.6 / 14.1 / 12.2 ms | 22 / 25 / 15 % | 0 | 18.1 / 8.8 GB |
+| c03 | 16 | - | 16.1 / 12.8 s | 16.4 / 15.2 ms | 15 / 5 % | match 2: see below | 16.8 / 7.6 GB |
+| c04 | 16 | - | 12.8 / 16.4 / 11.9 s | 15.7 / 14.7 / 15.7 ms | 15 / 13 / 4 % | 0 | 19.4 / 9.5 GB |
+| c05 | 64 | - | 17.0 / 10.3 / 13.7 s | 14.7 / 14.9 / 15.2 ms | 1 / 4 / 0 % | 0 | 17.3 / 8.6 GB |
+| c07 | 16 | `BotLoadBoostAsyncPriority` High | 15.9 / 11.8 / 12.0 s | 14.3 / 14.1 / 14.3 ms | 13 / 5 / 5 % | 0 | 18.3 / 8.9 GB |
+| c08 | 16 | `TeamAssemblyStepBudget` 10 | 20.9 / 18.1 / 16.7 s | 43.3 / 41.8 / 42.0 ms | 21 / 15 / 9 % | 0 | 18.9 / 8.8 GB |
+| c09 | 16 | `TeamAssemblyStepBudget` 0.25 | 16.2 / 15.0 / 12.6 s | 11.7 / 11.0 / 12.2 ms | 5 / 12 / 6 % | 0 | 18.5 / 9.1 GB |
+
+- **The limit is the throttle.** At the game's 1 the window stands behind the lock for 82 to 86 % of its length and
+  takes 58.6 to 73.7 s in a first match and 46.2 to 60.2 s in a second. At 4 it is 23.3 and 18.6 s, at 8, 16 and 64 it
+  is 12.8 to 17.3 s in a first match (mean of the four rows without another setting 15.8 s) and 10.3 to 16.4 s later
+  (mean 13.2 s): about a quarter of the game's time, 40 to 50 s less per match on this host. The peak number of bundles
+  loading at once reached the limit in every lifted match.
+- **Nothing is gained beyond about 8.** 8, 16 and 64 overlap; at 64 the window is at the limit for 0 to 4 % of its
+  length. What is left is not the lock.
+- **The async upload priority changes nothing** on top of a lifted limit (c07 against c03 and c04), as on 2026-11-29.
+- **The step budget changes nothing in either direction.** Ten times the budget makes frames of 42 ms instead of 15 and
+  the assembly slower (16.7 to 20.9 s); a quarter makes frames of 11 to 12 ms and the same assembly time as the default.
+  The owner's remark stands as far as it goes: a low frame rate during the assembly would be acceptable. It buys
+  nothing, though: the waits that cost a frame get longer with the frame.
+- **Frames.** The lift costs about 2 to 6 ms of mean frame time during the window (9.5 to 10.8 ms at 1, 12.2 to 16.4 ms
+  at 8 and above). The longest frame of a window is 0.7 to 1.3 s in every row, at the limit of 1 as well (711 to 1025 ms
+  there).
+- **Memory.** Peaks of 16.1 to 19.4 GB working set and 7.0 to 9.5 GB of textures follow the number of matches of a row
+  (two or three, release off), not the limit: c05 at 64 with three matches is below c04 at 16 with three.
+- **The limit is handed back every time.** Every lifted window logs `bundle limit 1 -> N (0 in flight)` and `N -> 1 (0
+  in flight)` and ends with 0 in flight (the 23 exported lifted matches checked by script, the 24th read in the running
+  game): no leaked slot.
+- **Warmth is not separated here.** c01 repeats the earlier picture (a second match faster than the first), the control
+  c06 does not (58.6 and 60.2 s). Compare rows of the same position only.
+
+**One error burst, cause open.** In c03, match 2, a `NullReferenceException` was thrown once per frame from 14:09:45.58
+on, 382 times in about 10 s (host log kept in `c03-L16/hostlog/`): `BotReload.get_MaxBulletCount` under
+`SAINBotSuppressClass.CalcAmmoRatio`, `TrySuppressAnyEnemy`, `SeekCoverAction.OnSteeringTicked`,
+`SAINMoverClass.ManualUpdate`. The game's getter dereferences the weapon's current magazine without a null check
+(BotReload.cs:178-193; `BulletCount` below it does check), SAIN reads it every frame while a bot seeks cover, so one bot
+held a weapon with an empty magazine slot. The exception leaves SAIN's per-frame loop over all bots
+(`BotManagerComponent.ManualUpdate` has no try/catch), so the bots after the faulty one are not ticked in such a frame.
+What was read afterwards (four readers on the game, SAIN and ArenaMode;
+`artifacts/assembly-burst-20261211/magless-investigation.json`): no path was found on which loading bundles side by
+side empties a magazine slot. The item model does not depend on bundles, a reload swaps the magazine in one step of the
+item model, a failed pool load can only lose a visual, and ArenaMode does not edit bot gear. The burst started 2.6 s
+before the limit was handed back. Still possible, and not told apart: a bot that was created without a magazine, which
+only SAIN's unguarded read makes visible (independent of the limit), or a reload or first equip whose timing the faster
+assembly changed. It did not come back: from c04 on every match reads all 19 bots right after the gates opened
+(`assembly-diag.json`: weapon, magazine size, reloading), and in the 18 lifted and 2 control matches read that way every
+bot had a readable magazine. One of 24 lifted matches in all; none of the 4 matches at the limit of 1, and none in any
+kept earlier log. Not built: a guard (smallest: a prefix on SAIN's `CalcAmmoRatio` in `ArenaMode.BigBrainCompat` that
+answers 0 for a missing magazine, with one warning naming the bot and its weapon) or a check of every bot's magazine at
+admission that only logs.
+
+**Before a default other than 1:** the error above needs the logging check or the guard; the run covers one map, one
+mode and one host (32 GB RAM, 12 GB graphics memory). Domination, a second map, a host with a slower disk or less
+memory and a match played to its end with the limit lifted are not run. A candidate value is 8.
+
+**The four changes of `37771a20` in the game** (the handoff asked for a look before the next release; same session, test
+build, no EngineFixes installed, so only ArenaMode's own side is seen): the slide starts from a sprint (8.6 m/s) on the
+crouch command, `ArenaSlideController.IsSliding` reads true and the player ends crouched; six visible lasers of both
+teams were tracked by `ArenaTeamLaserColors` in a running match, every one tinted and raised (applied intensity factor
+3.0), no warning; `Performance/RaidBundleRelease` AfterEveryMatch released 174 of 174 holds after a short match (30
+replaced pool tokens) and 740 of 740 after a three-minute one (14), none failed, through the pool-token hook's prefix
+and postfix; `ArenaBotRendererReleasePatch` is patched in and ran through all 28 matches of the session without an error
+line of its own, its effect was not read. In the daylight of Fort no still shows a beam clearly: colour and brightness
+by eye are still the owner's.

@@ -21,6 +21,12 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   probe` line (total, backend round trip or pool hit, bundle loading, frames, mean and longest frame, load boost) and
   the end of the assembly writes one `assembly summary` line per faction; the load boost logs once per raid when it
   engages. [Contract](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
+- Diagnostics, two developer switches for measuring, both off: `TeamAssemblyBundleLoads` lets more than the game's one
+  asset bundle load at the same time while the teams of a Team Deathmatch or Domination match assemble, and
+  `TeamAssemblyStepBudget` replaces Bot Load Boost Budget for that time. Every assembly writes one `Team assembly
+  loading` line to the Debug log. Measured on one host: 10 to 17 s instead of 46 to 74 s for a Fort 10v10 assembly at
+  8 or more; experimental, with one unexplained bot error in 24 matches.
+  [Numbers](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
 - **Arena no longer grows without end in one game session.** The game never unloads the models of the gear worn in a raid,
   so an Arena session grew by 1.5 to 3 GB per 10v10 match; those same models are also why later matches assemble faster.
   Arena now keeps them while the machine can afford it and gives the oldest match's back, between raids, when the next

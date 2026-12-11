@@ -12,6 +12,33 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-11: team assembly loading experiment on `feature/assembly-load-burst`, measured on SPT-GPU-2. Not merged, not pushed, not installed.**
+  The owner's word: build the switch that lifts the game's in-raid limit of one bundle at a time for the length of an
+  assembly and measure it on GPU-2; the frame rate during the assembly does not matter. Built as two developer
+  switches, both off (`Diagnostics/TeamAssemblyBundleLoads`, `Diagnostics/TeamAssemblyStepBudget`), with one Debug
+  summary line per assembly; worktree `D:\SPT41\Development\ArenaMode-burst`. Contract, table and open points:
+  [review, D and "Native run of D"](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+  - Result (Fort Team Deathmatch 10v10, a fresh Arena process per row): 58.6 to 73.7 s (first match) and 46.2 to 60.2 s
+    (second) at the game's limit of 1; 23.3 and 18.6 s at 4; 10.3 to 17.3 s at 8, 16 and 64. Nothing beyond about 8.
+    Async upload priority High and the step budget (10 and 0.25) add nothing; ten times the budget is slower.
+  - Open risk: one of 24 lifted matches had 382 SAIN `NullReferenceException`s from one bot without a magazine
+    (`BotReload.get_MaxBulletCount`). No path from the lift to an empty magazine slot was found in the code, and it did
+    not come back in 20 matches that read every bot's weapon. Cause open; neither a guard nor a logging check is built.
+    TRAPS has the picture.
+  - Decisions that are the owner's: merge the branch as it is (switches off), a default other than 1 (candidate 8, after
+    the check or guard and a wider run: Domination, another map, a weaker host, a full match), the SAIN guard.
+  - The four changes of `37771a20` were looked at in the game in the same session (ArenaMode's own side, EngineFixes
+    not installed): slide, team laser tint and brightness (state read, no clear still), automatic bundle release with
+    the pool-token hook (174 of 174 and 740 of 740 holds, 30 and 14 replaced tokens), bot renderer patch without an
+    error in 28 matches. Next to EngineFixes none of them has run.
+  - Installation: the test build `0.7.0+e4937195` was on the VM and both hosts for the run and is replaced by the
+    previous `0.7.0+c248c77e` again (backup `D:\SPT41-Backups\assembly-burst\20261211-133851`, hashes compared on the VM
+    and on GPU-2, `.cfg` restored, the test profile differs in two server time stamps only). Note that the installed
+    build is older than `master`: it has no automatic bundle release.
+  - Offline: client build and 78 filtered tests green; the runner over the branch (`-ChangedSince 9c83fa80`) passed 79
+    of 81, the two failures (`BlockTeamBoxChecks`, `SkybridgeTeamBoxChecks`) were the known parallel-load flake of
+    `OfflineSessionHelperTests` and passed alone. Evidence: `artifacts/assembly-burst-20261211/` in the main checkout
+    (ignored): `study.json`, `review.json`, `magless-investigation.json`, `native/`.
 - **Development, 2026-12-11: automatic raid bundle release and four fixes around EngineFixes 0.30 merged into `master` (`37771a20`), pushed.**
   The owner's word: fix the two clashes with EngineFixes found on 2026-12-07, take over its bot renderer fix, merge
   `feature/raid-bundle-release`, push everything. `feature/raid-bundle-release` (`91d2afdd`, the entry of 2026-12-07 below)
@@ -36,8 +63,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   game methods".
   Why a team assembly is slow (the owner's question) was read on the way: once a raid has started the game loads one
   asset bundle at a time (`BundleLock.MaxConcurrentOperations = 1`), and EngineFixes changes nothing after the raid
-  start (TRAPS, "Team assembly speed"). Raising that limit for the length of an assembly is not built and not measured;
-  it waits for the owner's word. The load boost's texts said one scheduler pass per frame over budget; it is one in four.
+  start (TRAPS, "Team assembly speed"). Raising that limit for the length of an assembly was built and measured later
+  the same day (entry above). The load boost's texts said one scheduler pass per frame over budget; it is one in four.
   Offline: the runner over `37771a20` (`-ChangedSince 639467a5`, 78 steps and xunit 5,260 with the 3 known skips) passed
   78; `FortTeamBoxChecks` hit the known parallel-load flake of `OfflineSessionHelperTests` and passed in a sequential
   rerun (log: `artifacts/merge-runner-20261211/`). Newly registered steps: `BotRendererReleaseChecks`,
