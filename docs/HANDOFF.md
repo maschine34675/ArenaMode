@@ -12,13 +12,18 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Development, 2026-12-11: team assembly loading experiment on `feature/assembly-load-burst`, measured on SPT-GPU-2. Not merged, not pushed, not installed.**
-  The owner's word: build the switch that lifts the game's in-raid limit of one bundle at a time for the length of an
-  assembly and measure it on GPU-2; the frame rate during the assembly does not matter. Built as two developer
-  switches, both off (`Diagnostics/TeamAssemblyBundleLoads`, `Diagnostics/TeamAssemblyStepBudget`), with one Debug
-  summary line per assembly; worktree `D:\SPT41\Development\ArenaMode-burst`, code in `04f9a62e` and `e4937195`
-  on top of `9c83fa80`, the commits after them are documentation and wording. Contract, table and open points:
-  [review, D and "Native run of D"](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+- **Development, 2026-12-11: the bundle limit is lifted to 8 while Team Deathmatch and Domination teams assemble; merged
+  into `master` (`da04c19c`). Not pushed, not installed.**
+  The owner's words. First: build the switch that lifts the game's in-raid limit of one bundle at a time for the length
+  of an assembly and measure it on GPU-2; the frame rate during the assembly does not matter. After the run: merge the
+  branch, both switches on by default, default 8; and on the error below: perhaps a faulty weapon of a mod, possibly
+  WTT-Armory, which has not been installed for long. Done: `Diagnostics/TeamAssemblyBundleLoads` ships at 8 (1 = the
+  game's own limit, nothing is changed). **Not done as said:** `Diagnostics/TeamAssemblyStepBudget` stays at 0, because
+  no value measured helps (10 is slower, 0.25 no faster); the owner was told and has not named a value. One Debug
+  summary line per assembly; after a failure one Warning, nothing more is lifted in that raid and a limit still held is
+  handed back. `feature/assembly-load-burst` (worktree `D:\SPT41\Development\ArenaMode-burst`, both still there): code
+  in `04f9a62e`, `e4937195`, `b88b1948` and `14c67bf5`, the other commits are documentation and wording. Contract, table
+  and open points: [review, D and "Native run of D"](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
   - Result (Fort Team Deathmatch 10v10, a fresh Arena process per row): 58.6 to 73.7 s (first match) and 46.2 to 60.2 s
     (second) at the game's limit of 1; 23.3 and 18.6 s at 4; 10.3 to 17.3 s at 8, 16 and 64. Nothing beyond about 8.
     Async upload priority High and the step budget (10 and 0.25) add nothing; ten times the budget is slower.
@@ -26,26 +31,40 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     bot after the other; about 11 s is bundle loading and pool building at about 1 s per bot. One frame of 0.6 to 1.3 s
     in every Fort assembly belongs to ArenaMapPort's indoor surface pass (`[IndoorSurface] ... enabled=False meshes=0
     ... elapsedMs=...`), at every setting. The levers that remain are listed in the review; none is built.
-  - Open risk: one of 24 lifted matches had 382 SAIN `NullReferenceException`s (`BotReload.get_MaxBulletCount`: a bot
-    whose magazine could not be read), 377 of them after the limit was back at 1, and they went on until the harness
-    left the match. No path from the lift to an empty magazine slot was found in the code, and it did not come back in
-    20 matches that read every bot's weapon. Cause open; neither a guard nor a logging check is built. TRAPS has the
-    picture.
-  - Decisions that are the owner's: merge the branch as it is (switches off), a default other than 1 (candidate 8, after
-    the check or guard and a wider run: Domination, another map, a weaker host, a full match), the SAIN guard.
+  - The match with errors: one of 24 lifted matches had 382 SAIN `NullReferenceException`s
+    (`BotReload.get_MaxBulletCount`: a bot whose magazine could not be read), 377 of them after the limit was back at 1,
+    and they went on until the harness left the match. The likely cause is a weapon that the server sent without a
+    magazine: APBS leaves an optional magazine slot empty when every magazine of its pool conflicts with a part already
+    chosen, and the kept server logs show that for the game's own AXMC since the day WTT-Armory was installed (its .300
+    WM barrel blocks the .338 bolt, and the bolt taken instead blocks the only magazine of the pool). No WTT weapon
+    itself was found faulty. Not shown: that the bot of that match carried an AXMC; its server log and generation record
+    are gone. Nothing is built or changed for it. TRAPS has both pictures ("SAIN stops ticking", "A bot weapon can
+    arrive without a magazine"); notes, scripts and the fact-check in `artifacts/assembly-burst-20261211/sain-wtt/`.
+  - Not run in the game: the default of 8 itself (8 ran as a value set at run time), the hand-back after a failure,
+    Domination, a second map, a host with a slower disk or less memory, a match played to its end.
+  - Decisions that are the owner's: a value for the step budget if it shall be on. For the error: a guard on SAIN's
+    `CalcAmmoRatio`, a check on the Arena server that names bot and weapon, keeping the Arena server log and
+    `pmc_generation.json` of every session, an entry for the AXMC in APBS's `weaponBlacklist`, a report to WTT-Armory.
+    And whether the setting moves out of `Diagnostics` (an advanced section, hidden until the Advanced filter is ticked)
+    before the next release; that is free now, no released version has the key.
   - The four changes of `37771a20` were looked at in the game in the same session (ArenaMode's own side, EngineFixes not
     installed): slide, team laser tint and brightness (state read, no clear still), automatic bundle release with the
     pool-token hook (174 of 174 and 740 of 740 holds, 30 and 14 replaced tokens), bot renderer patch without an error in
     28 matches. Next to EngineFixes none of them has run.
     [Report](reports/2026-12/GPU-ENGINEFIXES-COMPAT-LOOK-20261211.md).
-  - Installation: the test build `0.7.0+e4937195` was on the VM and both hosts for the run and is replaced by the
-    previous `0.7.0+c248c77e` again (backup `D:\SPT41-Backups\assembly-burst\20261211-133851`, hashes compared on the VM
-    and on GPU-2, `.cfg` restored, the test profile differs in two server time stamps only). Note that the installed
-    build is older than `master`: it has no automatic bundle release.
-  - Offline: client build and 78 filtered tests green; the runner over the branch (`-ChangedSince 9c83fa80`) passed 79
-    of 81, the two failures (`BlockTeamBoxChecks`, `SkybridgeTeamBoxChecks`) were the known parallel-load flake of
-    `OfflineSessionHelperTests` and passed alone. Evidence: `artifacts/assembly-burst-20261211/` in the main checkout
-    (ignored): `study.json`, `review.json`, `magless-investigation.json`, `native/`.
+  - Installation: untouched by the merge. The test build `0.7.0+e4937195` was on the VM and both hosts for the run and
+    is replaced by the previous `0.7.0+c248c77e` again (backup `D:\SPT41-Backups\assembly-burst\20261211-133851`, hashes
+    compared on the VM and on GPU-2, `.cfg` restored, the test profile differs in two server time stamps only). No
+    installed `.cfg` holds a `TeamAssembly` key, so the default of 8 applies with the next installed build. Note that
+    the installed build is older than `master`: it has neither the automatic bundle release nor the lifted limit.
+  - Offline: client build and the filtered tests green after each code commit, and the test that pins the shipped
+    defaults fails when the default or a range is changed. The runner over the branch (`-ChangedSince 9c83fa80`: 81
+    harnesses and the unit tests) passed 81 of 82; `SkybridgeTeamBoxChecks` failed under parallel load (the known flake
+    of `OfflineSessionHelperTests`) and passed alone, and a later pass over the documentation commits (`-ChangedSince
+    14c67bf5`, after the record of the error) passed 23 of 23. `master` had not moved, so the merged tree is the
+    branch's tree. The record of the error was checked by three readers against the data and the decompiled sources.
+    Evidence: `artifacts/assembly-burst-20261211/` in the main checkout (ignored): `study.json`, `review.json`,
+    `magless-investigation.json`, `native/`, `sain-wtt/`.
 - **Development, 2026-12-11: automatic raid bundle release and four fixes around EngineFixes 0.30 merged into `master` (`37771a20`), pushed.**
   The owner's word: fix the two clashes with EngineFixes found on 2026-12-07, take over its bot renderer fix, merge
   `feature/raid-bundle-release`, push everything. `feature/raid-bundle-release` (`91d2afdd`, the entry of 2026-12-07 below)
