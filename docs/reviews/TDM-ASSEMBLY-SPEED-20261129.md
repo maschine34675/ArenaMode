@@ -272,24 +272,25 @@ memory timeline per row, and `scripts/` (`arena_start.sh`, `matches.sh`, `assemb
 14:09:45.58 on, 42 ms after USEC request 17 was admitted and 2.6 s before the countdown began and the limit was handed
 back. Then 289 at about 67 a second, starting 0.6 s after the countdown began, and after a gap of 0.7 s another 88,
 until the harness left the match about 3 s after the gates opened. So 377 of the 382 were thrown with the limit back at
-1, and they did not stop by themselves: how long they go on in a played match is not known. The game's getter reads the
-weapon in the bot's hands and that weapon's current magazine without a null check (BotReload.cs:178-193; `BulletCount`
-below it does check), and SAIN calls it every frame while a bot seeks cover and tries to suppress. The trace names no
-bot. What fits is one bot whose weapon had no magazine in its slot, or whose hands held no weapon item, whenever SAIN
-asked; which of the two, and whether it was so from the bot's creation, the log does not say. The exception leaves
-SAIN's per-frame loop over all bots (`BotManagerComponent.ManualUpdate` has no try/catch; read in SAIN's source, not
-seen in the log), so the bots after the faulty one are not ticked in such a frame. What was read afterwards (four
-readers on the game, SAIN and ArenaMode; `artifacts/assembly-burst-20261211/magless-investigation.json`): no path was
-found on which loading bundles side by side empties a magazine slot. The item model does not depend on bundles, a reload
-swaps the magazine in one step of the item model, a failed pool load can only lose a visual, and ArenaMode does not edit
-bot gear. Left as possible and not told apart: a bot created without a magazine, a stalled reload, a weapon that was not
-fully in the hands yet; each either independent of the limit and only made visible by SAIN's unguarded read, or a matter
-of timing that the faster assembly changed. It did not come back: the rows c04 to c10 read all 19 bots right after the
-gates opened (`assembly-diag.json`: weapon, magazine size, reloading), and in the 18 lifted and 2 control matches read
-that way every bot had a readable magazine. One of 24 lifted matches in all; none of the 4 matches at the limit of 1,
-and none in any kept earlier log. Not built: a guard (smallest: a prefix on SAIN's `CalcAmmoRatio` in
-`ArenaMode.BigBrainCompat` that answers 0 when the weapon or its magazine is missing, with one warning naming the bot
-and its weapon) or a check of every bot's weapon and magazine at admission that only logs.
+1, and they did not stop by themselves: how long they go on in a played match is not known. The game's getter
+dereferences the weapon's current magazine without a null check (BotReload.cs:178-193; `BulletCount` below it does
+check), and SAIN calls it every frame while a bot seeks cover and tries to suppress. SAIN's `CalcAmmoRatio` returns
+early for a bot without a weapon item (read in SAIN's source; the installed build was not decompiled), so what fits is
+one bot whose weapon had no magazine in its slot whenever SAIN asked. The trace names no bot, and whether the slot was
+empty from the bot's creation the log does not say. The exception leaves SAIN's per-frame loop over all bots
+(`BotManagerComponent.ManualUpdate` has no try/catch; read in SAIN's source, not seen in the log), so the bots after the
+faulty one are not ticked in such a frame. What was read afterwards (four readers on the game, SAIN and ArenaMode;
+`artifacts/assembly-burst-20261211/magless-investigation.json`): no path was found on which loading bundles side by side
+empties a magazine slot. The item model does not depend on bundles, a reload swaps the magazine in one step of the item
+model, a failed pool load can only lose a visual, and ArenaMode does not edit bot gear. Left as possible and not told
+apart: a bot created without a magazine, a stalled reload, a weapon that was not fully in the hands yet; each either
+independent of the limit and only made visible by SAIN's unguarded read, or a matter of timing that the faster assembly
+changed. It did not come back: the rows c04 to c10 read all 19 bots right after the gates opened (`assembly-diag.json`:
+weapon, magazine size, reloading), and in the 18 lifted and 2 control matches read that way every bot had a readable
+magazine. One of 24 lifted matches in all; none of the 4 matches at the limit of 1, and none in any kept earlier log.
+Not built: a guard (smallest: a prefix on SAIN's `CalcAmmoRatio` in `ArenaMode.BigBrainCompat` that answers 0 for a
+missing magazine, with one warning naming the bot and its weapon) or a check of every bot's magazine at admission that
+only logs.
 
 **Before a default other than 1:** the error above needs the logging check or the guard; the run covers one map, one
 mode and one host (32 GB RAM, 12 GB graphics memory). Domination, a second map, a host with a slower disk or less
@@ -306,19 +307,21 @@ scripts in `remaining-scripts/`); they took partly other sets of matches, so the
   time for 70 % of it (41 to 83 %); the faster one ends a median 3.0 s before the other (0.6 to 7.3 s), so sharing the
   work evenly between the two would save a median 1.5 s.
 - Of a median window of 13.7 s, about 10.8 s (79 %) is bundle loading and pool building inside `BotCreationData.Create`
-  on the longer chain: a median 0.84 s per later request, 63 frames at 13.7 ms (the request that holds the long frame
-  left out). The rest: 0.23 s before the first request, 0.6 to 0.9 s for the `LoadBots` round trip in the first request
-  of each side, about 1.0 s from the last admission to the countdown (0.8 to 1.5 s: the last bot becoming active, then
-  the next 0.25 s check), and one frame of 0.7 to 1.3 s.
+  on the longer chain. A later request takes a median 0.84 s over both chains (63 frames at 13.7 ms) and 1.06 s on the
+  longer chain alone; the two requests of a match that span the long frame are left out of these. The rest: 0.23 s
+  before the first request, 0.6 to 0.9 s for the `LoadBots` round trip in the first request of each side, about 1.0 s
+  from the last admission to the countdown (0.8 to 1.5 s: the last bot becoming active, then the next 0.25 s check), and
+  one frame of 0.7 to 1.3 s.
 - That one frame is not ArenaMode's. It is ArenaMapPort's indoor surface pass: `[IndoorSurface] map=arena_prison
   enabled=False meshes=0 ... elapsedMs=627` to 1277 (median 946), logged 4.3 to 5.3 s after the match start in all 28
   matches of the day, at the limit of 1 as well; the window's longest frame is that number plus 52 to 105 ms. Both
   chains stand still for it.
-- Why the step budget does not help: a later request takes a median 76 / 63 / 25 frames of 9.9 / 13.7 / 51.6 ms at a
-  budget of 0.25 / 1 / 10, that is 0.76 / 0.84 / 1.24 s (means 1.07 / 0.94 / 1.32 s; three matches each at 0.25 and 10).
-  In force mode the scheduler spends its whole budget in every frame, because a waiting step queues itself again
-  (JobScheduler.cs:169-195): a frame lasts about 9.6 ms plus 4 ms times the budget, and the number of frames a request
-  needs does not fall in proportion. Ten times the budget is clearly slower; a quarter is inside the default's spread.
+- Why the step budget does not help: a later request of either chain takes a median 76 / 63 / 25 frames of 9.9 / 13.7 /
+  51.6 ms at a budget of 0.25 / 1 / 10, that is 0.76 / 0.84 / 1.24 s (means 1.07 / 0.94 / 1.32 s; three matches each at
+  0.25 and 10). In force mode the scheduler spends its whole budget in every frame, because a waiting step queues itself
+  again (JobScheduler.cs:169-195): a frame lasts about 9.6 ms plus 4 ms times the budget, and the number of frames a
+  request needs does not fall in proportion. Ten times the budget is clearly slower; a quarter is inside the default's
+  spread.
 - Not separable from the logs: how the 10.8 s split into reading and unpacking files, waits bound to a frame, building
   the pools, and the two chains slowing each other down (requests that run alone are 20 to 30 % faster in a comparison
   by position in the chain; plausible, not shown).

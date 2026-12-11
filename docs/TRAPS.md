@@ -956,14 +956,13 @@ Traps met while building it:
 - **The longest frame of a Fort assembly is ArenaMapPort's (2026-12-11).** Its indoor surface pass runs in one frame 4.3
   to 5.3 s after the match start and takes 0.6 to 1.3 s there (`[IndoorSurface] map=arena_prison enabled=False meshes=0
   ... elapsedMs=...`, in 28 of 28 matches), with every setting of ArenaMode. A "max frame" of about a second in a probe
-  or in the assembly summary on Fort is that line plus 50 to 100 ms, not bundle loading.
+  or in the assembly summary on Fort is that line plus 52 to 105 ms, not bundle loading.
 - **SAIN stops ticking the bots behind a bot whose magazine it cannot read.** `BotReload.MaxBulletCount`
-  (BotReload.cs:178-193) reads the weapon in the bot's hands and that weapon's current magazine without a null check,
-  SAIN's `SAINBotSuppressClass.CalcAmmoRatio` calls it every frame in SeekCover, and `BotManagerComponent.ManualUpdate`
-  has no try/catch around its loop: such a bot throws in every frame in which SAIN asks, and the bots after it in the
-  loop get no SAIN tick in those frames (read in the source). Seen once (2026-12-11): 382 exceptions at up to 67 a
-  second, until the match was left; which bot and why is open. A log full of `get_MaxBulletCount` traces is this, not a
-  broken build.
+  (BotReload.cs:178-193) dereferences the weapon's current magazine without a null check, SAIN's
+  `SAINBotSuppressClass.CalcAmmoRatio` calls it every frame in SeekCover, and `BotManagerComponent.ManualUpdate` has no
+  try/catch around its loop: such a bot throws in every frame in which SAIN asks, and the bots after it in the loop get
+  no SAIN tick in those frames (read in the source). Seen once (2026-12-11): 382 exceptions at up to 67 a second, until
+  the match was left; which bot and why is open. A log full of `get_MaxBulletCount` traces is this, not a broken build.
 - **The scheduler's slow-frame count is 6, not 0 (2026-12-11).** The decompile shows `SlowFrames { get; set; }` without
   a value; the constructor's IL sets `_slowFrames = 6` and `_frameTicks = 160000`. Over budget and without force mode
   the scheduler therefore makes one pass every fourth frame, not one per frame. Read constructor defaults from the IL

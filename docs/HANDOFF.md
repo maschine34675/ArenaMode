@@ -23,14 +23,14 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     (second) at the game's limit of 1; 23.3 and 18.6 s at 4; 10.3 to 17.3 s at 8, 16 and 64. Nothing beyond about 8.
     Async upload priority High and the step budget (10 and 0.25) add nothing; ten times the budget is slower.
   - What is left at 8 or more (median 13.7 s in the rows without another setting): two chains, one per side, each one
-    bot after the other; about 11 s is bundle loading and pool building at just under 1 s per bot. One frame of 0.6 to
-    1.3 s in every Fort assembly belongs to ArenaMapPort's indoor surface pass (`[IndoorSurface] ... enabled=False
-    meshes=0 ... elapsedMs=...`), at every setting. The levers that remain are listed in the review; none is built.
+    bot after the other; about 11 s is bundle loading and pool building at about 1 s per bot. One frame of 0.6 to 1.3 s
+    in every Fort assembly belongs to ArenaMapPort's indoor surface pass (`[IndoorSurface] ... enabled=False meshes=0
+    ... elapsedMs=...`), at every setting. The levers that remain are listed in the review; none is built.
   - Open risk: one of 24 lifted matches had 382 SAIN `NullReferenceException`s (`BotReload.get_MaxBulletCount`: a bot
-    whose weapon or magazine could not be read), 377 of them after the limit was back at 1, and they went on until the
-    harness left the match. No path from the lift to an empty magazine slot was found in the code, and it did not come
-    back in 20 matches that read every bot's weapon. Cause open; neither a guard nor a logging check is built. TRAPS has
-    the picture.
+    whose magazine could not be read), 377 of them after the limit was back at 1, and they went on until the harness
+    left the match. No path from the lift to an empty magazine slot was found in the code, and it did not come back in
+    20 matches that read every bot's weapon. Cause open; neither a guard nor a logging check is built. TRAPS has the
+    picture.
   - Decisions that are the owner's: merge the branch as it is (switches off), a default other than 1 (candidate 8, after
     the check or guard and a wider run: Domination, another map, a weaker host, a full match), the SAIN guard.
   - The four changes of `37771a20` were looked at in the game in the same session (ArenaMode's own side, EngineFixes not
