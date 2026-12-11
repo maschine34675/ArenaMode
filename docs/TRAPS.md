@@ -927,6 +927,8 @@ Traps met while building it:
   overlapping loads). Releasing them (docs/reviews/RAID-BUNDLE-RELEASE-20261130.md, `RaidBundleRelease` = `AfterEveryMatch`) keeps memory flat and
   every assembly as slow as the first: 65 to 80 s for 10v10 on Fort against 77 down to 37 s. Anything that changes what stays
   loaded between raids has to be measured on both sides.
+  In the series of 2026-12-11 (release off, two matches per row at the game's limit) one row got faster from its first
+  to its second match (73.7 and 46.2 s) and the control did not (58.6 and 60.2 s): two matches do not show the warm-up.
 - **A raid takes far more memory at its peak than it leaves behind (2026-12-07).** Team DM 10v10 on Fort: 3 to 4 GB of
   textures and 6 to 7 GB of commit above the menu level, for the length of the raid, against 1.5 GB a kept raid costs. A
   limit on what is free in the menu says nothing about whether the next raid fits; measure the lowest free memory during a
@@ -938,28 +940,30 @@ Traps met while building it:
   them the map checks and `DeathmatchMenuChecks`) compile the unchanged production file: a setting whose type or default
   lives in another production file needs that file linked in both projects, or eleven steps fail to compile while the
   client itself builds.
-- **In a raid the game loads one asset bundle at a time, and that is what bounds a team assembly (2026-12-11, read
-  in the decompile and measured).** `TarkovApplication` sets `BundleLock.MaxConcurrentOperations = 1` right before
+- **In a raid the game loads one asset bundle at a time, and that is what bounds a team assembly (2026-12-11, read in
+  the decompile and measured).** `TarkovApplication` sets `BundleLock.MaxConcurrentOperations = 1` right before
   `GameWorld.OnGameStarted` (TarkovApplication.cs:813, 2896, 3017) and back to `int.MaxValue` when the raid is left
   (:3071). `EasyBundle.LoadingCoroutine` (Diz.Resources/EasyBundle.cs:85-176) waits with `Task.Yield` while the lock is
-  taken and holds it for its whole load (file check, `LoadFromFileAsync`, `LoadAllAssetsAsync`). Both teams'
-  preparation lanes queue behind it; a loading screen does not (unlimited there, and force mode x3). Neither ArenaMode
-  by default nor EngineFixes 0.30 touches the lock. Lifted for the assembly window by the developer switch
-  `Diagnostics/TeamAssemblyBundleLoads` (off), a Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and
-  19 to 23 s at 4, against 46 to 74 s at the game's 1. Nothing is gained beyond about 8, and neither the async upload
+  taken and holds it for its whole load (file check, `LoadFromFileAsync`, `LoadAllAssetsAsync`). Both teams' preparation
+  lanes queue behind it; a loading screen does not (unlimited there, and force mode x3). Neither ArenaMode by default
+  nor EngineFixes 0.30 touches the lock. Lifted for the assembly window by the developer switch
+  `Diagnostics/TeamAssemblyBundleLoads` (off), a Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and 19
+  to 23 s at 4, against 46 to 74 s at the game's 1. Nothing is gained beyond about 8, and neither the async upload
   priority nor the scheduler's step budget adds anything (ten times the budget is slower). One of 24 lifted matches had
-  a burst of SAIN exceptions from a bot without a magazine; its cause is open and no path from the lift to it was
-  found. Compare assembly times only between matches of the same position in a fresh game process. Numbers and the
-  open points: [review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
-- **The longest frame of a Fort assembly is ArenaMapPort's (2026-12-11).** Its indoor surface pass runs in one frame 4
-  to 5 s after the match start and takes 0.7 to 1.1 s there (`[IndoorSurface] map=arena_prison enabled=False meshes=0
-  ... elapsedMs=...`), with every setting of ArenaMode. A "max frame" of about a second in a probe or in the assembly
-  summary on Fort is that line, not bundle loading.
-- **SAIN stops ticking the bots behind one bot without a magazine.** `BotReload.MaxBulletCount` (BotReload.cs:178-193)
-  dereferences the current magazine without a null check, SAIN's `SAINBotSuppressClass.CalcAmmoRatio` reads it every
-  frame in SeekCover, and `BotManagerComponent.ManualUpdate` has no try/catch around its loop: one such bot throws
-  about 65 times a second and every bot after it in the loop gets no SAIN tick in those frames. Seen once
-  (2026-12-11); a log full of `get_MaxBulletCount` traces is this, not a broken build.
+  382 SAIN exceptions (the bullet after the next); the cause is open and no path from the lift to it was found. Compare
+  assembly times only between matches of the same position in a fresh game process. Numbers and the open points:
+  [review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+- **The longest frame of a Fort assembly is ArenaMapPort's (2026-12-11).** Its indoor surface pass runs in one frame 4.3
+  to 5.3 s after the match start and takes 0.6 to 1.3 s there (`[IndoorSurface] map=arena_prison enabled=False meshes=0
+  ... elapsedMs=...`, in 28 of 28 matches), with every setting of ArenaMode. A "max frame" of about a second in a probe
+  or in the assembly summary on Fort is that line plus 50 to 100 ms, not bundle loading.
+- **SAIN stops ticking the bots behind a bot whose magazine it cannot read.** `BotReload.MaxBulletCount`
+  (BotReload.cs:178-193) reads the weapon in the bot's hands and that weapon's current magazine without a null check,
+  SAIN's `SAINBotSuppressClass.CalcAmmoRatio` calls it every frame in SeekCover, and `BotManagerComponent.ManualUpdate`
+  has no try/catch around its loop: such a bot throws in every frame in which SAIN asks, and the bots after it in the
+  loop get no SAIN tick in those frames (read in the source). Seen once (2026-12-11): 382 exceptions at up to 67 a
+  second, until the match was left; which bot and why is open. A log full of `get_MaxBulletCount` traces is this, not a
+  broken build.
 - **The scheduler's slow-frame count is 6, not 0 (2026-12-11).** The decompile shows `SlowFrames { get; set; }` without
   a value; the constructor's IL sets `_slowFrames = 6` and `_frameTicks = 160000`. Over budget and without force mode
   the scheduler therefore makes one pass every fourth frame, not one per frame. Read constructor defaults from the IL

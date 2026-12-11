@@ -16,25 +16,28 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   The owner's word: build the switch that lifts the game's in-raid limit of one bundle at a time for the length of an
   assembly and measure it on GPU-2; the frame rate during the assembly does not matter. Built as two developer
   switches, both off (`Diagnostics/TeamAssemblyBundleLoads`, `Diagnostics/TeamAssemblyStepBudget`), with one Debug
-  summary line per assembly; worktree `D:\SPT41\Development\ArenaMode-burst`. Contract, table and open points:
+  summary line per assembly; worktree `D:\SPT41\Development\ArenaMode-burst`, code in `04f9a62e` and `e4937195`
+  on top of `9c83fa80`, the commits after them are documentation and wording. Contract, table and open points:
   [review, D and "Native run of D"](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
   - Result (Fort Team Deathmatch 10v10, a fresh Arena process per row): 58.6 to 73.7 s (first match) and 46.2 to 60.2 s
     (second) at the game's limit of 1; 23.3 and 18.6 s at 4; 10.3 to 17.3 s at 8, 16 and 64. Nothing beyond about 8.
     Async upload priority High and the step budget (10 and 0.25) add nothing; ten times the budget is slower.
-  - What is left at 8 or more (median 15 s): two chains, one per side, each one bot after the other; about 12 s is
-    bundle loading and pool building at about 1 s per bot. One frame of 0.7 to 1.1 s in every Fort assembly belongs to
-    ArenaMapPort's indoor surface pass (`[IndoorSurface] ... enabled=False meshes=0 ... elapsedMs=...`), at every
-    setting. The levers that remain are listed in the review; none is built.
-  - Open risk: one of 24 lifted matches had 382 SAIN `NullReferenceException`s from one bot without a magazine
-    (`BotReload.get_MaxBulletCount`). No path from the lift to an empty magazine slot was found in the code, and it did
-    not come back in 20 matches that read every bot's weapon. Cause open; neither a guard nor a logging check is built.
-    TRAPS has the picture.
+  - What is left at 8 or more (median 13.7 s in the rows without another setting): two chains, one per side, each one
+    bot after the other; about 11 s is bundle loading and pool building at just under 1 s per bot. One frame of 0.6 to
+    1.3 s in every Fort assembly belongs to ArenaMapPort's indoor surface pass (`[IndoorSurface] ... enabled=False
+    meshes=0 ... elapsedMs=...`), at every setting. The levers that remain are listed in the review; none is built.
+  - Open risk: one of 24 lifted matches had 382 SAIN `NullReferenceException`s (`BotReload.get_MaxBulletCount`: a bot
+    whose weapon or magazine could not be read), 377 of them after the limit was back at 1, and they went on until the
+    harness left the match. No path from the lift to an empty magazine slot was found in the code, and it did not come
+    back in 20 matches that read every bot's weapon. Cause open; neither a guard nor a logging check is built. TRAPS has
+    the picture.
   - Decisions that are the owner's: merge the branch as it is (switches off), a default other than 1 (candidate 8, after
     the check or guard and a wider run: Domination, another map, a weaker host, a full match), the SAIN guard.
-  - The four changes of `37771a20` were looked at in the game in the same session (ArenaMode's own side, EngineFixes
-    not installed): slide, team laser tint and brightness (state read, no clear still), automatic bundle release with
-    the pool-token hook (174 of 174 and 740 of 740 holds, 30 and 14 replaced tokens), bot renderer patch without an
-    error in 28 matches. Next to EngineFixes none of them has run.
+  - The four changes of `37771a20` were looked at in the game in the same session (ArenaMode's own side, EngineFixes not
+    installed): slide, team laser tint and brightness (state read, no clear still), automatic bundle release with the
+    pool-token hook (174 of 174 and 740 of 740 holds, 30 and 14 replaced tokens), bot renderer patch without an error in
+    28 matches. Next to EngineFixes none of them has run.
+    [Report](reports/2026-12/GPU-ENGINEFIXES-COMPAT-LOOK-20261211.md).
   - Installation: the test build `0.7.0+e4937195` was on the VM and both hosts for the run and is replaced by the
     previous `0.7.0+c248c77e` again (backup `D:\SPT41-Backups\assembly-burst\20261211-133851`, hashes compared on the VM
     and on GPU-2, `.cfg` restored, the test profile differs in two server time stamps only). Note that the installed
@@ -58,7 +61,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     incoming one. `ArenaRaidBundleHolds` notes the token in the prefix and keeps it in a postfix only when the pool entry
     has lost it.
   - `ArenaBotRendererReleasePatch`: the creator's renderer list of a bot is removed once the bot is visible (Arena raids).
-  Nothing was installed and nothing ran in the game: **none of the four changes is natively checked.** The laser change
+  Nothing was installed and nothing ran in the game for this merge. The four changes were looked at in the game later
+  the same day without EngineFixes (entry above); **next to EngineFixes none of them has run.** The laser change
   is on the draw path of every Arena raid, with or without EngineFixes; look at team lasers and laser brightness in the
   game before the next release, and at one bundle release (the replaced pool tokens per match should be the 6 to 39 of
   the earlier runs). A review of the diff (four readers, one verifier) found no defect and two cosmetic limits that exist
