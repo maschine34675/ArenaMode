@@ -17,12 +17,21 @@ using SPTarkov.Server.Core.Utils.Json;
 namespace ArenaMode.Server
 {
     // The patch is compiled without the rest of the server: the statics it reads are stood in for here, with the
-    // members it uses. The real gate (ArenaSessionService.TryGetLiveRaid) is covered by the xunit tests.
+    // members it uses. The real gate (ArenaSessionService.TryGetLiveRaid) is covered by the xunit tests only;
+    // no mutant runs against it.
     public sealed class HarnessLog
     {
         public readonly List<(string Level, string Text)> Lines = [];
-        public void Warning(string text) => Lines.Add(("Warning", text));
-        public void Debug(string text) => Lines.Add(("Debug", text));
+        public bool Throws;
+        public void Warning(string text) => Add("Warning", text);
+        public void Debug(string text) => Add("Debug", text);
+
+        private void Add(string level, string text)
+        {
+            if (Throws)
+                throw new InvalidOperationException("log sink");
+            Lines.Add((level, text));
+        }
     }
 
     public static class ArenaContext
@@ -151,9 +160,12 @@ internal static class Program
             Find(Weapon(W1, Rifle), Weapon(W2, Rifle, "SecondPrimaryWeapon"), Part(M1, W2, "mod_magazine")) is [var f] && f.Weapon.Id.ToString() == W1);
         Check("magazine slot id is exact", () => Find(Weapon(W1, Rifle), Part(M1, W1, "MOD_MAGAZINE")).Count == 1);
         Check("weapon slot id is exact", () => Find(Weapon(W1, Rifle, "firstprimaryweapon")).Count == 0);
-        Check("ids compare without case", () =>
-            Find(Weapon("ABCDEFABCDEFABCDEFABCDEF", Rifle), Part(M1, "abcdefabcdefabcdefabcdef", "mod_magazine")).Count == 0
-            && Find(Weapon(W1, Rifle) with { ParentId = Root.ToString().ToUpperInvariant() }).Count == 1);
+        // A MongoId prints in lower case; the parent id of a child is text and can come in either case.
+        Check("magazine parent id compares without case", () =>
+            Find(Weapon("ABCDEFABCDEFABCDEFABCDEF", Rifle), Part(M1, "ABCDEFABCDEFABCDEFABCDEF", "mod_magazine")).Count == 0
+            && Find(Weapon("ABCDEFABCDEFABCDEFABCDEF", Rifle), Part(M1, "abcdefabcdefabcdefabcdef", "mod_magazine")).Count == 0);
+        Check("equipment root id compares without case", () =>
+            Find(Weapon(W1, Rifle) with { ParentId = Root.ToString().ToUpperInvariant() }).Count == 1);
         Check("null element tolerated", () => Find(null, Weapon(W1, Rifle), null).Count == 1);
         Check("unknown template finds nothing", () => Find(Weapon(W1, Unknown)).Count == 0);
         Check("unreadable input finds nothing", () =>
@@ -204,6 +216,16 @@ internal static class Program
         Inventory = new BotBaseInventory { Equipment = Root, Items = [Part(Root.ToString(), null, null), .. items] },
     };
 
+    // Everything of the bot the postfix can reach, as text. System.Text.Json without SPT's converters writes every
+    // MongoId as {"IsEmpty":false}, so a serialized bot would not show a swapped id or template.
+    private static string Shape(BotBase bot)
+        => string.Join("\n", new[]
+            {
+                $"{bot.Id}|{bot.Info?.Nickname}|{bot.Info?.Level}|{bot.Info?.Side}|{bot.Info?.Settings?.Role}",
+                $"{bot.Inventory?.Equipment}|{bot.Inventory?.Items?.Count}",
+            }
+            .Concat((bot.Inventory?.Items ?? []).Select(i => $"{i.Id}|{i.Template}|{i.ParentId}|{i.SlotId}")));
+
     private static BotGenerationDetails Details() => new() { IsPmc = true, Role = "detailsRole", Side = "Usec", Location = "factory4_day" };
 
     private static int Count(string level) => _log.Lines.Count(l => l.Level == level);
@@ -213,13 +235,18 @@ internal static class Program
         Check("live raid names the bot once as a Warning", () =>
         {
             Reset();
-            var bot = Bot(Weapon(W1, BoltRifle));
-            string before = JsonSerializer.Serialize(bot);
-            ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
+            ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), Bot(Weapon(W1, BoltRifle)));
             return _log.Lines is [{ Level: "Warning" } line]
                    && line.Text.StartsWith("[ArenaMode] Bot weapon without a magazine: 'Ninjaweb' (pmcUSEC, level 62) carries weapon_bolt_rifle (a00000000000000000000002) in FirstPrimaryWeapon ", StringComparison.Ordinal)
-                   && line.Text.EndsWith(" Arena teamdeathmatch on factory4_day.", StringComparison.Ordinal)
-                   && before == JsonSerializer.Serialize(bot);
+                   && line.Text.EndsWith(" Arena teamdeathmatch on factory4_day.", StringComparison.Ordinal);
+        });
+        Check("the bot that leaves is the bot that came", () =>
+        {
+            Reset();
+            var bot = Bot(Weapon(W1, BoltRifle), Weapon(W2, Pistol, "Holster"));
+            string before = Shape(bot);
+            ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
+            return before == Shape(bot) && _log.Lines.Count == 2;
         });
         Check("bot with its magazines writes nothing", () =>
         {
@@ -299,17 +326,49 @@ internal static class Program
         ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), Bot(Weapon(W1, BoltRifle)));
         Check("the next raid starts again", _log.Lines is [{ Level: "Warning" }], $"{_log.Lines.Count} lines");
 
+        // Several profiles can have a live raid on one server; their bots are generated in turns.
+        Reset();
+        for (int i = 0; i < 30; i++)
+        {
+            _sessions.Raid = "raid-a";
+            ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), Bot(Weapon(W1, BoltRifle)));
+            _sessions.Raid = "raid-b";
+            ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), Bot(Weapon(W1, BoltRifle)));
+        }
+
+        Check("two raids at once are counted apart", Count("Warning") == 52 && Count("Debug") == 10,
+            $"{Count("Warning")} warnings, {Count("Debug")} debug lines");
+        Check("old raids are forgotten", () =>
+        {
+            var limiter = new ArenaBotWeaponMagazineCheck.ReportLimiter();
+            limiter.Next("first");
+            limiter.Next("first");
+            for (int i = 0; i < ArenaBotWeaponMagazineCheck.ReportLimiter.RaidsKept; i++)
+                limiter.Next("later-" + i);
+            return limiter.Next("first") == 1 && limiter.Next("later-" + (ArenaBotWeaponMagazineCheck.ReportLimiter.RaidsKept - 1)) == 2;
+        });
+
         Check("a failure costs one Warning and no bot", () =>
         {
             Reset();
             ArenaContext.FindTemplate = _ => throw new InvalidOperationException("table gone");
             var bot = Bot(Weapon(W1, BoltRifle));
-            string before = JsonSerializer.Serialize(bot);
+            string before = Shape(bot);
             ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
             ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
             return _log.Lines is [{ Level: "Warning" } line]
                    && line.Text == "[ArenaMode] Bot weapon magazine check failed; the bot is unchanged and further failures are not listed: InvalidOperationException: table gone"
-                   && before == JsonSerializer.Serialize(bot);
+                   && before == Shape(bot);
+        });
+        Check("a logger that throws costs no bot", () =>
+        {
+            Reset();
+            _log.Throws = true;
+            var bot = Bot(Weapon(W1, BoltRifle));
+            string before = Shape(bot);
+            ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
+            ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
+            return before == Shape(bot);
         });
         Check("without a template table nothing is written", () =>
         {
@@ -346,7 +405,8 @@ internal static class Program
             File.ReadAllText(System.IO.Path.Combine(database, "templates", "items.json")), options)!;
         var items = typed.ToDictionary(x => new MongoId(x.Key), x => x.Value);
 
-        var weapons = items.Values.Where(t => t.Properties?.ReloadMode != null && IsWeapon(items, t.Id)).ToList();
+        // Items only: the category nodes above the weapons carry a ReloadMode too and are never carried.
+        var weapons = items.Values.Where(t => t.Type == "Item" && t.Properties?.ReloadMode != null && IsWeapon(items, t.Id)).ToList();
         var withSlot = weapons.Where(t => t.Properties!.Slots?.Any(s => s.Name == "mod_magazine") == true).ToList();
         var barrelLoaders = weapons.Where(t => t.Properties!.ReloadMode == ReloadMode.OnlyBarrel).ToList();
         // Floors: a half-read database must not pass. Measured on SPT 4.1: 164 weapons, 148 with the slot, 15 barrel loaders.

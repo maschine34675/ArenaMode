@@ -95,31 +95,36 @@ internal static class ArenaBotWeaponMagazineCheck
            + $"Arena {mode} on {location}.";
 
     /// <summary>
-    /// Counts the reports of one raid, so that a generator that sends every bot of a pool that way cannot
+    /// Counts the reports of each raid, so that a generator that sends every bot of a pool that way cannot
     /// flood the log: the first <see cref="FullLines"/> of a raid are Warnings, the next one adds the line
-    /// that says so, and the rest is Debug. A new raid starts at one again. Bots are generated on several
-    /// threads at once.
+    /// that says so, and the rest is Debug. A new raid starts at one again. Several profiles can have a live
+    /// raid on one server and bots are generated on several threads at once, so every raid has its own count;
+    /// the last <see cref="RaidsKept"/> raids are remembered.
     /// </summary>
     internal sealed class ReportLimiter
     {
         internal const int FullLines = 25;
+        internal const int RaidsKept = 8;
 
         private readonly object _lock = new();
-        private string? _raid;
-        private int _count;
+        private readonly Dictionary<string, int> _counts = new(StringComparer.Ordinal);
+        private readonly Queue<string> _order = new();
 
         /// <summary>The number of this report within its raid, starting at 1.</summary>
         internal int Next(string? raid)
         {
+            string key = raid ?? string.Empty;
             lock (_lock)
             {
-                if (!string.Equals(_raid, raid, StringComparison.Ordinal))
+                if (!_counts.TryGetValue(key, out int count))
                 {
-                    _raid = raid;
-                    _count = 0;
+                    if (_order.Count >= RaidsKept)
+                        _counts.Remove(_order.Dequeue());
+                    _order.Enqueue(key);
                 }
 
-                return ++_count;
+                _counts[key] = ++count;
+                return count;
             }
         }
     }

@@ -44,11 +44,15 @@ $faults = @(
        Replace='|| !WeaponSlots.Contains(item.SlotId, StringComparer.OrdinalIgnoreCase)'; Failure='weapon slot id is exact' },
     @{ Name='root-id-compared-with-case'; Path=$check; Property='CheckSource';
        Find=$rootCompare; Replace='|| !string.Equals(item.ParentId, rootId, StringComparison.Ordinal))';
-       Failure='ids compare without case' },
+       Failure='equipment root id compares without case' },
     # ---- what counts as its magazine
     @{ Name='any-magazine-counts'; Path=$check; Property='CheckSource';
        Find='&& string.Equals(item.ParentId, weaponId, StringComparison.OrdinalIgnoreCase))'; Replace=')';
        Failure='magazine of another weapon does not count' },
+    @{ Name='magazine-parent-compared-with-case'; Path=$check; Property='CheckSource';
+       Find='&& string.Equals(item.ParentId, weaponId, StringComparison.OrdinalIgnoreCase))';
+       Replace='&& string.Equals(item.ParentId, weaponId, StringComparison.Ordinal))';
+       Failure='magazine parent id compares without case' },
     @{ Name='magazine-slot-ignores-case'; Path=$check; Property='CheckSource';
        Find='&& item.SlotId == MagazineSlot';
        Replace='&& string.Equals(item.SlotId, MagazineSlot, StringComparison.OrdinalIgnoreCase)'; Failure='magazine slot id is exact' },
@@ -63,9 +67,15 @@ $faults = @(
        Find="'{nickname}' ({role}, level {level})"; Replace='({role}, level {level})'; Failure='line names bot weapon slot and raid' },
     @{ Name='line-loses-the-weapon-id'; Path=$check; Property='CheckSource';
        Find='({finding.Weapon.Template})'; Replace='({finding.Weapon.Id})'; Failure='line names bot weapon slot and raid' },
-    @{ Name='counter-never-starts-again'; Path=$check; Property='CheckSource';
-       Find='if (!string.Equals(_raid, raid, StringComparison.Ordinal))'; Replace='if (_raid == null)';
+    @{ Name='raids-share-one-count'; Path=$check; Property='CheckSource';
+       Find='string key = raid ?? string.Empty;'; Replace='string key = string.Empty;';
        Failure='the next raid starts again' },
+    @{ Name='one-raid-forgets-the-other'; Path=$check; Property='CheckSource';
+       Find='internal const int RaidsKept = 8;'; Replace='internal const int RaidsKept = 1;';
+       Failure='two raids at once are counted apart' },
+    @{ Name='old-raids-never-forgotten'; Path=$check; Property='CheckSource';
+       Find='if (_order.Count >= RaidsKept)'; Replace='if (_order.Count < 0)';
+       Failure='old raids are forgotten' },
     # ---- the patch: when it looks at a bot at all
     @{ Name='gate-answer-ignored'; Path=$patch; Property='PatchSource';
        Find='out var mode, out var raid) != true)'; Replace='out var mode, out var raid) == null)';
@@ -80,6 +90,11 @@ $faults = @(
        Find='var inventory = __result.Inventory;';
        Replace='var inventory = __result.Inventory; if (__result.Info != null) __result.Info.Nickname = "renamed";';
        Failure='live raid names the bot once as a Warning' },
+    # An id is invisible to a plain JSON comparison (every MongoId serializes alike there): the comparison is by text.
+    @{ Name='bot-item-rewritten'; Path=$patch; Property='PatchSource';
+       Find='foreach (var finding in found)';
+       Replace='inventory.Items[0] = inventory.Items[0] with { Template = inventory.Items[^1].Template }; foreach (var finding in found)';
+       Failure='the bot that leaves is the bot that came' },
     # ---- what it writes
     @{ Name='role-from-the-request-only'; Path=$patch; Property='PatchSource';
        Find='__result.Info?.Settings?.Role ?? botGenerationDetails.Role,'; Replace='botGenerationDetails.Role,';
@@ -103,7 +118,10 @@ $faults = @(
        Failure='a failure costs one Warning and no bot' },
     @{ Name='failure-escapes'; Path=$patch; Property='PatchSource';
        Find='catch (Exception ex)'; Replace='catch (Exception ex) when (ex is not InvalidOperationException)';
-       Failure='a failure costs one Warning and no bot' }
+       Failure='a failure costs one Warning and no bot' },
+    @{ Name='logger-failure-escapes'; Path=$patch; Property='PatchSource';
+       Find='catch (Exception)'; Replace='catch (NotSupportedException)';
+       Failure='a logger that throws costs no bot' }
 )
 
 Push-Location $repo
@@ -128,7 +146,8 @@ try {
         'OnTheInstalledDatabaseTheRuleSplitsTheWeaponsBySlotAndNeverNamesABarrelLoader',
         'EveryLiveArenaRaidNamesTheBotOnceAsAWarning', 'OutsideTheLiveArenaRaidOfThisSessionAndMapTheBotIsNotLookedAt',
         'TheLiveRaidGateAnswersOnlyForTheExactSessionAndMapAndKeysEachRaid',
-        'ARaidListsTwentyFiveThenSaysSoOnceAndTheNextRaidStartsAgain', 'AFailureCostsOneWarningPerServerStartAndNoBot'
+        'ARaidListsTwentyFiveThenSaysSoOnceAndTheNextRaidStartsAgain', 'AFailureCostsOneWarningPerServerStartAndNoBot',
+        'RaidsAreCountedApartAndOnlyTheLastOnesAreRemembered', 'ALoggerThatThrowsCostsNoBot'
     "ARENA_BOT_WEAPON_MAGAZINE_XUNIT total=$($run.Total) passed=$($run.Passed) skipped=$($run.Skipped)"
     'ARENA_BOT_WEAPON_MAGAZINE_CHECKS_PASSED'
 }

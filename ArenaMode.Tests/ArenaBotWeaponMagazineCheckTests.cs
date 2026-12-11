@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text.Json;
 using ArenaMode.Server;
 using ArenaMode.Server.Patches;
 using ArenaMode.Server.Services;
@@ -143,7 +142,9 @@ public sealed class ArenaBotWeaponMagazineCheckTests : IDisposable
     {
         Assert.Single(Find(Weapon(W1, Rifle), Part(M1, W1, "MOD_MAGAZINE")));
         Assert.Empty(Find(Weapon(W1, Rifle, "firstprimaryweapon")));
+        // A MongoId prints in lower case; the parent id of a child is text and can come in either case.
         const string upper = "ABCDEFABCDEFABCDEFABCDEF";
+        Assert.Empty(Find(Weapon(upper, Rifle), Part(M1, upper, "mod_magazine")));
         Assert.Empty(Find(Weapon(upper, Rifle), Part(M1, upper.ToLowerInvariant(), "mod_magazine")));
         Assert.Single(Find(Weapon(W1, Rifle) with { ParentId = Root.ToString().ToUpperInvariant() }));
     }
@@ -174,7 +175,8 @@ public sealed class ArenaBotWeaponMagazineCheckTests : IDisposable
     /// <summary>
     /// The rule against every weapon of the installed database: with something in its magazine slot no weapon
     /// is found, and without it exactly the weapons that have the slot are, none of which reloads through its
-    /// barrel. Measured on SPT 4.1: 164 weapons, 148 with the slot, 15 barrel loaders, one test item with neither.
+    /// barrel. Measured on SPT 4.1: 164 weapons (items; the category nodes above them are left out), 148 with the
+    /// slot, 15 barrel loaders, one test item with neither.
     /// </summary>
     [SkippableFact]
     public void OnTheInstalledDatabaseTheRuleSplitsTheWeaponsBySlotAndNeverNamesABarrelLoader()
@@ -182,7 +184,9 @@ public sealed class ArenaBotWeaponMagazineCheckTests : IDisposable
         Skip.If(RepoFiles.ItemDatabase == null, "real item database required");
 
         var items = WeaponPoolFixture.LoadTemplates();
-        var weapons = items.Values.Where(t => t.Properties?.ReloadMode != null && WeaponPoolFixture.IsWeapon(items, t.Id)).ToList();
+        var weapons = items.Values
+            .Where(t => t.Type == "Item" && t.Properties?.ReloadMode != null && WeaponPoolFixture.IsWeapon(items, t.Id))
+            .ToList();
         Assert.True(weapons.Count >= 150, $"only {weapons.Count} weapons were loaded");
 
         var withSlot = weapons.Where(t => t.Properties!.Slots?.Any(s => s.Name == "mod_magazine") == true).ToList();
@@ -241,7 +245,7 @@ public sealed class ArenaBotWeaponMagazineCheckTests : IDisposable
     {
         Start(mode, protectedTeam);
         var bot = Bot(Weapon(W1, BoltRifle));
-        string before = JsonSerializer.Serialize(bot);
+        string before = Shape(bot);
 
         ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
 
@@ -251,7 +255,7 @@ public sealed class ArenaBotWeaponMagazineCheckTests : IDisposable
             + "weapon_bolt_rifle (a00000000000000000000002) in FirstPrimaryWeapon ", line.Text);
         Assert.EndsWith($" Arena {mode} on factory4_day.", line.Text);
         // Read only: the bot that leaves is the bot that came.
-        Assert.Equal(before, JsonSerializer.Serialize(bot));
+        Assert.Equal(before, Shape(bot));
     }
 
     [Fact]
@@ -343,13 +347,62 @@ public sealed class ArenaBotWeaponMagazineCheckTests : IDisposable
         Assert.Equal("Warning", Assert.Single(_log.Lines).Level);
     }
 
+    /// <summary>
+    /// Several profiles can have a live Arena raid on one server, and their bots are generated in turns: each
+    /// raid keeps its own count, and only the last raids are remembered.
+    /// </summary>
+    [Fact]
+    public void RaidsAreCountedApartAndOnlyTheLastOnesAreRemembered()
+    {
+        var limiter = new ArenaBotWeaponMagazineCheck.ReportLimiter();
+        for (int i = 1; i <= 30; i++)
+        {
+            Assert.Equal(i, limiter.Next("a"));
+            Assert.Equal(i, limiter.Next("b"));
+        }
+
+        // "a" is the oldest: it is forgotten when one raid more than are kept has been seen, "b" is not yet.
+        Assert.Equal(8, ArenaBotWeaponMagazineCheck.ReportLimiter.RaidsKept);
+        for (int i = 0; i < ArenaBotWeaponMagazineCheck.ReportLimiter.RaidsKept - 1; i++)
+            Assert.Equal(1, limiter.Next("later-" + i));
+        Assert.Equal(31, limiter.Next("b"));
+        Assert.Equal(1, limiter.Next("a"));
+
+        // A raid without a key is one raid too.
+        var unnamed = new ArenaBotWeaponMagazineCheck.ReportLimiter();
+        Assert.Equal(1, unnamed.Next(null));
+        Assert.Equal(2, unnamed.Next(null));
+        Assert.Equal(1, unnamed.Next("a"));
+    }
+
+    /// <summary>A log sink that throws must not cost the bot: neither the report nor the failure line may escape.</summary>
+    [Fact]
+    public void ALoggerThatThrowsCostsNoBot()
+    {
+        Start();
+        ArenaContext.Logger = DispatchProxy.Create<ISptLogger<PatchManager>, ThrowingLogger>();
+        var bot = Bot(Weapon(W1, BoltRifle));
+        string before = Shape(bot);
+
+        ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
+        ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
+
+        Assert.Equal(before, Shape(bot));
+    }
+
+    public class ThrowingLogger : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+            => throw new InvalidOperationException("log sink");
+    }
+
     [Fact]
     public void AFailureCostsOneWarningPerServerStartAndNoBot()
     {
         Start();
         ArenaContext.FindTemplate = _ => throw new InvalidOperationException("table gone");
         var bot = Bot(Weapon(W1, BoltRifle));
-        string before = JsonSerializer.Serialize(bot);
+        string before = Shape(bot);
 
         ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
         ArenaBotWeaponMagazinePatch.Postfix(Session, Details(), bot);
@@ -358,7 +411,7 @@ public sealed class ArenaBotWeaponMagazineCheckTests : IDisposable
         Assert.Equal("Warning", line.Level);
         Assert.Equal("[ArenaMode] Bot weapon magazine check failed; the bot is unchanged and further failures are "
             + "not listed: InvalidOperationException: table gone", line.Text);
-        Assert.Equal(before, JsonSerializer.Serialize(bot));
+        Assert.Equal(before, Shape(bot));
     }
 
     [Fact]
@@ -435,6 +488,18 @@ public sealed class ArenaBotWeaponMagazineCheckTests : IDisposable
 
     private static Item Weapon(string id, MongoId template, string slot = "FirstPrimaryWeapon")
         => new() { Id = new MongoId(id), Template = template, ParentId = Root.ToString(), SlotId = slot };
+
+    /// <summary>
+    /// Everything of the bot the postfix can reach, as text. System.Text.Json without SPT's converters writes
+    /// every MongoId as {"IsEmpty":false}, so a serialized bot would not show a swapped id or template.
+    /// </summary>
+    private static string Shape(BotBase bot)
+        => string.Join("\n", new[]
+            {
+                $"{bot.Id}|{bot.Info?.Nickname}|{bot.Info?.Level}|{bot.Info?.Side}|{bot.Info?.Settings?.Role}",
+                $"{bot.Inventory?.Equipment}|{bot.Inventory?.Items?.Count}",
+            }
+            .Concat((bot.Inventory?.Items ?? []).Select(i => $"{i.Id}|{i.Template}|{i.ParentId}|{i.SlotId}")));
 
     private static BotBase Bot(params Item[] items) => new()
     {

@@ -71,10 +71,17 @@ public sealed class ArenaBotWeaponMagazinePatch : AbstractPatch
         }
         catch (Exception ex)
         {
-            if (Interlocked.Exchange(ref _failed, 1) == 0)
-                ArenaContext.Logger?.Warning(
-                    "[ArenaMode] Bot weapon magazine check failed; the bot is unchanged and further failures are "
-                    + $"not listed: {ex.GetType().Name}: {ex.Message}");
+            try
+            {
+                if (Interlocked.Exchange(ref _failed, 1) == 0)
+                    ArenaContext.Logger?.Warning(
+                        "[ArenaMode] Bot weapon magazine check failed; the bot is unchanged and further "
+                        + $"failures are not listed: {ex.GetType().Name}: {ex.Message}");
+            }
+            catch (Exception)
+            {
+                // A log sink that throws must not cost the bot either.
+            }
         }
     }
 
