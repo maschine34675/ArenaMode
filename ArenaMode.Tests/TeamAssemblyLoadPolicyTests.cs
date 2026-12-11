@@ -324,12 +324,12 @@ public sealed class TeamAssemblyLoadPolicyTests
     }
 
     /// <summary>
-    /// Both switches ship off: with these defaults <see cref="TeamAssemblyLoadPolicy.Wanted"/> and
-    /// <see cref="TeamAssemblyLoadPolicy.WantedStepBudget"/> ask for nothing. Read from the source, because the
-    /// settings class binds against BepInEx and is not part of this project.
+    /// What ships: the bundle limit lifted to 8 while the teams assemble and never outside the window, and the
+    /// step budget off, so <see cref="TeamAssemblyLoadPolicy.WantedStepBudget"/> asks for nothing. Read from the
+    /// source, because the settings class binds against BepInEx and is not part of this project.
     /// </summary>
     [Fact]
-    public void BothSwitchesShipOff()
+    public void TheBundleLimitShipsLiftedToEightAndTheStepBudgetOff()
     {
         string settings = File.ReadAllText(Path.Combine(RepoFiles.Root, "ArenaMode.Client", "Config", "Settings.cs"));
 
@@ -340,7 +340,9 @@ public sealed class TeamAssemblyLoadPolicyTests
 
         int shippedLimit = int.Parse(limit.Groups[1].Value.Trim(), CultureInfo.InvariantCulture);
         float shippedBudget = float.Parse(budget.Groups[1].Value.Trim().TrimEnd('f'), CultureInfo.InvariantCulture);
-        Assert.Equal(0, TeamAssemblyLoadPolicy.Wanted(true, shippedLimit));
+        Assert.Equal(8, shippedLimit);
+        Assert.Equal(8, TeamAssemblyLoadPolicy.Wanted(true, shippedLimit));
+        Assert.Equal(0, TeamAssemblyLoadPolicy.Wanted(false, shippedLimit));
         Assert.Equal(0f, TeamAssemblyLoadPolicy.WantedStepBudget(true, shippedBudget));
     }
 }

@@ -317,7 +317,7 @@ internal static class ArenaConfigMenuLayout
         new Section("Diagnostics", true,
             I("DeveloperMode", "Developer Mode"),
             I("LogDamageExceptions", "Log Damage Exceptions"),
-            I("TeamAssemblyBundleLoads", "Team Assembly: Bundles At Once (Experimental)"),
+            I("TeamAssemblyBundleLoads", "Team Assembly: Bundles At Once"),
             I("TeamAssemblyStepBudget", "Team Assembly: Step Budget (x, Experimental)")),
         new Section("Development - Area outline", true,
             I("Enabled", "Area Outline Capture"),

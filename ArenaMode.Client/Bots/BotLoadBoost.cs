@@ -35,9 +35,9 @@ namespace ArenaMode.Bots;
 /// (BundleLock.MaxConcurrentOperations = 1, TarkovApplication.cs:3017, back
 /// to unlimited when the raid is left; EasyBundle.LoadingCoroutine waits its
 /// turn and holds the lock for the whole load). Both teams' loads queue
-/// behind that lock. Nothing here touches it. A developer measurement can
-/// lift it for the length of a team assembly and give that window its own
-/// step budget (Performance/TeamAssemblyLoad.cs; both ship off).
+/// behind that lock. Nothing here touches it. Performance/TeamAssemblyLoad.cs
+/// lifts it for the length of a team assembly (ships at 8) and can give that
+/// window its own step budget (a developer measurement, ships off).
 ///
 /// That is the disproportion in the logs. On the machine that ran the raid
 /// at 105-116 fps, a bot cost 0.4-2 s after the first pair and the whole kit

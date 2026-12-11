@@ -10,9 +10,10 @@ using UnityEngine;
 namespace ArenaMode.Performance;
 
 /// <summary>
-/// Developer measurement (2026-12-11): how the teams of a Team Deathmatch or Domination match load while they
-/// assemble, and two switches that change it for that window only. Both ship off; with both off this writes
-/// nothing and only leaves one Debug line per assembly.
+/// How the teams of a Team Deathmatch or Domination match load while they assemble (2026-12-11), and two
+/// settings that change it for that window only. The bundle limit ships lifted to 8; the step budget is a
+/// developer measurement and ships off. At a bundle limit of 1 and a step budget of 0 this writes nothing and
+/// only leaves one Debug line per assembly.
 ///
 /// Why. Once a raid has started the game lets ONE asset bundle load at a time in the whole process
 /// (<c>BundleLock.MaxConcurrentOperations = 1</c>; in the loading screen the same loader runs unlimited). A bot's
@@ -175,6 +176,6 @@ internal static class TeamAssemblyLoad
     {
         if (_loggedFailure) return;
         _loggedFailure = true;
-        Plugin.ModLogger.LogWarning($"Team assembly loading measurement failed (silenced for this raid): {ex.Message}");
+        Plugin.ModLogger.LogWarning($"Team assembly loading failed (silenced for this raid): {ex.Message}");
     }
 }

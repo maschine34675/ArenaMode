@@ -4,7 +4,7 @@ using System.Globalization;
 namespace ArenaMode.Performance;
 
 /// <summary>
-/// The decisions of the team-assembly loading experiment (2026-12-11, developer measurement; contract in
+/// The decisions of team-assembly loading (2026-12-11; contract in
 /// docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md, section D). Pure, so the tests can drive it; the
 /// Unity-facing half is <see cref="TeamAssemblyLoad"/>.
 ///
@@ -14,7 +14,7 @@ namespace ArenaMode.Performance;
 ///
 /// The game owns that number: unlimited outside a raid, 1 from just before the raid starts until the raid is left
 /// (TarkovApplication.cs:813, 2896, 3017 and 3071 in the decompile). It never writes it during a raid. Three rules
-/// keep the experiment from ever owning it.
+/// keep this mod from ever owning it.
 ///
 /// It is lifted only from the game's in-raid value. Any other number found there is somebody else's (the game
 /// outside a raid, another mod) and is left alone.
