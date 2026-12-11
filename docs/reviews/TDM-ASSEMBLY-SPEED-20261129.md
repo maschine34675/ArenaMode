@@ -403,18 +403,19 @@ game in the same session, without EngineFixes: [report](../reports/2026-12/GPU-E
 ## Native run on a second, slower host (2026-12-11, SPT-GPU-1)
 
 SPT-GPU-1 has four cores (Xeon E-2314, no hyper-threading), 32 GB RAM, an RTX A2000 with 5.6 GB of graphics memory and a
-SATA SSD (SPT-GPU-2 above: 12 GB of graphics memory). It has no Arena installation, so the map is Factory. Everything
-ran in the normal session, hosted by the normal server: with the whitelist of `feature/assembly-followups` nothing
-installed there keeps Arena out of it (HiredOpsMapPort is installed; three "version differs from reviewed" notes, no
-conflict). 10v10 (19 bot requests), each match left right after it went live, 60 s in the menu before the next; a value
-other than the default was set through the bridge with `persist=false`. Process 1 ran the installed release build
-`0.7.0+c248c77e`, which cannot lift the limit; processes 2 to 4 the test build `0.7.0+91671a91`, installed for the run.
-The release build and the `.cfg` were put back from `D:\SPT41-Backups\assembly-followups\20261211-212222` afterwards and
-compared by hash on the VM and on both hosts. Assembly is `Arena match started` to `Assembling -> Countdown`; frame
-numbers and shares are from the window's own summary line. Evidence (ignored, main checkout):
-`artifacts/assembly-followups-20261211/native/<row>/match-<n>/` with the log export and the report of every match,
-`hostlog/` (server log, APBS's generation record) and `scripts/` (`matches-host1.sh`, `make_scenarios.py`,
-`followup_table.py`).
+SATA SSD (SPT-GPU-2 above: 12 GB of graphics memory); that was read from the host, the evidence files hold only the core
+count and the RAM. It has no Arena installation, so the map is Factory. Everything ran in the normal session, hosted by
+the normal server: with the whitelist of `feature/assembly-followups` nothing installed there keeps Arena out of it
+(HiredOpsMapPort is installed; three "version differs from reviewed" notes, no conflict). 10v10 (19 bot requests), each
+match left right after it went live, 60 s in the menu before the next; a value other than the default was set through
+the bridge with `persist=false`. Process 1 ran the installed release build `0.7.0+c248c77e`, which cannot lift the
+limit; processes 2 to 4 the test build `0.7.0+91671a91`, installed for the run (the product versions of the installed
+files; the logs show 0.7.0 and the file's time only). The release build and the `.cfg` were put back from
+`D:\SPT41-Backups\assembly-followups\20261211-212222` afterwards and compared by hash on the VM and on both hosts.
+Assembly is `Arena match started` to `Assembling -> Countdown`; frame numbers and shares are from the window's own
+summary line. Evidence (ignored, main checkout): `artifacts/assembly-followups-20261211/native/<row>/match-<n>/` with
+the log export and the report of every match, `hostlog/` (server log, APBS's generation record) and `scripts/`
+(`matches-host1.sh`, `make_scenarios.py`, `followup_table.py`).
 
 | Process, matches | Build | Bundle limit | Mode | Assembly, in the order run | Mean frame in the window | Share of the window at the limit |
 |---|---|---|---|---|---|---|
@@ -437,11 +438,14 @@ numbers and shares are from the window's own summary line. Evidence (ignored, ma
 - **Frames are not longer here.** The window runs at 29 to 44 ms a frame at 8 and at 34 ms at 1, and its longest frame
   is 0.7 to 1.0 s at 8 and 0.7 s at 1 (ArenaMapPort's pass does not run on Factory).
 - **Above 8.** 16 is 8 again (43.9 and 42.2 s). 32 was faster in four of five assemblies (31.1 to 34.4 s, one 54.2 s):
-  at 8 the window still stands at the limit for 20 to 44 % of its length on this host, at 32 for 2 to 6 %.
+  at 8 the window still stands at the limit for 20 to 44 % of its length on this host, at 32 for 2 to 6 %. The longest
+  frame of a window grows with the limit: 0.7 to 1.0 s at 8, 0.8 and 1.3 s at 16, 0.7 to 1.5 s at 32.
 - **One crash of the game, in an assembly at 32.** In the ninth match of process 2 (7 of 19 bots admitted, 22:22:43) the
-  game died with an access violation in `UnityPlayer.dll` (offset 0x5de6b1) on a worker thread: no managed frame,
-  nothing unusual in the BepInEx log before it. EFT's own `errors.log` has `Mip 0 waiting timeout` lines seconds before
-  it, but every assembly on this host writes those, at every limit and with the release build. 2.7 GB of graphics memory
+  game died with an access violation inside `UnityPlayer.dll` (offset 0x5de6b1). The stack in Player.log holds frames of
+  `UnityPlayer.dll` only, no managed frame and none of the game's executable, which points to one of the engine's own
+  threads; nothing unusual stands in the BepInEx log before it. EFT's own `errors.log` has a burst of `Mip 0 waiting
+  timeout` lines seconds before it, but such bursts came in 22 of the evening's 29 matches, at limits of 1, 8, 16 and 32
+  and with the release build as well (`hostlog/eft-errors/`), so they do not mark the crash. 2.7 GB of graphics memory
   and 6.6 GB of RAM were free before that match. It did not come back: four more assemblies at 32 in a fresh process, 16
   at 8, two at 16, and none of the 24 lifted matches on SPT-GPU-2 (8, 16 and 64) crashed. Windows records one other
   crash of the game on this host in 120 days (2026-09-05, another address). The cause was not found, and whether the
@@ -449,14 +453,16 @@ numbers and shares are from the window's own summary line. Evidence (ignored, ma
   BepInEx log, EFT's errors.log, the Windows error report).
 - **A match played to its end** (process 3, match 12: Team Deathmatch to 25 kills, 281 s live, BEAR 25:17): the limit
   went 1 -> 8 -> 1 around a 46.1 s window as in every other match, with no Warning or Error of ArenaMode and no SAIN
-  exception. The Unity errors of the evening are not ArenaMode's: a video read error in loading screens
-  (`WindowsVideoMedia error 0xc00d4a3e`) and `CollisionMeshData couldn't be created` for one part's mesh.
+  exception. The only Error lines of that match are Unity's: a video read error (`WindowsVideoMedia error 0xc00d4a3e`,
+  three times during play; the same error came in a loading screen earlier in the process) and `CollisionMeshData
+  couldn't be created` for the mesh of one weapon part.
 - **Memory.** The automatic bundle release gave back every hold after every match of the test build ("the next raid
   would leave too little video memory free": 2.3 to 3.2 GB are free before a raid on this card). Free RAM fell from 12.7
   to 6.1 GB over the ten matches of process 3, and the process stood at 22 GB after twelve; when the release ran after
   the match played to its end, 2.2 GB of RAM and no graphics memory were free.
 - **The server side.** The rifle of the incident went onto APBS's weapon blacklist in the installation that afternoon.
   In the normal server's log of the evening (29 raids) there is no AXMC (`627e14b21713922ded6f2c15`) and no `Unable to
-  find magazine` pair, and APBS's record of its last 1000 PMC bots holds no AXMC. The server start with the test build
-  enabled `ArenaBotWeaponMagazinePatch` without its "unavailable" Warning, and the check wrote nothing in 25 raids: no
-  weapon without a magazine came up, so the Warning itself was not seen in the game.
+  find magazine` pair, and APBS's record of its last 1000 PMC bots holds no AXMC. The server started with the test build
+  without `Bot weapon magazine check unavailable`, the Warning its start writes when the patch cannot be enabled (no
+  line shows a patch enabled by name), and the check wrote nothing in 25 raids: no weapon without a magazine came up, so
+  the Warning itself was not seen in the game.

@@ -952,12 +952,12 @@ Traps met while building it:
   Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and 19 to 23 s at 4, against 46 to 74 s at the game's
   own limit; a Factory 10v10 assembly on the slower SPT-GPU-1 (four cores, a 6 GB card) took 35 to 52 s at 8 against 120
   to 206 s. Nothing is gained beyond about 8 on SPT-GPU-2; on SPT-GPU-1 32 was a little faster, and the one crash of the
-  game in that run (an access violation in `UnityPlayer.dll` on a worker thread, cause not found) came in an assembly at
-  32. Neither the async upload priority nor the scheduler's step budget adds anything (ten times the budget is slower).
-  One of 24 lifted matches had 382 SAIN exceptions; no path from the lift to them was found, and their likely cause is
-  made on the server ("SAIN stops ticking" and "A bot weapon can arrive without a magazine" below). Compare assembly
-  times only between matches of the same position in a fresh game process. Numbers and the open points: [review,
-  D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+  game in that run (an access violation inside `UnityPlayer.dll`, no managed frame in its stack, cause not found) came
+  in an assembly at 32. Neither the async upload priority nor the scheduler's step budget adds anything (ten times the
+  budget is slower). One of 24 lifted matches had 382 SAIN exceptions; no path from the lift to them was found, and
+  their likely cause is made on the server ("SAIN stops ticking" and "A bot weapon can arrive without a magazine"
+  below). Compare assembly times only between matches of the same position in a fresh game process. Numbers and the open
+  points: [review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
 - **The longest frame of a Fort assembly is ArenaMapPort's (2026-12-11).** Its indoor surface pass runs in one frame 4.3
   to 5.3 s after the match start and takes 0.6 to 1.3 s there (`[IndoorSurface] map=arena_prison enabled=False meshes=0
   ... elapsedMs=...`, in 28 of 28 matches), with every setting of ArenaMode. A "max frame" of about a second in a probe
