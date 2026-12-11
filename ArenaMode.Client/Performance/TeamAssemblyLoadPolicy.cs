@@ -5,7 +5,7 @@ namespace ArenaMode.Performance;
 
 /// <summary>
 /// The decisions of the team-assembly loading experiment (2026-12-11, developer measurement; contract in
-/// docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md, "Bundle limit experiment"). Pure, so the tests can drive it; the
+/// docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md, section D). Pure, so the tests can drive it; the
 /// Unity-facing half is <see cref="TeamAssemblyLoad"/>.
 ///
 /// What it decides: what may be written to the game's in-raid bundle limit

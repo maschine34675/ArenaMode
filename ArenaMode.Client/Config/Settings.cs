@@ -627,14 +627,15 @@ public static class Settings
                 "EXPERIMENTAL, developer measurement, off at 1. How many asset bundles may load at the same time while the " +
                 "teams of a Team Deathmatch or Domination match assemble. The game allows one at a time once a raid has " +
                 "started (and any number in the loading screen); this lifts that limit for the assembly only and hands it " +
-                "back at the countdown. More at once needs more memory at the same moment. Read every frame of the assembly.",
+                "back at the countdown. Measured on one host: a quarter of the assembly time at 8, nothing more beyond it. " +
+                "Read every frame of the assembly.",
                 new AcceptableValueRange<int>(1, 256)));
         TeamAssemblyStepBudget = config.Bind("Diagnostics", "TeamAssemblyStepBudget", 0f,
             new ConfigDescription(
                 "EXPERIMENTAL, developer measurement, off at 0. Replaces Bot Load Boost Budget while the teams assemble, " +
                 "beyond that setting's range (a multiple of half the target frame: at a 120 fps limit 10 = 40 ms a frame). " +
-                "Expected to slow loading down rather than speed it up, because every wait that costs a frame then costs " +
-                "a frame of that length; it exists to measure exactly that. Acts only while Bot Load Boost holds the " +
+                "Measured: 10 is slower and 0.25 no faster, because every wait that costs a frame then costs a frame of " +
+                "that length. Acts only while Bot Load Boost holds the " +
                 "scheduler (the assembly's Debug summary says for how long).",
                 new AcceptableValueRange<float>(0f, 50f)));
         AreaCaptureEnabled = config.Bind("Development - Area outline", "Enabled", false,
@@ -955,8 +956,8 @@ public static class Settings
             1f,
             new ConfigDescription(
                 "Loading time granted per frame while boosted, as a multiple of half the target " +
-                "frame (at a 120 fps limit, 1.0 = 4 ms; the value scales with the limit). Untested " +
-                "above 1: on the scheduler's arithmetic only instantiation-bound steps get faster, " +
+                "frame (at a 120 fps limit, 1.0 = 4 ms; the value scales with the limit). Not faster " +
+                "above 1 when measured (3 and 10): only instantiation-bound steps get faster, " +
                 "while every asynchronous wait still costs at least one frame and that frame is " +
                 "longer by the extra budget. 3 is the game's own loading-screen value.",
                 new AcceptableValueRange<float>(0.25f, 3f)));

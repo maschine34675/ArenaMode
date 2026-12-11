@@ -17,7 +17,8 @@ namespace ArenaMode.Performance;
 /// Why. Once a raid has started the game lets ONE asset bundle load at a time in the whole process
 /// (<c>BundleLock.MaxConcurrentOperations = 1</c>; in the loading screen the same loader runs unlimited). A bot's
 /// load requests all of its bundles at once and then waits for them one after another, each a chain of steps that
-/// cost a frame apiece, so an assembly is bound by frames times bundles, not by the processor or the disk. Nothing
+/// cost a frame apiece, so at the limit of 1 an assembly waits on that queue (measured on one host: a quarter of
+/// the time at 8 or more; what bounds the rest is not separated, see the review's native run). Nothing
 /// in the game relies on the 1 for correctness: dependency order comes from the dependency graph, which starts a
 /// bundle only once what it depends on is loaded, and the lock is a bare counter.
 ///
