@@ -33,7 +33,7 @@ namespace ArenaMode.Performance;
 ///
 /// Diagnostics/TeamAssemblyStepBudget replaces the load boost's step budget for the window (read by
 /// <see cref="ArenaMode.Bots.BotLoadBoost"/>). It exists to measure the idea "the frame rate does not matter while
-/// the teams assemble". On the scheduler's arithmetic it should make things worse, not better: a waiting step
+/// the teams assemble". Measured: ten times the budget is slower and a quarter is no faster. A waiting step
 /// re-queues itself, so the scheduler spins on it until the budget is spent, and every wait that costs a frame
 /// then costs a frame of that length. It acts only while the load boost holds the scheduler's force mode (not
 /// with the boost off, inside its delay, after its budget guard tripped, or under the game's own force mode);

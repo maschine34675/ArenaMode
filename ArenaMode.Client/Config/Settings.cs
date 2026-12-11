@@ -634,8 +634,8 @@ public static class Settings
             new ConfigDescription(
                 "EXPERIMENTAL, developer measurement, off at 0. Replaces Bot Load Boost Budget while the teams assemble, " +
                 "beyond that setting's range (a multiple of half the target frame: at a 120 fps limit 10 = 40 ms a frame). " +
-                "Measured: 10 is slower and 0.25 no faster, because every wait that costs a frame then costs a frame of " +
-                "that length. Acts only while Bot Load Boost holds the " +
+                "Measured: 10 is slower, because every wait that costs a frame then costs a frame of that length, and " +
+                "0.25 is no faster. Acts only while Bot Load Boost holds the " +
                 "scheduler (the assembly's Debug summary says for how long).",
                 new AcceptableValueRange<float>(0f, 50f)));
         AreaCaptureEnabled = config.Bind("Development - Area outline", "Enabled", false,
@@ -957,7 +957,8 @@ public static class Settings
             new ConfigDescription(
                 "Loading time granted per frame while boosted, as a multiple of half the target " +
                 "frame (at a 120 fps limit, 1.0 = 4 ms; the value scales with the limit). Not faster " +
-                "above 1 when measured (3 and 10): only instantiation-bound steps get faster, " +
+                "at 3 in the one run that measured it: on the scheduler's arithmetic only " +
+                "instantiation-bound steps get faster, " +
                 "while every asynchronous wait still costs at least one frame and that frame is " +
                 "longer by the extra budget. 3 is the game's own loading-screen value.",
                 new AcceptableValueRange<float>(0.25f, 3f)));
