@@ -23,6 +23,7 @@ public sealed class PatchManager(
     OrdinaryRaidLifecycleService ordinaryRaids,
     MatchBotDetailsCacheService matchBotCache,
     SPTarkov.Server.Core.Models.Spt.Tables.LocationTable locationTable,
+    SPTarkov.Server.Core.Models.Spt.Tables.TemplateTable templateTable,
     IReadOnlyList<SptMod> loadedMods,
     SPTarkov.Server.Core.Utils.JsonUtil jsonUtil,
     ISptLogger<PatchManager> logger) : IOnLoad
@@ -36,6 +37,7 @@ public sealed class PatchManager(
         ArenaContext.OrdinaryRaids = ordinaryRaids;
         ArenaContext.MatchBotCache = matchBotCache;
         ArenaContext.Logger = logger;
+        ArenaContext.FindTemplate = id => templateTable.Items is { } items && items.TryGetValue(id, out var item) ? item : null;
         ArenaRewardLifecycle.Initialize(snapshots, jsonUtil);
         // Before ArenaStartLocalRaidPatch is enabled below: its refusal of
         // non-Arena starts on the Arena session server reads this. A failed probe
@@ -76,6 +78,14 @@ public sealed class PatchManager(
         new ArenaBotTierScalePatch().Enable();
         ApbsBotTierCompatibility.TryEnable(loadedMods);
         new ArenaTeamDeathmatchArmbandPatch().Enable();
+        // Diagnostics that only read: a patch that cannot be applied must not keep the server from starting.
+        try { new ArenaBotWeaponMagazinePatch().Enable(); }
+        catch (Exception ex)
+        {
+            logger.Warning(
+                "[ArenaMode] Bot weapon magazine check unavailable; bots without a magazine are not named "
+                + $"({ex.GetType().Name}: {ex.Message}).");
+        }
         AbstractPatch[] pitFireTeamFilePatches =
         [
             new ArenaPitFireTeamTextWritePatch(),

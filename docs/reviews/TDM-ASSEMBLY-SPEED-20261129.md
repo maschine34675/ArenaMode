@@ -337,18 +337,29 @@ found this:
   nothing on the client names the bot or its weapon. What was found is made on the server, before any bundle loads; the
   bundle limit changes when bots are created and become active, not their items.
 
+**Built on the owner's word (2026-12-11): the check that only logs.** `ArenaBotWeaponMagazinePatch`, a postfix on
+`BotGenerator.PrepareAndGenerateBot` (the target of the team armband patch: the bot is finished and APBS's inventory is
+in it), writes one Warning for every weapon of a bot of a live Arena raid that needs a magazine and has none: the bot's
+name, role and level, the weapon's template name and id, its equipment slot, the mode and the map. A weapon needs a
+magazine when it does not reload through its barrel and its template has a `mod_magazine` slot; internal magazines are
+not exempt (the AXMC has one, in a slot its template does not require). It reads only, in every mode and with a
+protected team as well, and looks at no bot outside the live Arena raid of exactly this session and map. The first 25 of
+a raid are Warnings, the rest Debug. The rule and its mutants are in `ArenaBotWeaponMagazineCheck` and
+tools/BotWeaponMagazineChecks; no generated bot with such a weapon was kept anywhere, so the rule is checked against
+hand-made bots and every weapon of the installed database.
+
 Not built and not changed, each the owner's decision: a guard (smallest: a prefix on SAIN's `CalcAmmoRatio` in
-`ArenaMode.BigBrainCompat` that answers 0 for a missing magazine, with one warning naming the bot and its weapon); a
-check that only logs, on the Arena server next to the team loadout, where the bot's name and its weapons are known;
-keeping the Arena server log and `pmc_generation.json` of every session; and outside ArenaMode an entry for the AXMC in
-the `weaponBlacklist` of APBS's `blacklists.json` (it is in the pmcUSEC and scav pools of tiers 4 to 7) or a corrected
-conflict list in WTT-Armory's file.
+`ArenaMode.BigBrainCompat` that answers 0 for a missing magazine, with one warning naming the bot and its weapon);
+keeping the private Arena server's log and `pmc_generation.json` of every separate Arena session (there the Warning
+above is in that log; a raid hosted by the normal server writes it to the normal server's log, which is kept); and
+outside ArenaMode an entry for the AXMC in the `weaponBlacklist` of APBS's `blacklists.json` (it is in the pmcUSEC and
+scav pools of tiers 4 to 7) or a corrected conflict list in WTT-Armory's file.
 
 **Shipped at 8 on the owner's decision (2026-12-11, `b88b1948`), with this not done:** a run on Domination, on a second
 map, on a host with a slower disk or less memory (the run's host has 32 GB RAM and 12 GB graphics memory), and a match
 played to its end with the limit lifted. The error above has a likely cause that is made on the server before any bundle
-loads, but its bot was not identified, and neither the logging check nor the guard is built. 1 restores the game's
-behaviour.
+loads, but its bot was not identified; the logging check was built afterwards (above), the guard is not. 1 restores the
+game's behaviour.
 
 **What is left at a limit of 8 or more.** Numbers over the 11 matches of the four rows without another setting (c10,
 c03, c04, c05), from `scripts/remaining_recompute.py` in the evidence folder. The reading is from the log exports and

@@ -1081,6 +1081,13 @@ into free capacity. New full-map totals require exact quiet-clone validation on
 the server, not just the existing bounded-area check. See docs/reviews/PARTICIPANTS-REVIEW.md
 and docs/reviews/SOLO-POPULATION-REVIEW.md before changing this admission contract.
 
+`ArenaBotWeaponMagazinePatch` (server, 2026-12-11) reads every bot generated for a live Arena raid and names a weapon
+without a magazine as a Warning. It is a diagnostic and stays one: read only (the result is not a `ref` parameter and
+nothing of the bot is assigned), bound to `ArenaSessionService.TryGetLiveRaid` (exact session and map, every mode, a
+protected team as well), and never the place where a bot's weapon is repaired. Whatever changes a bot binds through the
+narrower contexts (`TryGetTeamDeathmatchBotContext`, `TryGetBotTierContext`). Rule, reason and mutants:
+tools/BotWeaponMagazineChecks.
+
 Bot locomotion has independent Arena-only walk/sprint controls. Read
 docs/reviews/BOT-MOVEMENT-REVIEW.md before changing the native motion/cap bracket or SAIN door
 guard; preserve exact live body identity, native collision and finalizer cleanup.

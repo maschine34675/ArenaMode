@@ -965,15 +965,18 @@ Traps met while building it:
   try/catch around its loop: such a bot throws in every frame in which SAIN asks, and the bots after it in the loop get
   no SAIN tick in those frames (read in the source). Seen once (2026-12-11): 382 exceptions at up to 67 a second, until
   the match was left; the bot was not identified. A log full of `get_MaxBulletCount` traces is this, not a broken build.
-- **A bot weapon can arrive without a magazine, and the server says so only at Debug (2026-12-11).** APBS (2.4.1) leaves
-  an optional `mod_magazine` slot empty when every magazine of its pool conflicts with a part already on the weapon.
-  `Unable to find magazine for weapon: <id> <name>, using mag template default: <id>` in the server log marks such a
-  weapon; the "default" in it is only the type of the spare magazines. With WTT-Armory installed this happens to the
-  game's own AXMC (seen at APBS tier 7, the Arena's Maximum difficulty; the AXMC is in the pmcUSEC pools from tier 4
+- **A bot weapon can arrive without a magazine, and the bot generator says so only at Debug (2026-12-11).** APBS (2.4.1)
+  leaves an optional `mod_magazine` slot empty when every magazine of its pool conflicts with a part already on the
+  weapon. `Unable to find magazine for weapon: <id> <name>, using mag template default: <id>` in the server log marks
+  such a weapon; the "default" in it is only the type of the spare magazines. With WTT-Armory installed this happens to
+  the game's own AXMC (seen at APBS tier 7, the Arena's Maximum difficulty; the AXMC is in the pmcUSEC pools from tier 4
   up): WTT's .300 WM barrel lists the game's .338 bolt as conflicting and, by the code read, is added to the game's
   receiver; the bolt taken instead blocks the only magazine of the pool. No WTT weapon itself was found faulty. It is
   the likely source of the SAIN exceptions above, and it is made on the server before any bundle loads, by neither
-  ArenaMode's code nor the bundle limit. Naming the bot needs the server side, and the Arena server tree
+  ArenaMode's code nor the bundle limit. Naming the bot needs the server side: since 2026-12-11 ArenaMode's server mod
+  writes `Bot weapon without a magazine: '<name>' ... carries <weapon> ...` as a Warning for every such weapon of a live
+  Arena raid (`docs/LOGGING.md`), and nothing on the client names it. That line is in the log of the server that hosts
+  the raid. The normal server keeps its logs; in a separate Arena session it is the private server's log, and that tree
   (`%LOCALAPPDATA%\maschine-ArenaMode\session\server`) is rebuilt on every enter: copy `user\logs\spt\arena-spt-*.log`
   and `user\mods\acidphantasm-progressivebotsystem\logs\pmc_generation.json` from it before the next enter. [Review,
   D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).

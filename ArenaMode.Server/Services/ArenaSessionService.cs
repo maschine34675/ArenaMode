@@ -1739,6 +1739,30 @@ public class ArenaSessionService
     }
 
     /// <summary>
+    /// Whether a request belongs to the live Arena raid of exactly this session on this map: every mode, with
+    /// or without a protected team. For diagnostics that only read (ArenaBotWeaponMagazinePatch); whatever
+    /// changes a bot binds through the narrower contexts above. <paramref name="raid"/> is the same for every
+    /// request of one raid and differs from every other raid's.
+    /// </summary>
+    internal bool TryGetLiveRaid(MongoId sessionId, string? location, out string? mode, out string? raid)
+    {
+        mode = null;
+        raid = null;
+        if (string.IsNullOrEmpty(location))
+            return false;
+        lock (_lock)
+        {
+            if (!_sessions.TryGetValue(sessionId.ToString(), out var entry)
+                || !IsLiveRaid(entry)
+                || !string.Equals(entry.Map, location, StringComparison.OrdinalIgnoreCase))
+                return false;
+            mode = entry.Mode;
+            raid = entry.ArmToken + "@" + entry.InRaidAtUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Resolve the mode and ownership together. A map id alone can match an
     /// ordinary raid or another player's session; only this exact live clone
     /// may receive a mode-specific hostility policy.

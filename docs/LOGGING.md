@@ -21,6 +21,17 @@ do not fit it (a weapon mod changed a weapon's slots) it logs ONE Warning per se
 the first three presets and their reasons, details at Debug, and nothing when nothing was left out. Left out
 silently, a lost weapon would be as invisible as the old `base-invalid` Debug line.
 
+A bot whose weapon arrives without a magazine is the same kind of case. ArenaMode's server mod writes one Warning for
+every such weapon of a bot of a live Arena raid, into the log of the server that hosts the raid (the normal server's, or
+the private one's in a separate Arena session): `[ArenaMode] Bot weapon without a magazine: '<name>' (<role>, level <n>)
+carries <template name> (<template id>) in <equipment slot> with nothing in its mod_magazine slot. ... Arena <mode> on
+<map>.` The first 25 of a raid are Warnings, then one Warning says that further ones are written at Debug only. The bot
+generator's own trace of such a weapon is a pair of Debug lines without the bot's name, and SAIN can throw every frame
+for the bot while it holds the weapon. Nothing is written for a bot with its magazines and nothing outside a live Arena
+raid. The check's own failures are `Bot weapon magazine check failed; ...` (once per server start) and `Bot weapon
+magazine check unavailable; ...` (at load, when the patch could not be applied). The rule is in
+`ArenaBotWeaponMagazineCheck`, pinned by tools/BotWeaponMagazineChecks.
+
 A start whose rewards are paused is not gameplay either: it is one Warning per start that
 names the reason code ("Arena rewards are paused for this start: ...", see
 [Rewards paused at start](REWARDS-RUNTIME.md#rewards-paused-at-start)), never Debug. A

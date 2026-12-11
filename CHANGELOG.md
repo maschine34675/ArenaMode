@@ -33,6 +33,11 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   of the test installation), which produces this error. `Diagnostics/TeamAssemblyStepBudget` is a developer measurement
   and stays off (no value was faster). Every assembly writes one `Team assembly loading` line to the Debug log.
   [Numbers](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
+- ArenaMode's server mod now names a bot of an Arena raid whose weapon arrives without a magazine: one Warning per
+  weapon in the server log, with the bot's name, the weapon and its slot (at most 25 per raid, further ones at Debug).
+  Some mod setups make the bot generator send such a weapon; the generator says so only at Debug, and SAIN can throw
+  every frame for that bot while it holds the weapon. Arena only reads: the bot is not changed, and nothing is checked
+  outside an Arena raid.
 - **Arena no longer grows without end in one game session.** The game never unloads the models of the gear worn in a raid,
   so an Arena session grew by 1.5 to 3 GB per 10v10 match; those same models are also why later matches assemble faster.
   Arena now keeps them while the machine can afford it and gives the oldest match's back, between raids, when the next
