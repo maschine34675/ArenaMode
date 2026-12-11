@@ -27,9 +27,11 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   default 8; 1 restores the game's own behaviour and changes nothing). Measured on one host in Fort 10v10 Team
   Deathmatch: 13 to 17 s at 8 against 46 to 74 s at the game's limit, with frames about 3 ms longer while it lasts;
   Domination, other maps and weaker machines are not measured. One of 24 measured matches with a lifted limit had a bot
-  error (a flood of SAIN `NullReferenceException`s from a bot whose magazine could not be read); its cause is not found,
-  and neither is a link to the limit. `Diagnostics/TeamAssemblyStepBudget` is a developer measurement and stays off (no
-  value was faster). Every assembly writes one `Team assembly loading` line to the Debug log.
+  error (a flood of SAIN `NullReferenceException`s from a bot whose magazine could not be read); the bot could not be
+  identified. Nothing found links it to the limit. What was found is that the server's bot generator can send a rifle
+  without a magazine in some mod setups (seen in the server's Debug log of the test installation), which produces this
+  error. `Diagnostics/TeamAssemblyStepBudget` is a developer measurement and stays off (no value was faster). Every
+  assembly writes one `Team assembly loading` line to the Debug log.
   [Numbers](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
 - **Arena no longer grows without end in one game session.** The game never unloads the models of the gear worn in a raid,
   so an Arena session grew by 1.5 to 3 GB per 10v10 match; those same models are also why later matches assemble faster.

@@ -272,36 +272,81 @@ memory timeline per row, and `scripts/` (`arena_start.sh`, `matches.sh`, `assemb
 - **Warmth is not separated here.** c01 repeats the earlier picture (a second match faster than the first), the control
   c06 does not (58.6 and 60.2 s). Compare rows of the same position only.
 
-**One match with errors, cause open.** In c03, match 2, the game logged 382 `NullReferenceException`s (host log kept in
-`c03-L16/hostlog/`): `BotReload.get_MaxBulletCount` under `SAINBotSuppressClass.CalcAmmoRatio`, `TrySuppressAnyEnemy`,
-`SeekCoverAction.OnSteeringTicked`, `SAINMoverClass.ManualUpdate`. They came in three runs. Five within 0.09 s from
-14:09:45.58 on, 42 ms after USEC request 17 was admitted and 2.6 s before the countdown began and the limit was handed
-back. Then 289 at about 67 a second, starting 0.6 s after the countdown began, and after a gap of 0.7 s another 88,
-until the harness left the match about 3 s after the gates opened. So 377 of the 382 were thrown with the limit back at
-1, and they did not stop by themselves: how long they go on in a played match is not known. The game's getter
-dereferences the weapon's current magazine without a null check (BotReload.cs:178-193; `BulletCount` below it does
-check), and SAIN calls it every frame while a bot seeks cover and tries to suppress. SAIN's `CalcAmmoRatio` returns
-early for a bot without a weapon item (read in SAIN's source; the installed build was not decompiled), so what fits is
-one bot whose weapon had no magazine in its slot whenever SAIN asked. The trace names no bot, and whether the slot was
-empty from the bot's creation the log does not say. The exception leaves SAIN's per-frame loop over all bots
-(`BotManagerComponent.ManualUpdate` has no try/catch; read in SAIN's source, not seen in the log), so the bots after the
-faulty one are not ticked in such a frame. What was read afterwards (four readers on the game, SAIN and ArenaMode;
-`artifacts/assembly-burst-20261211/magless-investigation.json`): no path was found on which loading bundles side by side
-empties a magazine slot. The item model does not depend on bundles, a reload swaps the magazine in one step of the item
-model, a failed pool load can only lose a visual, and ArenaMode does not edit bot gear. Left as possible and not told
-apart: a bot created without a magazine, a stalled reload, a weapon that was not fully in the hands yet; each either
-independent of the limit and only made visible by SAIN's unguarded read, or a matter of timing that the faster assembly
-changed. It did not come back: the rows c04 to c10 read all 19 bots right after the gates opened (`assembly-diag.json`:
-weapon, magazine size, reloading), and in the 18 lifted and 2 control matches read that way every bot had a readable
-magazine. One of 24 lifted matches in all; none of the 4 matches at the limit of 1, and none in any kept earlier log.
-Not built: a guard (smallest: a prefix on SAIN's `CalcAmmoRatio` in `ArenaMode.BigBrainCompat` that answers 0 for a
-missing magazine, with one warning naming the bot and its weapon) or a check of every bot's magazine at admission that
-only logs.
+**One match with errors; the likely cause is a bot weapon generated without a magazine.** In c03, match 2, the game
+logged 382 `NullReferenceException`s (host log kept in `c03-L16/hostlog/`): `BotReload.get_MaxBulletCount` under
+`SAINBotSuppressClass.CalcAmmoRatio`, `TrySuppressAnyEnemy`, `SeekCoverAction.OnSteeringTicked`,
+`SAINMoverClass.ManualUpdate`. They came in three runs. Five within 0.09 s from 14:09:45.58 on, 2.6 s before the
+countdown began and the limit was handed back. Then 289 at about 67 a second, starting 0.6 s after the countdown began,
+and after a gap of 0.7 s another 88, until the harness left the match about 3 s after the gates opened. So 377 of the
+382 were thrown with the limit back at 1, and they did not stop by themselves: how long they go on in a played match is
+not known. The first five came 42 ms after USEC request 17 was admitted, which is probably a coincidence in time: that
+bot was still PreActive when it was admitted, SAIN's per-frame loop holds only bots that have reached the Active state,
+and when this one reached it is not logged. The game's getter dereferences the weapon's current magazine without a null
+check (BotReload.cs:178-193; `BulletCount` below it does check), and SAIN calls it every frame while a bot seeks cover
+and tries to suppress (the installed SAIN 4.5.1 was decompiled twice and matches the source there). A frame can show at
+most one exception: the first throw ends SAIN's loop over all bots for that frame (`BotManagerComponent.ManualUpdate`
+has no try/catch), so the bots after the faulty one are not ticked in such a frame, and a second bot with the same fault
+would not show. What fits is a bot whose weapon had no magazine in its slot whenever SAIN asked; the trace names no bot.
+It did not come back: the rows c04 to c10 read all 19 bots right after the gates opened (`assembly-diag.json`: weapon,
+magazine size, reloading), and in the 18 lifted and 2 control matches read that way every bot had a readable magazine in
+the weapon in its hands. One of 24 lifted matches in all and none of the 4 matches at the limit of 1, which is too few
+to tell the two apart; none in any other kept log.
+
+**What was read about the cause (2026-12-11).** A first reading (four readers on the game, SAIN and ArenaMode;
+`artifacts/assembly-burst-20261211/magless-investigation.json`) found no path on which loading bundles side by side
+empties a magazine slot: a profile's item tree is built from the server's answer before its bundles are requested, a
+reload swaps the magazine in one step of the item model, a failed pool load can only lose a visual, and ArenaMode does
+not edit bot weapons. The owner's guess was a faulty weapon of a mod, possibly WTT-Armory (installed 2026-11-21). Two
+more rounds (`artifacts/assembly-burst-20261211/sain-wtt/`: notes 01 to 14, the scripts and the decompiled generator)
+found this:
+
+- The bot generator can send a weapon without a magazine. Bot weapons in this installation are built by APBS 2.4.1
+  (`enableModdedWeapons` on; the Arena's Maximum difficulty is its tier 7). When no magazine of its pool is compatible
+  with the parts already chosen, an optional `mod_magazine` slot stays empty: the validity check looks at required slots
+  only, and nothing retries. The server says so at Debug only, as the pair `Unable to find compatible mod of type:
+  mod_magazine, in slot: mod_magazine reason: Blocked` and `Unable to find magazine for weapon: <id> <name>, using mag
+  template default: <id>`. The "default" in it picks the type of the spare magazines in the vest; the weapon stays as it
+  is. The client takes the weapon as sent (building a profile drops an item only with an Error line, and the failing
+  process has none), and `MaxBulletCount` can throw only for a missing magazine.
+- In the logs that happens to the game's own AXMC (`627e14b21713922ded6f2c15`; at tier 7 in the pmcUSEC long-range pool
+  as first and as second primary, weight 25 of 240, with smaller weights from tier 4 up, and in no pmcBEAR pool).
+  WTT-Armory's .300 WM barrel (`68a3862e...`, `db/CustomItems/WeaponAXMC_300WM.json`) lists the game's .338 bolt
+  (`62811cd7...`) as conflicting, and by the code read it is added to the barrel slot of the game's AXMC receiver and
+  from there to APBS's pool for that slot (no dump of the pool at run time exists). APBS builds the pistol grip with
+  chassis, receiver and barrel first, then the bolt, then the magazine (`SortModKeys` and the key order of its pool).
+  With that barrel drawn the only bolt of the pool is blocked, the required slot falls back to the item database's other
+  bolt (7.62x51, `62811d61...`), and the only magazine of the pool (`628120fd...`) lists that bolt as conflicting. The
+  kept server logs hold the pair 8 times for the AXMC, on pmcUSEC and marksman bots, all since 2026-11-21, the day
+  WTT-Armory was installed, and none in the logs before it, which go back to 2026-08-27 (how often an AXMC was generated
+  before is not known); the only other weapon with it is the game's G36 on scav-type bots (521 times since 2026-08-27, a
+  mount of its preset). The one kept tier-7 generation record has an AXMC on 3 of 135 bots, and one of them, a second
+  primary, matches by its time the pair at 14:33:09 UTC in the Arena server log of the same day (the pair names no bot).
+  That match had no exception, which says nothing either way: the bot was generated about 6 s before the harness left
+  the match and may never have spawned. In the record the share is 1 of 3, in the offline model below about three of
+  four builds.
+- No weapon of WTT-Armory or WTT-ContentBackport itself was found faulty. All 94 have a magazine slot with a valid
+  filter, an offline model of the generator filled each in 2000 of 2000 builds (it leaves out scope rules, mod limits
+  and banned attachments), and about half the bots that the harness read at the Maximum difficulty carry one (197 of
+  380; none of the 380 held an AXMC), each with a readable magazine in the weapon in its hands. Four have a default
+  magazine type that is missing or outside the slot's filter (Marlin M1894, Serbu Super Shorty, FN F2000 FDE, IWI Tavor
+  X95 9x19); that value is used for spare magazines only.
+- Not shown: that the bot of c03 was such a bot. The Arena server's log and APBS's `pmc_generation.json` of that match
+  are gone (the Arena server tree is rebuilt on every enter, and the record names weapons without their parts), and
+  nothing on the client names the bot or its weapon. What was found is made on the server, before any bundle loads; the
+  bundle limit changes when bots are created and become active, not their items.
+
+Not built and not changed, each the owner's decision: a guard (smallest: a prefix on SAIN's `CalcAmmoRatio` in
+`ArenaMode.BigBrainCompat` that answers 0 for a missing magazine, with one warning naming the bot and its weapon); a
+check that only logs, on the Arena server next to the team loadout, where the bot's name and its weapons are known;
+keeping the Arena server log and `pmc_generation.json` of every session; and outside ArenaMode an entry for the AXMC in
+the `weaponBlacklist` of APBS's `blacklists.json` (it is in the pmcUSEC and scav pools of tiers 4 to 7) or a corrected
+conflict list in WTT-Armory's file.
 
 **Shipped at 8 on the owner's decision (2026-12-11, `b88b1948`), with this not done:** a run on Domination, on a second
 map, on a host with a slower disk or less memory (the run's host has 32 GB RAM and 12 GB graphics memory), and a match
-played to its end with the limit lifted. The error above is not explained, and neither the logging check nor the guard
-is built. 1 restores the game's behaviour.
+played to its end with the limit lifted. The error above has a likely cause that is made on the server before any bundle
+loads, but its bot was not identified, and neither the logging check nor the guard is built. 1 restores the game's
+behaviour.
 
 **What is left at a limit of 8 or more.** Numbers over the 11 matches of the four rows without another setting (c10,
 c03, c04, c05), from `scripts/remaining_recompute.py` in the evidence folder. The reading is from the log exports and

@@ -951,10 +951,10 @@ Traps met while building it:
   assembly loading: bundle limit 1 -> 8` Debug line in every assembly is that default, not a changed setting. Lifted, a
   Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and 19 to 23 s at 4, against 46 to 74 s at the game's
   own limit. Nothing is gained beyond about 8, and neither the async upload priority nor the scheduler's step budget
-  adds anything (ten times the budget is slower). One of 24 lifted matches had 382 SAIN exceptions (the bullet after the
-  next); the cause is open and no path from the lift to it was found. Compare assembly times only between matches of the
-  same position in a fresh game process. Numbers and the open points: [review,
-  D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+  adds anything (ten times the budget is slower). One of 24 lifted matches had 382 SAIN exceptions; no path from the
+  lift to them was found, and their likely cause is made on the server ("SAIN stops ticking" and "A bot weapon can
+  arrive without a magazine" below). Compare assembly times only between matches of the same position in a fresh game
+  process. Numbers and the open points: [review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
 - **The longest frame of a Fort assembly is ArenaMapPort's (2026-12-11).** Its indoor surface pass runs in one frame 4.3
   to 5.3 s after the match start and takes 0.6 to 1.3 s there (`[IndoorSurface] map=arena_prison enabled=False meshes=0
   ... elapsedMs=...`, in 28 of 28 matches), with every setting of ArenaMode. A "max frame" of about a second in a probe
@@ -964,7 +964,19 @@ Traps met while building it:
   `SAINBotSuppressClass.CalcAmmoRatio` calls it every frame in SeekCover, and `BotManagerComponent.ManualUpdate` has no
   try/catch around its loop: such a bot throws in every frame in which SAIN asks, and the bots after it in the loop get
   no SAIN tick in those frames (read in the source). Seen once (2026-12-11): 382 exceptions at up to 67 a second, until
-  the match was left; which bot and why is open. A log full of `get_MaxBulletCount` traces is this, not a broken build.
+  the match was left; the bot was not identified. A log full of `get_MaxBulletCount` traces is this, not a broken build.
+- **A bot weapon can arrive without a magazine, and the server says so only at Debug (2026-12-11).** APBS (2.4.1) leaves
+  an optional `mod_magazine` slot empty when every magazine of its pool conflicts with a part already on the weapon.
+  `Unable to find magazine for weapon: <id> <name>, using mag template default: <id>` in the server log marks such a
+  weapon; the "default" in it is only the type of the spare magazines. With WTT-Armory installed this happens to the
+  game's own AXMC (seen at APBS tier 7, the Arena's Maximum difficulty; the AXMC is in the pmcUSEC pools from tier 4
+  up): WTT's .300 WM barrel lists the game's .338 bolt as conflicting and, by the code read, is added to the game's
+  receiver; the bolt taken instead blocks the only magazine of the pool. No WTT weapon itself was found faulty. It is
+  the likely source of the SAIN exceptions above, and it is made on the server before any bundle loads, by neither
+  ArenaMode's code nor the bundle limit. Naming the bot needs the server side, and the Arena server tree
+  (`%LOCALAPPDATA%\maschine-ArenaMode\session\server`) is rebuilt on every enter: copy `user\logs\spt\arena-spt-*.log`
+  and `user\mods\acidphantasm-progressivebotsystem\logs\pmc_generation.json` from it before the next enter. [Review,
+  D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
 - **The scheduler's slow-frame count is 6, not 0 (2026-12-11).** The decompile shows `SlowFrames { get; set; }` without
   a value; the constructor's IL sets `_slowFrames = 6` and `_frameTicks = 160000`. Over budget and without force mode
   the scheduler therefore makes one pass every fourth frame, not one per frame. Read constructor defaults from the IL
