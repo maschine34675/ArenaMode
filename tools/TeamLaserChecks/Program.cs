@@ -221,10 +221,10 @@ foreach (string fault in new[] { "before", "after", "miss", "external-scalar" })
     Setup(); var f = Fixture(); Settings.VisibleLaserBrightness.Value = 2f;
     Draw(f.laser); float prior = f.laser.IntensityFactor;
     f.laser.FailBeforeLight = fault == "before"; f.laser.FailAfterLight = fault == "after"; f.laser.Hit = fault != "miss";
-    render = ArenaTeamLaserColors.Begin(f.laser);
-    try { f.laser.LateUpdate(); } catch (InvalidOperationException) { }
+    render = ArenaTeamLaserColors.Begin(f.laser); bool threw = false;
+    try { f.laser.LateUpdate(); } catch (InvalidOperationException) { threw = true; }
     if (fault == "external-scalar") f.laser.IntensityFactor = 123f;
-    ArenaTeamLaserColors.End(render); ArenaTeamLaserColors.Reset();
+    ArenaTeamLaserColors.End(render, threw); ArenaTeamLaserColors.Reset();
     Check(Near(f.laser.IntensityFactor, fault == "external-scalar" ? 123f : prior), "brightness scalar exception/external restoration: " + fault);
     Check(Near(f.laser.NativeLight.intensity, fault == "miss" ? 0f : prior * f.laser.LightIntensity), "deferred light exception/miss restoration: " + fault);
 }
@@ -493,5 +493,60 @@ Check(ColorNear(zombieFixture.laser.DrawnBeam, zombieFixture.laser.BeamMaterial.
     "authenticated Zombie ally receives team-colored beam");
 zombie.IsTeamArena = false; ArenaTeamLaserColors.Reset();
 Check(ArenaTeamLaserColors.Begin(zombieFixture.laser) == null, "solo Zombie laser remains native");
+ArenaTeamLaserColors.Reset();
+// Another mod may replace LateUpdate with a prefix that draws by itself. EngineFixes does: for distant beams it redraws
+// two of three frames from what the last full draw left in the installed blocks and writes neither a float nor the light.
+var prefix = patch.GetMethod("Prefix", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+var priority = (HarmonyLib.HarmonyPriority)Attribute.GetCustomAttribute(prefix, typeof(HarmonyLib.HarmonyPriority));
+var before = (HarmonyLib.HarmonyBefore)Attribute.GetCustomAttribute(prefix, typeof(HarmonyLib.HarmonyBefore));
+Check(priority != null && priority.Value == HarmonyLib.Priority.First, "the laser prefix runs before every other prefix");
+Check(before != null && Array.IndexOf(before.Ids, "com.odt.enginefixes") >= 0, "the laser prefix is ordered before EngineFixes by name");
+
+Setup(); var cached = Fixture(); Settings.VisibleLaserBrightness.Value = 3f; Settings.VisibleLaserBeamBrightness.Value = 2f;
+render = ArenaTeamLaserColors.Begin(cached.laser); cached.laser.LateUpdate();
+var ownBeam = cached.laser.NativeBeam; var ownPoint = cached.laser.NativePoint; ArenaTeamLaserColors.End(render);
+float boostedLight = cached.laser.NativeLight.intensity, drawnIntensity = cached.laser.DrawnIntensity;
+Check(boostedLight > 0f && Near(boostedLight, drawnIntensity * cached.laser.LightIntensity) && !ReferenceEquals(ownBeam, cached.laser.NativeBeam), "a full draw leaves a boosted light and the native blocks");
+for (int frame = 0; frame < 2; frame++)
+{
+    render = ArenaTeamLaserColors.Begin(cached.laser); // a redraw from the cache: nobody calls LateUpdate
+    Check(ReferenceEquals(ownBeam, cached.laser.NativeBeam) && ReferenceEquals(ownPoint, cached.laser.NativePoint)
+        && ownBeam.Floats.TryGetValue(3, out var distance) && distance == 20f && ownBeam.Floats.TryGetValue(4, out var beamIntensity) && Near(beamIntensity, drawnIntensity)
+        && ownPoint.Floats.TryGetValue(5, out var size) && size == .07f && ownPoint.Floats.TryGetValue(6, out var far) && far == 100f
+        && ownBeam.Colors.ContainsKey(1) && ownPoint.Colors.ContainsKey(1) && Near(ownBeam.Floats[2], 5f), "draw values of the last full draw survive to a cached redraw");
+    Check(Near(cached.laser.IntensityFactor, drawnIntensity), "a cached redraw reads the boosted intensity");
+    ArenaTeamLaserColors.End(render);
+    Check(Near(cached.laser.NativeLight.intensity, boostedLight), "a cached redraw keeps the boosted light");
+}
+Draw(cached.laser);
+Check(Near(cached.laser.NativeLight.intensity, boostedLight) && Near(cached.laser.DrawnIntensity, drawnIntensity), "a full draw after cached redraws does not compound the boost");
+render = ArenaTeamLaserColors.Begin(cached.laser); ArenaTeamLaserColors.End(render); ArenaTeamLaserColors.Reset();
+Check(Near(cached.laser.NativeLight.intensity, boostedLight / 3f), "a light boost kept over cached redraws is still given back");
+Draw(cached.laser); Settings.VisibleLaserBrightness.Value = 2f;
+render = ArenaTeamLaserColors.Begin(cached.laser); ArenaTeamLaserColors.End(render);
+Check(Near(cached.laser.NativeLight.intensity, boostedLight * 2f / 3f), "a cached redraw follows a lowered brightness setting");
+Settings.VisibleLaserBrightness.Value = 1f;
+render = ArenaTeamLaserColors.Begin(cached.laser); ArenaTeamLaserColors.End(render);
+Check(Near(cached.laser.NativeLight.intensity, boostedLight / 3f), "a cached redraw without a boost leaves the native light");
+ArenaTeamLaserColors.Reset();
+
+Setup(); var failedDraw = Fixture(); Settings.VisibleLaserBrightness.Value = 3f; Draw(failedDraw.laser);
+boostedLight = failedDraw.laser.NativeLight.intensity; failedDraw.laser.FailBeforeLight = true;
+render = ArenaTeamLaserColors.Begin(failedDraw.laser);
+try { failedDraw.laser.LateUpdate(); } catch (InvalidOperationException) { }
+ArenaTeamLaserColors.End(render, failed: true);
+Check(Near(failedDraw.laser.NativeLight.intensity, boostedLight / 3f), "a failed draw does not put the light boost back");
+ArenaTeamLaserColors.Reset();
+
+Setup(); var untinted = Fixture(); Settings.VisibleLaserBrightness.Value = 3f; Draw(untinted.laser);
+Check(!ColorNear(untinted.laser.DrawnBeam, untinted.laser.BeamMaterial.GetColor(1)), "a team beam is tinted before the setting changes");
+Settings.TeamLasers.Value = false; Draw(untinted.laser);
+Check(ColorNear(untinted.laser.DrawnBeam, untinted.laser.BeamMaterial.GetColor(1)) && ColorNear(untinted.laser.DrawnPoint, untinted.laser.PointMaterial.GetColor(1)), "a tint that is no longer wanted leaves the draw");
+ArenaTeamLaserColors.Reset();
+
+Setup(); var lowered = Fixture(); Settings.VisibleLaserBeamBrightness.Value = 2f; Draw(lowered.laser);
+Check(Near(lowered.laser.DrawnBeamFactor, 5f), "a raised beam factor reaches the draw before the setting changes");
+Settings.VisibleLaserBeamBrightness.Value = 1f; Draw(lowered.laser);
+Check(Near(lowered.laser.DrawnBeamFactor, lowered.laser.BeamMaterial.GetFloat(2)), "a beam factor that is no longer raised leaves the draw");
 ArenaTeamLaserColors.Reset();
 Console.WriteLine($"ARENA_TEAM_LASER_CHECKS_PASSED ({count} assertions)");

@@ -156,6 +156,26 @@ static class Program
         f.C.PoseLevel=.1f; Hook("AfterCommand",f.Input,ECommand.NextWalkPose,true);
         Check(!ArenaSlideTransitions.HasActiveSlide(f.P),"partial pose release cancels reserved slide jump immediately");
 
+        // Another mod's prefix can handle a command itself and skip the native translator (EngineFixes does for the
+        // vault key). A vault command only cancels the slide's intent, so it does the same either way; every other
+        // skipped command still lets go of the slide.
+        f=new F(); Hook("AfterCommand",f.Input,ECommand.VaultingEnd,false);
+        Check(f.S.enabled,"vault command handled by another mod keeps the slide owner");
+        f.Start(); Hook("AfterCommand",f.Input,ECommand.Vaulting,false);
+        Check(!f.S.IsSliding&&f.S.enabled,"vault command handled by another mod ends the slide like a native one");
+        f=new F(); f.Start(); Hook("AfterCommand",f.Input,ECommand.Vaulting,true);
+        Check(!f.S.IsSliding&&f.S.enabled,"native vault command ends the slide and keeps its owner");
+        f=new F(); f.Air(); f.Crouch(); Hook("AfterCommand",f.Input,ECommand.Vaulting,false); f.Landing();
+        Check(!f.S.IsSliding&&f.S.enabled,"vault command handled by another mod cancels the air crouch intent");
+        f=new F(); f.Air(); f.Crouch(); f.Landing();
+        Check(f.S.IsSliding,"air crouch without a vault command still slides on landing");
+        f=new F(); f.Start(); Hook("AfterCommand",f.Input,ECommand.ToggleDuck,false);
+        Check(!f.S.IsSliding&&!f.S.enabled,"crouch command without its native translator clears slide");
+        f=new F(); f.Start(); Hook("AfterCommand",f.Input,ECommand.Jump,false);
+        Check(!f.S.IsSliding&&!f.S.enabled,"jump command without its native translator clears slide");
+        f=new F(); f.Start(); Hook("AfterCommand",f.Input,ECommand.RestorePose,false);
+        Check(!f.S.IsSliding&&!f.S.enabled,"stand command without its native translator clears slide");
+
         f=new F(); f.Air(); f.Crouch(); f.Landing(false);
         Check(!f.S.IsSliding,"ground proximity alone cannot start landing slide");
         f=new F(); f.Air(); f.Crouch(); f.Motion(pulse:true); f.C.IsGrounded=true;

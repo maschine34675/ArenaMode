@@ -21,11 +21,22 @@ namespace ArenaMode.Bots;
 /// limit, so 8 ms at the 120 limit, measured from the end of the previous
 /// frame's render, which INCLUDES any VSync or limiter wait — it keeps making
 /// passes over the queue for the slack that is left, up to LoopTicks (half
-/// the budget). Once the frame is over budget it makes exactly one pass and
-/// stops. A polling step re-queues itself, so in that regime every chain
-/// moves one step per frame and loading is bound by frames, not by the CPU.
-/// A machine that cannot hold its framerate limit is in that regime
-/// permanently.
+/// the budget). Once the frame is over budget it makes one pass every fourth
+/// frame and none in between (HasFrameTime with the scheduler's SlowFrames,
+/// which the constructor sets to 6: the frame counter runs from 3 to 7
+/// between passes; the decompile does not show that initializer, the IL
+/// does). A polling step re-queues itself, so in that regime every chain
+/// moves one step in four frames and loading is bound by frames, not by
+/// the CPU. A machine that cannot hold its framerate limit is in that
+/// regime permanently.
+///
+/// One thing no step budget reaches: once a raid has started the game lets
+/// only ONE asset bundle load at a time in the whole process
+/// (BundleLock.MaxConcurrentOperations = 1, TarkovApplication.cs:3017, back
+/// to unlimited when the raid is left; EasyBundle.LoadingCoroutine waits its
+/// turn and holds the lock for the whole load). Both teams' loads queue
+/// behind that lock. Nothing here touches it; lifting it for the length of
+/// an assembly is unmeasured (docs/TRAPS.md, "Team assembly speed").
 ///
 /// That is the disproportion in the logs. On the machine that ran the raid
 /// at 105-116 fps, a bot cost 0.4-2 s after the first pair and the whole kit

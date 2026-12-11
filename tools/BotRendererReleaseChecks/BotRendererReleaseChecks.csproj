@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0414</NoWarn>
+    <!-- Every production file the checks compile or read is a property so a mutant can point the build at a copy. -->
+    <PatchSource Condition="'$(PatchSource)' == ''">../../ArenaMode.Client/Bots/ArenaBotRendererReleasePatch.cs</PatchSource>
+    <PluginText Condition="'$(PluginText)' == ''">$(MSBuildThisFileDirectory)../../ArenaMode.Client/Plugin.cs</PluginText>
+    <ResetText Condition="'$(ResetText)' == ''">$(MSBuildThisFileDirectory)../../ArenaMode.Client/Respawn/ArenaRespawnDriver.cs</ResetText>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(PatchSource)" Link="Production/ArenaBotRendererReleasePatch.cs" />
+    <!-- Real Harmony (the package the game's own copy is built from), so that the stand-in methods are really patched. -->
+    <PackageReference Include="Lib.Harmony" Version="2.3.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="PluginText" Value="$([System.IO.Path]::GetFullPath('$(PluginText)'))" />
+    <AssemblyMetadata Include="ResetText" Value="$([System.IO.Path]::GetFullPath('$(ResetText)'))" />
+  </ItemGroup>
+</Project>

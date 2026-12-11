@@ -118,6 +118,15 @@ internal sealed class ArenaLaserLightIntensityLease
         _applied = true;
     }
 
+    /// <summary>The boost stays on over a call in which nobody wrote the light: lease it as before that call.</summary>
+    internal float Hold(float boosted, float baseline)
+    {
+        _last = boosted;
+        _original = baseline;
+        _applied = true;
+        return boosted;
+    }
+
     internal float Restore(float current)
     {
         float result = _applied && current.Equals(_last) ? _original : current;

@@ -29,9 +29,9 @@ foreach ($key in $sources.Keys) {
     [IO.File]::WriteAllText($snapshots[$key], $texts[$key])
 }
 $mutants = @(
-    @{ Name='NoBeamOutput'; Key='LaserSource'; From='state.Beam.SetFloat(FactorId, beamFactor);'; To='state.Beam.SetFloat(FactorId, laser.BeamMaterial.GetFloat(FactorId));'; Failure='beam factor boost reaches the full native taper: 0' },
+    @{ Name='NoBeamOutput'; Key='LaserSource'; From='state.Beam.SetFloat(FactorId, beamFactor);'; To='state.Beam.SetFloat(FactorId, laser.BeamMaterial.GetFloat(FactorId));'; Failure='solo beam-only boost preserves native dot/intensity: deathmatch/ai=False' },
     @{ Name='BeamStacksBright'; Key='BrightnessSource'; From='float minimum = baseline.BeamFactor * Math.Min(setting, 5f);'; To='float minimum = current * Math.Min(setting, 5f);'; Failure='Bright factor two plus Arena beam two stays two' },
-    @{ Name='BeamChangesPoint'; Key='LaserSource'; From='state.Beam.SetFloat(FactorId, beamFactor);'; To='{ state.Beam.SetFloat(FactorId, beamFactor); state.Point.SetFloat(FactorId, beamFactor); }'; Failure='beam setting does not further brighten point or spot light' },
+    @{ Name='BeamChangesPoint'; Key='LaserSource'; From='state.Beam.SetFloat(FactorId, beamFactor);'; To='{ state.Beam.SetFloat(FactorId, beamFactor); state.Point.SetFloat(FactorId, beamFactor); }'; Failure='solo beam-only boost preserves native dot/intensity: deathmatch/ai=False' },
     @{ Name='BeamWritesMaterial'; Key='LaserSource'; From='state.Beam.SetFloat(FactorId, beamFactor);'; To='laser.BeamMaterial.SetFloat(FactorId, beamFactor);'; Failure='beam and point materials remain unchanged after beam boost' },
     @{ Name='ForeignBeamBaseline'; Key='BrightnessSource'; From='!ReferenceEquals(laser.BeamMaterial, baseline.InitializedBeamMaterial?.Target)'; To='false'; Failure='unrelated later material cannot inherit or recapture a foreign beam baseline' },
     @{ Name='DisabledBeamBoost'; Key='BrightnessSource'; From='!Positive(current) || !Positive(setting) || setting <= 1f'; To='!Positive(current) || !Positive(setting)'; Failure='beam setting one adds nothing even when another mod dims the initialized material' }

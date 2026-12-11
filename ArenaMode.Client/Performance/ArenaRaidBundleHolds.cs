@@ -28,7 +28,9 @@ using BundleToken = DependencyGraph<IEasyBundle>.Token;
 ///    body therefore holds its bundles until the process ends; with twenty fresh bots per Arena match that is gigabytes.
 /// 2. <c>ObjectsFactory.LoadBundlesAndCreatePools</c> (EFT/ObjectsFactory.cs:712-776) checks for an existing pool before
 ///    it awaits the retain. Two overlapping loads of one key both retain and <c>Pools.AddToken</c> overwrites the first
-///    token (docs/TRAPS.md); only the second is released with the pool.
+///    token (docs/TRAPS.md); only the second is released with the pool. The first is kept here only when the entry
+///    really lost it: another mod may keep it and release the incoming one instead (EngineFixes 0.30 does), and then
+///    the pool still owns it.
 ///
 /// Tokens carry their own node list and reference counts are additive, so releasing exactly these tokens takes back
 /// exactly these retains and cannot undercut a pool or any other holder. Nothing is released while the raid's world
@@ -173,14 +175,30 @@ internal static class ArenaRaidBundleHolds
         catch (Exception ex) { Fail(ex); }
     }
 
-    internal static void OnPoolToken(ObjectsFactory.Pools pools, ResourceKey key, BundleToken token)
+    /// <summary>Before a pool entry takes a token: the live one it holds now, which the game is about to overwrite.</summary>
+    internal static BundleToken BeforePoolToken(ObjectsFactory.Pools pools, ResourceKey key, BundleToken token)
     {
-        if (Idle || pools == null || token == null) return;
+        if (Idle || pools == null || token == null) return null;
         try
         {
-            if (!pools.PoolsDictionary.TryGetValue(key, out var data)) return;
+            if (!pools.PoolsDictionary.TryGetValue(key, out var data)) return null;
             var replaced = data?.BundleToken;
-            if (replaced == null || ReferenceEquals(replaced, token) || replaced._released) return;
+            return replaced == null || replaced._released ? null : replaced;
+        }
+        catch (Exception ex) { Fail(ex); return null; }
+    }
+
+    /// <summary>
+    /// After: that token is kept only when the entry lost it. The same token stored again, or a mod that keeps the
+    /// existing token and releases the incoming one instead, leaves the pool its owner, and a token the pool owns
+    /// is the pool's to release.
+    /// </summary>
+    internal static void AfterPoolToken(ObjectsFactory.Pools pools, ResourceKey key, BundleToken replaced)
+    {
+        if (replaced == null || Idle || pools == null) return;
+        try
+        {
+            if (pools.PoolsDictionary.TryGetValue(key, out var data) && ReferenceEquals(data?.BundleToken, replaced)) return;
             var world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
             if (world != null && IsArenaRaidWorld(world)) Ledger.Add(world, replaced, RaidBundleHoldSource.ReplacedPoolToken);
         }
@@ -447,8 +465,14 @@ internal static class ArenaRaidBundleHoldPatches
             => AccessTools.DeclaredMethod(typeof(ObjectsFactory.Pools), nameof(ObjectsFactory.Pools.AddToken),
                 new[] { typeof(ResourceKey), typeof(BundleToken) });
 
+        // The prefix only looks; the postfix runs whether the game stored the token or another mod's prefix did the
+        // storing (or the keeping) itself, so the order of the two mods' patches does not matter.
         [PatchPrefix]
-        internal static void Prefix(ObjectsFactory.Pools __instance, ResourceKey __0, BundleToken __1)
-            => ArenaRaidBundleHolds.OnPoolToken(__instance, __0, __1);
+        internal static void Prefix(ObjectsFactory.Pools __instance, ResourceKey __0, BundleToken __1, out BundleToken __state)
+            => __state = ArenaRaidBundleHolds.BeforePoolToken(__instance, __0, __1);
+
+        [PatchPostfix]
+        internal static void Postfix(ObjectsFactory.Pools __instance, ResourceKey __0, BundleToken __1, BundleToken __state)
+            => ArenaRaidBundleHolds.AfterPoolToken(__instance, __0, __state);
     }
 }

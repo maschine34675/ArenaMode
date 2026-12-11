@@ -938,6 +938,22 @@ Traps met while building it:
   them the map checks and `DeathmatchMenuChecks`) compile the unchanged production file: a setting whose type or default
   lives in another production file needs that file linked in both projects, or eleven steps fail to compile while the
   client itself builds.
+- **In a raid the game loads one asset bundle at a time (2026-12-11, read in the decompile, not measured).**
+  `TarkovApplication` sets `BundleLock.MaxConcurrentOperations = 1` right before `GameWorld.OnGameStarted`
+  (TarkovApplication.cs:813, 2896, 3017) and back to `int.MaxValue` when the raid is left (:3071).
+  `EasyBundle.LoadingCoroutine` (Diz.Resources/EasyBundle.cs:85-176) waits with `Task.Yield` while the lock is taken and
+  holds it for its whole load (file check, `LoadFromFileAsync`, `LoadAllAssetsAsync`). Both teams' preparation lanes
+  queue behind it; a loading screen does not (unlimited there, and force mode x3). Neither ArenaMode nor EngineFixes
+  0.30 touches the lock. Whether it is what bounds a cold assembly is not shown: raising it for the length of an
+  assembly is the untested lever, to be compared cold against cold and warm against warm, with a control run.
+- **The scheduler's slow-frame count is 6, not 0 (2026-12-11).** The decompile shows `SlowFrames { get; set; }` without
+  a value; the constructor's IL sets `_slowFrames = 6` and `_frameTicks = 160000`. Over budget and without force mode
+  the scheduler therefore makes one pass every fourth frame, not one per frame. Read constructor defaults from the IL
+  (Mono.Cecil over `Assembly-CSharp.dll`), not from the decompile.
+- **EngineFixes' loading changes end where the raid starts (0.30.0, read as source).** Its loading section is gated on
+  its own loading scope, which closes at `GameWorld.OnGameStarted`, and the 500 ms wait it removes is in
+  `BotProfileClient.LoadBots`, which only the raid-start wave preload calls and Arena never reaches
+  (`ArenaProfilePreloadPatch` clears the waves). Nothing of it acts on a team assembly.
 - **`InGameStatus.InRaid` is the only flag that is set before a raid loads** (`TarkovApplication.GamePrepare`): the raid's
   `GameWorld` becomes the singleton only after `InitLevel`, the longest part of loading, and Arena is armed in between.
   A failed ordinary start can leave the flag set until the next raid ends.
@@ -957,3 +973,36 @@ Traps met while building it:
   raid never offers the abort button, so the wait polls its own abort signals (newer negotiation, selection, `InRaid`).
   A wait superseded by a newer negotiation must not touch the flag, the compatibility state or any arm: the new negotiation
   owns them.
+
+## Other mods on the same game methods: EngineFixes (2026-12-11)
+
+Read from the source of EngineFixes 0.30.0 (odt1, Harmony id `com.odt.enginefixes`); it is not on the default whitelist and
+was never run here. The review that led to these is `artifacts/enginefixes-review-20261207/` (ignored, main checkout).
+
+- **A prefix of another mod can replace the game's method.** EngineFixes does it on `LaserBeam.LateUpdate` (it draws
+  itself, redraws distant beams from the values an earlier call left in the property blocks and does not write the light
+  on those calls), on the input translator for `ECommand.Vaulting` and `VaultingEnd`, and on
+  `ObjectsFactory.Pools.AddToken` (it keeps the existing live token and releases the incoming one). A hook that assumes
+  "my prefix ran, so the game's code ran" or "what I wrote before the call is consumed by this call" is wrong next to
+  it. Look in the prefix, act in a postfix or finalizer on what the call really left behind
+  (`ArenaRaidBundleHolds.AfterPoolToken`), keep per-call draw state alive between calls (`ArenaTeamLaserColors.Begin`),
+  and treat a skipped original as an unknown state only where the hook really builds on what the original does
+  (`ArenaSlideTransitions.AfterCommand`: not for the vault commands).
+- **The game's Harmony and the harnesses' Harmony skip prefixes differently.** The game runs HarmonyX 2.9.0
+  (`BepInEx/core/0Harmony.dll`, `HarmonyManipulator.WritePrefixes`): every prefix is called, in priority order, and the
+  bool results are only and-ed into "run the original". The harnesses use Lib.Harmony 2.3.3, which after a prefix
+  returned false skips every later prefix it takes to change the call (a bool return, a ref or out argument, or any
+  argument of a class type other than `__instance` and `__state`). A harness scenario with "another mod's prefix"
+  therefore shows the Lib.Harmony order only. Write the hook so that both answers are right: the pool hook is (a skipped
+  prefix leaves no state and nothing is kept; a prefix that ran sees in its postfix what the entry holds).
+- **`[HarmonyPriority]` and `[HarmonyBefore]` work on a `ModulePatch` method** (SPT builds a `HarmonyMethod` from it).
+  The laser prefix is `Priority.First` and before `com.odt.enginefixes` by name, because a prefix that replaces
+  `LateUpdate` draws from the blocks and the light intensity it finds at that moment. The harness can only pin the
+  attributes; the order itself is HarmonyX's.
+- **`tools/TeamLaserChecks` has no `Verify.ps1`.** The folder step runs the program only; its mutant scripts are steps of
+  their own. Until 2026-12-11 only the folder was registered, and two expectations of `Verify-Beam.ps1` had been stale
+  since 2026-09 (commit `20669505` added an earlier check that rejects those mutants first) without any run noticing.
+  `tools/TeamLaserChecks/Verify-Beam.ps1` (it runs Brightness and Regression first) and `Verify-Contracts.ps1` are now
+  registered. Its scripts compare anchors with `Contains` on the CRLF text: a mutant anchor must be a single line.
+- **A harness pin on "exactly one `[PatchPostfix]`" breaks when a file gains a second one.** With `-RequireSingleSite` a
+  short anchor (an attribute alone) stops being unique; anchor on the attribute plus the method line.

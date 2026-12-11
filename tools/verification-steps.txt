@@ -130,6 +130,7 @@ TacticalFreshGearChecks
 BackupProfileDuplicateChecks
 AudioContainerGuardChecks
 RaidBundleReleaseChecks
+BotRendererReleaseChecks
 TacticalPolishChecks
 TdmMatchMenuChecks
 TdmMonitorChecks
@@ -141,6 +142,8 @@ TeamArenaLoadoutChecks
 TeamDeathmatchRuntimeChecks
 TeamGiveUpChecks
 TeamLaserChecks
+tools/TeamLaserChecks/Verify-Beam.ps1
+tools/TeamLaserChecks/Verify-Contracts.ps1
 TranslocatorItemChecks
 TranslocatorDeviceChecks
 TranslocatorPoseChecks
