@@ -132,6 +132,9 @@ internal static class BotLoadBoost
     /// <summary>The boost holds the scheduler's force mode right now.</summary>
     internal static bool Holding => _forcedByUs;
 
+    /// <summary>The step budget the hold applied; 0 while the boost holds nothing. Read by the team-assembly measurement.</summary>
+    internal static float AppliedBudget => _forcedByUs ? _appliedBudget : 0f;
+
     public static void Reset()
     {
         Release("session reset");

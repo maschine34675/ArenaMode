@@ -34,7 +34,9 @@ namespace ArenaMode.Performance;
 /// <see cref="ArenaMode.Bots.BotLoadBoost"/>). It exists to measure the idea "the frame rate does not matter while
 /// the teams assemble". On the scheduler's arithmetic it should make things worse, not better: a waiting step
 /// re-queues itself, so the scheduler spins on it until the budget is spent, and every wait that costs a frame
-/// then costs a frame of that length.
+/// then costs a frame of that length. It acts only while the load boost holds the scheduler's force mode (not
+/// with the boost off, inside its delay, after its budget guard tripped, or under the game's own force mode);
+/// the summary line says for how much of the window that was and at which budget.
 ///
 /// Fails open: an application object or a lock that cannot be read means the game keeps its value; the summary
 /// then says so.
@@ -77,7 +79,7 @@ internal static class TeamAssemblyLoad
                 }
 
                 _window.Sample(Time.unscaledDeltaTime, BotLoadInFlight(), gate != null,
-                    gate?._counter ?? 0, gate?.MaxConcurrentOperations ?? 0);
+                    gate?._counter ?? 0, gate?.MaxConcurrentOperations ?? 0, ArenaMode.Bots.BotLoadBoost.AppliedBudget);
             }
             else if (_windowOpen)
             {

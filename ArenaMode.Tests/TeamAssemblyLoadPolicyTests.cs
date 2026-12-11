@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using System.Globalization;
 using ArenaMode.Performance;
 
 namespace ArenaMode.Tests;
@@ -178,11 +180,11 @@ public sealed class TeamAssemblyLoadPolicyTests
     public void AWindowAddsUpWhatEachFrameShowed()
     {
         var w = default(TeamAssemblyLoadPolicy.Window);
-        w.Sample(0.010f, loading: false, lockRead: true, inFlight: 0, limit: 1);   // idle
-        w.Sample(0.020f, loading: true, lockRead: true, inFlight: 1, limit: 1);    // one bundle, at the limit
-        w.Sample(0.030f, loading: true, lockRead: true, inFlight: 0, limit: 1);    // pool build: nothing in flight
-        w.Sample(0.040f, loading: true, lockRead: true, inFlight: 5, limit: 8);    // lifted, below the limit
-        w.Sample(0.100f, loading: true, lockRead: true, inFlight: 8, limit: 8);    // lifted, at the limit
+        w.Sample(0.010f, loading: false, lockRead: true, inFlight: 0, limit: 1, appliedBudget: 0f);   // idle
+        w.Sample(0.020f, loading: true, lockRead: true, inFlight: 1, limit: 1, appliedBudget: 0f);    // one bundle, at the limit
+        w.Sample(0.030f, loading: true, lockRead: true, inFlight: 0, limit: 1, appliedBudget: 0f);    // pool build: nothing in flight
+        w.Sample(0.040f, loading: true, lockRead: true, inFlight: 5, limit: 8, appliedBudget: 0f);    // lifted, below the limit
+        w.Sample(0.100f, loading: true, lockRead: true, inFlight: 8, limit: 8, appliedBudget: 0f);    // lifted, at the limit
 
         Assert.Equal(5, w.Frames);
         Assert.Equal(0.200f, w.Seconds, 4);
@@ -200,9 +202,9 @@ public sealed class TeamAssemblyLoadPolicyTests
     public void AnUnreadableLockCountsFramesButNoBundles()
     {
         var w = default(TeamAssemblyLoadPolicy.Window);
-        w.Sample(0.050f, loading: true, lockRead: false, inFlight: 0, limit: 0);
-        w.Sample(float.NaN, loading: true, lockRead: false, inFlight: 0, limit: 0);
-        w.Sample(-1f, loading: false, lockRead: false, inFlight: 0, limit: 0);
+        w.Sample(0.050f, loading: true, lockRead: false, inFlight: 0, limit: 0, appliedBudget: 0f);
+        w.Sample(float.NaN, loading: true, lockRead: false, inFlight: 0, limit: 0, appliedBudget: 0f);
+        w.Sample(-1f, loading: false, lockRead: false, inFlight: 0, limit: 0, appliedBudget: 0f);
 
         Assert.Equal(3, w.Frames);
         Assert.Equal(0.050f, w.Seconds, 4);
@@ -217,14 +219,15 @@ public sealed class TeamAssemblyLoadPolicyTests
     public void TheSummaryReadsAsOneLineWithInvariantNumbers()
     {
         var w = default(TeamAssemblyLoadPolicy.Window);
-        for (int i = 0; i < 3; i++) w.Sample(0.5f, loading: true, lockRead: true, inFlight: 8, limit: 8);
-        w.Sample(0.5f, loading: false, lockRead: true, inFlight: 0, limit: 8);
+        for (int i = 0; i < 3; i++) w.Sample(0.5f, loading: true, lockRead: true, inFlight: 8, limit: 8, appliedBudget: 12.5f);
+        w.Sample(0.5f, loading: false, lockRead: true, inFlight: 0, limit: 8, appliedBudget: 0f);
 
         string line = TeamAssemblyLoadPolicy.Summary(w, "assembly ended", 8, 12.5f, "High", 0);
 
         Assert.Equal(
             "Team assembly loading: window 2.0s (assembly ended), 4 frames, mean frame 500.0 ms, max frame 500 ms; "
             + "bundle limit 8 (setting 8, step budget setting 12.5, async priority High); "
+            + "load boost 75% of the time at step budget 12.5; "
             + "a bot load in flight 75% of the time, bundles loading 75%, at the limit 75%; "
             + "peak 8 bundles at once, 0 in flight at the end.", line);
     }
@@ -233,13 +236,14 @@ public sealed class TeamAssemblyLoadPolicyTests
     public void TheSummaryNamesALimitThatChangedDuringTheWindowAndTheGamesUnlimited()
     {
         var w = default(TeamAssemblyLoadPolicy.Window);
-        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 1, limit: 1);
-        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 3, limit: int.MaxValue);
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 1, limit: 1, appliedBudget: 0f);
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 3, limit: int.MaxValue, appliedBudget: 0f);
 
         string line = TeamAssemblyLoadPolicy.Summary(w, "session reset", 1, 0f, "Game", 3);
 
         Assert.Contains("window 0.2s (session reset)", line);
         Assert.Contains("bundle limit 1 to unlimited (setting 1, step budget setting 0, async priority Game)", line);
+        Assert.Contains("load boost never held; ", line);
         Assert.Contains("peak 3 bundles at once, 3 in flight at the end.", line);
     }
 
@@ -249,5 +253,94 @@ public sealed class TeamAssemblyLoadPolicyTests
         string line = TeamAssemblyLoadPolicy.Summary(default, "assembly ended", 1, 0f, "Game", 0);
         Assert.Contains("window 0.0s (assembly ended), 0 frames, mean frame 0.0 ms", line);
         Assert.Contains("a bot load in flight 0% of the time", line);
+    }
+
+    [Fact]
+    public void ALockThatBecomesReadableLaterStartsItsLimitRangeThere()
+    {
+        var w = default(TeamAssemblyLoadPolicy.Window);
+        w.Sample(0.1f, loading: true, lockRead: false, inFlight: 0, limit: 0, appliedBudget: 0f);
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 2, limit: 8, appliedBudget: 0f);
+
+        Assert.True(w.LockSeen);
+        Assert.Equal(8, w.LowestLimit);
+        Assert.Equal(8, w.HighestLimit);
+        Assert.Contains("bundle limit 8 (setting", TeamAssemblyLoadPolicy.Summary(w, "assembly ended", 8, 0f, "Game", 0));
+    }
+
+    [Fact]
+    public void AOneFrameWindowKnowsItsLimit()
+    {
+        var w = default(TeamAssemblyLoadPolicy.Window);
+        w.Sample(0.25f, loading: true, lockRead: true, inFlight: 1, limit: 4, appliedBudget: 0f);
+
+        Assert.Equal(4, w.LowestLimit);
+        Assert.Equal(4, w.HighestLimit);
+        Assert.Equal(1, w.PeakInFlight);
+        Assert.Equal(0.25f, w.BundleSeconds, 4);
+        Assert.Equal(0f, w.AtLimitSeconds);
+    }
+
+    [Fact]
+    public void ThePeakIsTakenFromFramesBelowTheLimitToo()
+    {
+        var w = default(TeamAssemblyLoadPolicy.Window);
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 4, limit: 4, appliedBudget: 0f);    // at the limit
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 9, limit: 16, appliedBudget: 0f);   // below it, the peak
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 20, limit: 16, appliedBudget: 0f);  // above a lowered limit
+
+        Assert.Equal(20, w.PeakInFlight);
+        Assert.Equal(0.2f, w.AtLimitSeconds, 4);
+    }
+
+    [Fact]
+    public void SharesAreByTimeNotByFrames()
+    {
+        var w = default(TeamAssemblyLoadPolicy.Window);
+        w.Sample(0.9f, loading: true, lockRead: true, inFlight: 1, limit: 1, appliedBudget: 3f);
+        for (int i = 0; i < 9; i++) w.Sample(0.0111112f, loading: false, lockRead: true, inFlight: 0, limit: 1, appliedBudget: 0f);
+
+        string line = TeamAssemblyLoadPolicy.Summary(w, "assembly ended", 1, 0f, "Game", 0);
+
+        Assert.Contains("window 1.0s (assembly ended), 10 frames, mean frame 100.0 ms, max frame 900 ms", line);
+        Assert.Contains("load boost 90% of the time at step budget 3; ", line);
+        Assert.Contains("a bot load in flight 90% of the time, bundles loading 90%, at the limit 90%", line);
+    }
+
+    [Fact]
+    public void TheBoostPartNamesABudgetThatChangedAndIgnoresFramesWithoutAHold()
+    {
+        var w = default(TeamAssemblyLoadPolicy.Window);
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 0, limit: 1, appliedBudget: 0f);
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 0, limit: 1, appliedBudget: 10f);
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 0, limit: 1, appliedBudget: 1f);
+        w.Sample(0.1f, loading: true, lockRead: true, inFlight: 0, limit: 1, appliedBudget: float.NaN);
+
+        Assert.Equal(0.2f, w.BoostSeconds, 4);
+        Assert.Equal(1f, w.LowestBudget);
+        Assert.Equal(10f, w.HighestBudget);
+        Assert.Contains("load boost 50% of the time at step budget 1 to 10; ",
+            TeamAssemblyLoadPolicy.Summary(w, "assembly ended", 1, 10f, "Game", 0));
+    }
+
+    /// <summary>
+    /// Both switches ship off: with these defaults <see cref="TeamAssemblyLoadPolicy.Wanted"/> and
+    /// <see cref="TeamAssemblyLoadPolicy.WantedStepBudget"/> ask for nothing. Read from the source, because the
+    /// settings class binds against BepInEx and is not part of this project.
+    /// </summary>
+    [Fact]
+    public void BothSwitchesShipOff()
+    {
+        string settings = File.ReadAllText(Path.Combine(RepoFiles.Root, "ArenaMode.Client", "Config", "Settings.cs"));
+
+        var limit = Regex.Match(settings, @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyBundleLoads"",\s*([^,]+),");
+        var budget = Regex.Match(settings, @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyStepBudget"",\s*([^,]+),");
+        Assert.True(limit.Success, "the bundle limit setting is bound in Diagnostics");
+        Assert.True(budget.Success, "the step budget setting is bound in Diagnostics");
+
+        int shippedLimit = int.Parse(limit.Groups[1].Value.Trim(), CultureInfo.InvariantCulture);
+        float shippedBudget = float.Parse(budget.Groups[1].Value.Trim().TrimEnd('f'), CultureInfo.InvariantCulture);
+        Assert.Equal(0, TeamAssemblyLoadPolicy.Wanted(true, shippedLimit));
+        Assert.Equal(0f, TeamAssemblyLoadPolicy.WantedStepBudget(true, shippedBudget));
     }
 }

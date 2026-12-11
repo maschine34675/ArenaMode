@@ -634,7 +634,8 @@ public static class Settings
                 "EXPERIMENTAL, developer measurement, off at 0. Replaces Bot Load Boost Budget while the teams assemble, " +
                 "beyond that setting's range (a multiple of half the target frame: at a 120 fps limit 10 = 40 ms a frame). " +
                 "Expected to slow loading down rather than speed it up, because every wait that costs a frame then costs " +
-                "a frame of that length; it exists to measure exactly that.",
+                "a frame of that length; it exists to measure exactly that. Acts only while Bot Load Boost holds the " +
+                "scheduler (the assembly's Debug summary says for how long).",
                 new AcceptableValueRange<float>(0f, 50f)));
         AreaCaptureEnabled = config.Bind("Development - Area outline", "Enabled", false,
             "Opt-in point capture. Normal PMC raids additionally require AllowInNormalPmc. Exports drafts; NEVER changes live boundaries or spawns. " +

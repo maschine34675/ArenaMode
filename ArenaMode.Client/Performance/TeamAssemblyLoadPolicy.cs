@@ -97,7 +97,10 @@ internal static class TeamAssemblyLoadPolicy
     /// <summary>
     /// What one assembly window looked like, sampled once a frame. Times are unscaled seconds. "Loading" is the bot
     /// creator's own counter (a bot's bundle-and-pool load is in flight); "in flight" is the lock's counter (bundles
-    /// that hold a slot); "at the limit" means no further bundle could start in that frame.
+    /// that hold a slot); "at the limit" means no further bundle could start in that frame. The limit is read
+    /// after this service's own write of the frame, so a window lifted in its first frame reports the lifted
+    /// value only (the write itself has its own Debug line). "Boost" is the load boost's hold on the scheduler's
+    /// force mode: only under that hold does a step budget act at all.
     /// </summary>
     internal struct Window
     {
@@ -111,13 +114,23 @@ internal static class TeamAssemblyLoadPolicy
         /// <summary>Whether the lock could be read at all in at least one frame.</summary>
         internal bool LockSeen;
 
-        internal void Sample(float frameSeconds, bool loading, bool lockRead, int inFlight, int limit)
+        /// <summary>Time under the load boost's hold, and the lowest and highest step budget it applied then.</summary>
+        internal float BoostSeconds, LowestBudget, HighestBudget;
+
+        /// <param name="appliedBudget">The step budget the load boost holds the scheduler at; 0 while it holds nothing.</param>
+        internal void Sample(float frameSeconds, bool loading, bool lockRead, int inFlight, int limit, float appliedBudget)
         {
             if (float.IsNaN(frameSeconds) || frameSeconds < 0f) frameSeconds = 0f;
             Frames++;
             Seconds += frameSeconds;
             if (frameSeconds > MaxFrameSeconds) MaxFrameSeconds = frameSeconds;
             if (loading) LoadingSeconds += frameSeconds;
+            if (appliedBudget > 0f)
+            {
+                if (HighestBudget <= 0f || appliedBudget < LowestBudget) LowestBudget = appliedBudget;
+                if (appliedBudget > HighestBudget) HighestBudget = appliedBudget;
+                BoostSeconds += frameSeconds;
+            }
             if (!lockRead) return;
             if (!LockSeen)
             {
@@ -144,17 +157,23 @@ internal static class TeamAssemblyLoadPolicy
         string limit = !w.LockSeen ? "not readable"
             : w.LowestLimit == w.HighestLimit ? Limit(w.HighestLimit)
             : Limit(w.LowestLimit) + " to " + Limit(w.HighestLimit);
+        string boost = w.HighestBudget <= 0f ? "never held"
+            : Pct(w.BoostSeconds) + " of the time at step budget "
+              + (w.LowestBudget == w.HighestBudget ? Budget(w.HighestBudget) : Budget(w.LowestBudget) + " to " + Budget(w.HighestBudget));
         float meanMs = w.Frames > 0 ? w.Seconds / w.Frames * 1000f : 0f;
         return string.Format(CultureInfo.InvariantCulture,
             "Team assembly loading: window {0:F1}s ({1}), {2} frames, mean frame {3:F1} ms, max frame {4:F0} ms; "
             + "bundle limit {5} (setting {6}, step budget setting {7:0.##}, async priority {8}); "
+            + "load boost {14}; "
             + "a bot load in flight {9} of the time, bundles loading {10}, at the limit {11}; "
             + "peak {12} bundles at once, {13} in flight at the end.",
             w.Seconds, why, w.Frames, meanMs, w.MaxFrameSeconds * 1000f,
             limit, configuredLimit, configuredStepBudget, asyncPriority,
             Pct(w.LoadingSeconds), Pct(w.BundleSeconds), Pct(w.AtLimitSeconds),
-            w.PeakInFlight, inFlightAtEnd);
+            w.PeakInFlight, inFlightAtEnd, boost);
     }
+
+    private static string Budget(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string Limit(int value) => value == int.MaxValue ? "unlimited" : value.ToString(CultureInfo.InvariantCulture);
 }

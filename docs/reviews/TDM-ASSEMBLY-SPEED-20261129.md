@@ -167,7 +167,7 @@ the main checkout, ignored):
   a queue. The loading screen runs the same loader unlimited. Only `TarkovApplication` writes the limit, and never
   during a raid.
 - `EasyBundle.LoadingCoroutine` has no `try/finally`: an exception after `Lock()` leaks a slot. At the game's limit of
-  1 that blocks every later load; at a higher limit it costs one slot. The summary line below prints the counter at the
+  1 that blocks every later load; at a higher limit it costs one slot for as long as the limit is lifted, and blocks like at the game's own limit once the limit is handed back. The summary line below prints the counter at the
   end of the window so a leak shows.
 - The frame rate does matter. A waiting step re-queues itself, so in force mode the scheduler spins on it until the
   step budget is spent (`JobScheduler.ExecuteContinuations`); a larger budget makes every wait that costs a frame cost
