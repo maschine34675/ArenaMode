@@ -927,7 +927,7 @@ public static class Settings
             true,
             "Let bot and kit loading borrow frame time while it is running. Once a frame is over " +
             "the game's scheduler budget (1000 / framerate limit, the lobby limit if the game " +
-            "limit is off), loading advances one pass per frame instead of running until the " +
+            "limit is off), loading advances one pass every fourth frame instead of running until the " +
             "budget is spent - so a machine held at 60 fps under a 120 limit turns a one-second " +
             "bot load into a minute. This re-enables the scheduler's own force mode for the " +
             "duration of a load, at the cost of a longer frame while it runs. Arena only.");

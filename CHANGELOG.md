@@ -72,6 +72,25 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   SPT · RESTART" (it said "RETURN TO NORMAL SESSION"), and the package's INSTALL text
   says "START ARENA · RESTART" (it said "START ARENA SESSION").
 
+- Three places where **EngineFixes 0.30** (odt1's mod, not on the default whitelist) and Arena got in each other's way,
+  found by reading its source. Each is fixed so that Arena behaves the same with and without it. Checked offline only;
+  EngineFixes itself was not run:
+  - **Slide.** EngineFixes handles the vault key itself and skips the game's own handling of it. Arena took a skipped
+    key for an unknown state and cancelled a running slide at every press and release of the vault key. A vault key now
+    only ends the slide's held input, as it always did without EngineFixes.
+  - **Team lasers and laser brightness.** EngineFixes draws laser beams itself and redraws distant ones from the values
+    of an earlier frame. Arena's colours and brightness now reach that drawing (Arena's hook runs first), survive the
+    redraws, and the brightened light spot no longer falls back to normal on redrawn frames. Without EngineFixes lasers
+    look as before.
+  - **Released raid models.** EngineFixes 0.30 repairs the game's overwritten pool tokens in its own way: it keeps the
+    old token and releases the new one. Arena would have taken the token the pool still owns for an orphan and released
+    it after the raid. Arena now keeps a token only once the pool has really lost it.
+- The game keeps the renderer list of every bot it ever created until the raid ends, and with it the bot itself. In an
+  Arena raid that list is now let go as soon as the bot has been made visible (the correction EngineFixes makes for all
+  raids). Ordinary raids are not touched. Checked offline only.
+- The description of `Performance/BotLoadBoost` said that a frame over the scheduler's budget advances loading by one
+  pass per frame; the game makes one pass every fourth frame there. Text only, no behaviour change.
+
 ## [0.7.0] - 2026-11-22
 
 ArenaMode 0.7.0 is made for **ArenaMapPort 0.7.0**, which adds the map Block. Block needs it. With

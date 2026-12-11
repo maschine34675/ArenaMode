@@ -50,7 +50,7 @@ internal static class BotLoadBoostPolicy
     ///
     /// The configured delay exists so a machine that finishes its loads
     /// quickly never pays a frame for the boost. Over budget there is no such
-    /// machine: every load runs one pass per frame until the boost arrives.
+    /// machine: every load runs one pass every fourth frame until the boost arrives.
     ///
     /// NO MEASURED GAIN, and the claim of one is withdrawn. A raid per machine
     /// with this against a raid per machine with the flat second: every
