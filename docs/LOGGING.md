@@ -303,10 +303,11 @@ preparation probe skipped (no behaviour change): <message>`, at most once per ra
 The assembly window adds `Team assembly loading: window 17.6s (assembly ended), 1401 frames, mean frame 12.6 ms, max
 frame 814 ms; bundle limit 8 (setting 8, step budget setting 0, async priority Game); load boost 89% of the time at step
 budget 1; a bot load in flight 87% of the time, bundles loading 89%, at the limit 22%; peak 8 bundles at once, 0 in
-flight at the end.` once per assembly of a Team Deathmatch or Domination match, with the developer switches off as well,
-and `Team assembly loading: bundle limit 1 -> 8 (0 in flight).` on every write of the game's limit (only with
-`Diagnostics/TeamAssemblyBundleLoads` above 1). Debug; contract in [the team assembly review,
-D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+flight at the end.` once per assembly of a Team Deathmatch or Domination match (at a bundle limit of 1 as well), and
+`Team assembly loading: bundle limit 1 -> 8 (0 in flight).` on every write of the game's limit (a pair per assembly at
+the default of 8, none at `Diagnostics/TeamAssemblyBundleLoads` 1). Debug. If the service fails it writes one Warning
+per raid, `Team assembly loading failed; nothing more is lifted in this raid: <message>`, and hands back a limit it
+still holds. Contract in [the team assembly review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
 
 ## Map-screen refresh probe (DeveloperMode)
 

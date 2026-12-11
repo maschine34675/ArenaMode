@@ -945,14 +945,16 @@ Traps met while building it:
   `GameWorld.OnGameStarted` (TarkovApplication.cs:813, 2896, 3017) and back to `int.MaxValue` when the raid is left
   (:3071). `EasyBundle.LoadingCoroutine` (Diz.Resources/EasyBundle.cs:85-176) waits with `Task.Yield` while the lock is
   taken and holds it for its whole load (file check, `LoadFromFileAsync`, `LoadAllAssetsAsync`). Both teams' preparation
-  lanes queue behind it; a loading screen does not (unlimited there, and force mode x3). Neither ArenaMode by default
-  nor EngineFixes 0.30 touches the lock. Lifted for the assembly window by the developer switch
-  `Diagnostics/TeamAssemblyBundleLoads` (off), a Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and 19
-  to 23 s at 4, against 46 to 74 s at the game's 1. Nothing is gained beyond about 8, and neither the async upload
-  priority nor the scheduler's step budget adds anything (ten times the budget is slower). One of 24 lifted matches had
-  382 SAIN exceptions (the bullet after the next); the cause is open and no path from the lift to it was found. Compare
-  assembly times only between matches of the same position in a fresh game process. Numbers and the open points:
-  [review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+  lanes queue behind it; a loading screen does not (unlimited there, and force mode x3). EngineFixes 0.30 does not touch
+  the lock. ArenaMode lifts it to 8 for the assembly window of a Team Deathmatch or Domination match and hands it back
+  at the countdown (`Diagnostics/TeamAssemblyBundleLoads`, default 8 since 2026-12-11; 1 = the game's own): a `Team
+  assembly loading: bundle limit 1 -> 8` Debug line in every assembly is that default, not a changed setting. Lifted, a
+  Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and 19 to 23 s at 4, against 46 to 74 s at the game's
+  own limit. Nothing is gained beyond about 8, and neither the async upload priority nor the scheduler's step budget
+  adds anything (ten times the budget is slower). One of 24 lifted matches had 382 SAIN exceptions (the bullet after the
+  next); the cause is open and no path from the lift to it was found. Compare assembly times only between matches of the
+  same position in a fresh game process. Numbers and the open points: [review,
+  D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
 - **The longest frame of a Fort assembly is ArenaMapPort's (2026-12-11).** Its indoor surface pass runs in one frame 4.3
   to 5.3 s after the match start and takes 0.6 to 1.3 s there (`[IndoorSurface] map=arena_prison enabled=False meshes=0
   ... elapsedMs=...`, in 28 of 28 matches), with every setting of ArenaMode. A "max frame" of about a second in a probe

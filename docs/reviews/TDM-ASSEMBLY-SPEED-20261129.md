@@ -149,12 +149,13 @@ at their defaults. Any comparison of assembly times needs runs in the same warm 
 Not run: a PitFireTeam squad, Tactical and Zombies (their spawn paths do not use the probe or the fast check), a cold
 start per setting.
 
-## D. Loading experiment for the assembly window (2026-12-11, developer switches, both off)
+## D. Bundle limit lifted for the assembly window (2026-12-11; ships at 8, the step budget off)
 
 Result in one line: on SPT-GPU-2 the game's in-raid limit of one bundle at a time is most of an assembly's time. Lifted
 to 8 or more for the assembly window, a Fort 10v10 assembly takes 10 to 17 s instead of 46 to 74 s (numbers and the one
-open risk under "Native run of D" below). One host, one map, one mode. Both switches stay off; the default is the
-owner's decision.
+open risk under "Native run of D" below). One host, one map, one mode. The bundle limit ships at 8 (the owner's decision
+of 2026-12-11 after that run; 1 restores the game's own limit). The step budget stays off: every value measured was
+slower (10) or no faster (0.25).
 
 The owner's question was why the bundle loading is slow at all and whether something throttles it. It is throttled by
 the game: once a raid has started `BundleLock.MaxConcurrentOperations` is 1 (TarkovApplication.cs:813, 2896, 3017 in the
@@ -188,31 +189,36 @@ open there). It is read from the match every frame and has no latch: a countdown
 session reset close it. A countdown that loses readiness opens it again. Team Deathmatch and Domination only; Tactical
 and Zombies assemble through other paths and are untouched.
 
-**Diagnostics/TeamAssemblyBundleLoads** (1 to 256, default 1 = the game's own, nothing written). While the window is
-open the limit is lifted to this number, and handed back when it closes. `TeamAssemblyLoadPolicy` keeps the game the
-owner of the number: it lifts only from the game's in-raid value 1; a hold counts as its own only while the lock still
-reads what it wrote, and is forgotten without a write otherwise (the game's reset on leaving the raid is never
-answered); handing back writes 1 and only over its own number. Lowering the limit never touches a load in flight.
+**Diagnostics/TeamAssemblyBundleLoads** (1 to 256, default 8; 1 = the game's own limit, nothing written). While the
+window is open the limit is lifted to this number, and handed back when it closes. `TeamAssemblyLoadPolicy` keeps the
+game the owner of the number: it lifts only from the game's in-raid value 1; a hold counts as its own only while the
+lock still reads what it wrote, and is forgotten without a write otherwise (the game's reset on leaving the raid is
+never answered); handing back writes 1 and only over its own number. Lowering the limit never touches a load in flight.
 `TeamAssemblyLoad` reads the lock through the protected `ClientApplication.BundleLock` field and fails open: a lock it
-cannot read is never written, and the summary says "not readable".
+cannot read is never written, and the summary says "not readable". After any failure nothing more is lifted in that
+raid, and a limit still held is handed back (one Warning per raid).
 
-**Diagnostics/TeamAssemblyStepBudget** (0 to 50, default 0 = off). Replaces Bot Load Boost Budget (range 0.25 to 3)
-while the window is open; `BotLoadBoost` re-applies the budget under its own hold when the window opens or closes.
+**Diagnostics/TeamAssemblyStepBudget** (0 to 50, default 0 = off; a developer measurement, no value measured was
+faster). Replaces Bot Load Boost Budget (range 0.25 to 3) while the window is open; `BotLoadBoost` re-applies the budget
+under its own hold when the window opens or closes.
 
 **Lines (Debug).** `Team assembly loading: bundle limit 1 -> 8 (0 in flight).` on every write of the limit (a pair per
-lifted window, none at the default of 1), and when the window closes `Team assembly loading: window 17.6s (assembly
+assembly at the default of 8, none at 1), and when the window closes `Team assembly loading: window 17.6s (assembly
 ended), 1401 frames, mean frame 12.6 ms, max frame 814 ms; bundle limit 8 (setting 8, step budget setting 0, async
 priority Game); load boost 89% of the time at step budget 1; a bot load in flight 87% of the time, bundles loading 89%,
-at the limit 22%; peak 8 bundles at once, 0 in flight at the end.` (a measured line, 2026-12-11). The line is written
-with both switches off as well: at the limit 1 the share "at the limit" says how much of an assembly waits behind the
-lock. "load boost ... at step budget" is the share of the window in which Bot Load Boost held the scheduler and the
-budget it applied there; the step budget switch acts only in that share.
+at the limit 22%; peak 8 bundles at once, 0 in flight at the end.` (a measured line, 2026-12-11). The line is written at
+a limit of 1 as well: there the share "at the limit" says how much of an assembly waits behind the lock. "load boost ...
+at step budget" is the share of the window in which Bot Load Boost held the scheduler and the budget it applied there;
+the step budget switch acts only in that share. A failure writes one Warning per raid: `Team assembly loading failed;
+nothing more is lifted in this raid: <message>`.
 
 Not built: a higher frame rate for the window (GPU-2 runs under its limit of 120 during an assembly, so it would show
 nothing there), pool building at `Immediate` priority, the dependency graph's `RETAIN_COUNT_FOR_AWAIT`.
 
-Checks: `ArenaMode.Tests/TeamAssemblyLoadPolicyTests.cs` (the limit rules, the window sums, the line). The Unity half
-has no harness; it is a developer measurement.
+Checks: `ArenaMode.Tests/TeamAssemblyLoadPolicyTests.cs` (the limit rules, the window sums, the line, and the shipped
+defaults and ranges read from the source). The Unity half has no harness. It ran in the game on 2026-12-11 (below) with
+the values set at run time; the default of 8 itself and the hand-back after a failure (`14c67bf5`) have not run in the
+game.
 
 ## Native run of D (2026-12-11, SPT-GPU-2)
 
@@ -292,9 +298,10 @@ Not built: a guard (smallest: a prefix on SAIN's `CalcAmmoRatio` in `ArenaMode.B
 missing magazine, with one warning naming the bot and its weapon) or a check of every bot's magazine at admission that
 only logs.
 
-**Before a default other than 1:** the error above needs the logging check or the guard; the run covers one map, one
-mode and one host (32 GB RAM, 12 GB graphics memory). Domination, a second map, a host with a slower disk or less
-memory and a match played to its end with the limit lifted are not run. A candidate value is 8.
+**Shipped at 8 on the owner's decision (2026-12-11, `b88b1948`), with this not done:** a run on Domination, on a second
+map, on a host with a slower disk or less memory (the run's host has 32 GB RAM and 12 GB graphics memory), and a match
+played to its end with the limit lifted. The error above is not explained, and neither the logging check nor the guard
+is built. 1 restores the game's behaviour.
 
 **What is left at a limit of 8 or more.** Numbers over the 11 matches of the four rows without another setting (c10,
 c03, c04, c05), from `scripts/remaining_recompute.py` in the evidence folder. The reading is from the log exports and

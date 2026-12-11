@@ -21,11 +21,15 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   probe` line (total, backend round trip or pool hit, bundle loading, frames, mean and longest frame, load boost) and
   the end of the assembly writes one `assembly summary` line per faction; the load boost logs once per raid when it
   engages. [Contract](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
-- Diagnostics, two developer switches for measuring, both off: `Diagnostics/TeamAssemblyBundleLoads` lets more than the
-  game's one asset bundle load at the same time while the teams of a Team Deathmatch or Domination match assemble, and
-  `Diagnostics/TeamAssemblyStepBudget` replaces Bot Load Boost Budget for that time. Every assembly writes one `Team
-  assembly loading` line to the Debug log. Measured on one host and one map (Fort 10v10): 10 to 17 s at 8 or more
-  against 46 to 74 s; experimental, one of 24 such matches had an unexplained bot error.
+- **Team Deathmatch and Domination teams assemble in about a quarter of the time.** Once a raid has started the game
+  loads one asset bundle at a time, and both teams' bots wait in that queue. Arena now lets up to 8 load at the same
+  time while the teams assemble and hands the game's limit back at the countdown (`Diagnostics/TeamAssemblyBundleLoads`,
+  default 8; 1 restores the game's own behaviour and changes nothing). Measured on one host in Fort 10v10 Team
+  Deathmatch: 13 to 17 s at 8 against 46 to 74 s at the game's limit, with frames about 3 ms longer while it lasts;
+  Domination, other maps and weaker machines are not measured. One of 24 measured matches with a lifted limit had a bot
+  error (a flood of SAIN `NullReferenceException`s from a bot whose magazine could not be read); its cause is not found,
+  and neither is a link to the limit. `Diagnostics/TeamAssemblyStepBudget` is a developer measurement and stays off (no
+  value was faster). Every assembly writes one `Team assembly loading` line to the Debug log.
   [Numbers](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
 - **Arena no longer grows without end in one game session.** The game never unloads the models of the gear worn in a raid,
   so an Arena session grew by 1.5 to 3 GB per 10v10 match; those same models are also why later matches assemble faster.
