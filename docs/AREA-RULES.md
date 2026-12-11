@@ -423,6 +423,12 @@ line: client and server `ArenaMapCatalog.CanonicalOptionalMapId(string locationI
 `MaxBotPerZone`/`BurstMinAliveBots`. Name it to the owner before changing one; see
 docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md.
 
+HiredOpsMapPort 0.1.0 (`com.maschine.HiredOpsMapPort`, this author's prototype, whitelisted since 2026-12-11 on the
+owner's word without a test) uses no ArenaMode member and adds no map to Arena: its locations `hops_bay5` and
+`hops_terminal3` are registered under their own ids, `CanonicalOptionalMapId` does not answer them, and its Harmony
+patches act only while one of its own scenes is loaded (read in its source, not run next to Arena). There is no contract
+to keep.
+
 External map packs (BEAQO) make `CanonicalOptionalMapId` answer their ids, so at run time `IsOptionalMap` and
 `IsSupportedMap` say yes for ids that are none of ours. Rules that follow:
 

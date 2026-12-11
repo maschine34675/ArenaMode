@@ -38,6 +38,10 @@ Karten, die ein anderes Mod zu Arena hinzufügt (zum Beispiel BEAQO), sind hier 
 PitFireTeam-Trupp sind Tactical und Zombies auf ihnen gesperrt, solo und die übrigen Modi (außer Domination) gehen wie auf den
 portierten Karten über die allgemeinen Pfade.
 
+Die Prototyp-Karten von HiredOpsMapPort (`hops_bay5`, `hops_terminal3`) sind keine Arena-Karten: ArenaMode kennt ihre
+IDs nicht und bietet sie nie an. Das Mod steht seit dem 11.12.2026 nur deshalb auf der Whitelist, damit es neben Arena
+geladen bleiben darf (ohne Test aufgenommen).
+
 Für ganze Karten verwenden die Modi überwiegend die bestehenden generischen
 Spawnpunkte. Ausnahme: Equator-Team-DM nutzt die ursprünglichen Nord-/Süd-Teamboxen
 mit eigenen Arena-Markern für Einstieg und Respawns; siehe

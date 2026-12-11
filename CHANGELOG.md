@@ -72,6 +72,10 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   It adds its maps to Arena through ArenaMode's internal code, so a later ArenaMode version can make them drop out.
   Admitted from a review of its source; not run in the game.
   [Report](docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md)
+- Added HiredOpsMapPort 0.1.0 (this author's Hired Ops map port, a prototype that is not released; client and server
+  GUID `com.maschine.HiredOpsMapPort`) to the default whitelist, so that an installation that holds it no longer needs
+  the separate Arena session. Admitted on the author's word, without a test of Arena next to it. Its locations
+  (`hops_bay5`, `hops_terminal3`) are not Arena maps and Arena never offers them.
 - A saved map list that also holds maps another mod added (for example BEAQO's) now still gets the new maps: only the ids
   Arena knows are compared with the earlier unedited defaults, and the extra ids are kept after them. A map you removed from
   the list still stays removed.
