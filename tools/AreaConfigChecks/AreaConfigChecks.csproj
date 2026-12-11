@@ -17,6 +17,8 @@
     <Compile Include="Program.cs" />
     <Compile Include="ExternalSeams.cs" />
     <Compile Include="$(SettingsSource)" Link="Production/Settings.cs" />
+    <!-- Settings.cs binds the raid bundle release through this mode and its limits since 2026-12-07; plain C#, no Unity. -->
+    <Compile Include="../../ArenaMode.Client/Performance/RaidBundleReleasePolicy.cs" Link="Production/RaidBundleReleasePolicy.cs" />
     <Compile Include="../../ArenaMode.Shared/ArenaDifficultyPolicy.cs" Link="Production/ArenaDifficultyPolicy.cs" />
     <Compile Include="../../ArenaMode.Client/Config/ArenaDifficultyMigration.cs" Link="Production/ArenaDifficultyMigration.cs" />
     <Compile Include="../../ArenaMode.Client/Kits/ArenaKitChoice.cs" Link="Production/ArenaKitChoice.cs" />

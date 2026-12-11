@@ -922,6 +922,25 @@ Traps met while building it:
   them (`BotLoadBoostAsyncPriority` High) looked like a 25 % gain until a control run with the default in the same warm
   state was as fast. Compare assembly timings only between runs in the same state (both cold after a fresh start, or both
   after a warm-up raid), and run a control. See docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md, "Native run".
+- **The warm-up is a leak (2026-11-30).** Later raids assemble faster because the game never gives the previous raids'
+  worn models back (`PlayerBody.SlotView.CreateItemAsync` drops its bundle token, `Pools.AddToken` overwrites tokens of
+  overlapping loads). Releasing them (docs/reviews/RAID-BUNDLE-RELEASE-20261130.md, `RaidBundleRelease` = `AfterEveryMatch`) keeps memory flat and
+  every assembly as slow as the first: 65 to 80 s for 10v10 on Fort against 77 down to 37 s. Anything that changes what stays
+  loaded between raids has to be measured on both sides.
+- **A raid takes far more memory at its peak than it leaves behind (2026-12-07).** Team DM 10v10 on Fort: 3 to 4 GB of
+  textures and 6 to 7 GB of commit above the menu level, for the length of the raid, against 1.5 GB a kept raid costs. A
+  limit on what is free in the menu says nothing about whether the next raid fits; measure the lowest free memory during a
+  raid. Read the menu level only once `MenuUI` exists again: before that the finished raid's scenes are still loaded.
+- **Free commit is not a limit when Windows manages the page file.** On SPT-GPU-2 free commit fell to 0.3 GB at a raid's
+  peak and the page file grew from 3 to 12 GB by itself, without an error. `GlobalMemoryStatusEx` reports commit against
+  the page file's current size only; the registry's `PagingFiles` lines say whether the size is fixed.
+- **`Settings.cs` is compiled whole by two harnesses.** `tools/AreaConfigChecks` and `tools/TdmMatchMenuChecks` (and through
+  them the map checks and `DeathmatchMenuChecks`) compile the unchanged production file: a setting whose type or default
+  lives in another production file needs that file linked in both projects, or eleven steps fail to compile while the
+  client itself builds.
+- **`InGameStatus.InRaid` is the only flag that is set before a raid loads** (`TarkovApplication.GamePrepare`): the raid's
+  `GameWorld` becomes the singleton only after `InitLevel`, the longest part of loading, and Arena is armed in between.
+  A failed ordinary start can leave the flag set until the next raid ends.
 
 ## PitFireTeam post-raid wait (2026-11-30)
 

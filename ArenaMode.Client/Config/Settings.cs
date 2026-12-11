@@ -70,6 +70,9 @@ public static class Settings
     public static ConfigEntry<bool> EmptySecureContainer { get; private set; }
     public static ConfigEntry<bool> BotLoadBoost { get; private set; }
     public static ConfigEntry<float> BotLoadBoostBudget { get; private set; }
+    public static ConfigEntry<Performance.RaidBundleReleaseMode> RaidBundleRelease { get; private set; }
+    public static ConfigEntry<float> RaidBundleReleaseFreeRamGB { get; private set; }
+    public static ConfigEntry<float> RaidBundleReleaseFreeVideoGB { get; private set; }
     public static ConfigEntry<float> BotLoadBoostDelaySeconds { get; private set; }
     public static ConfigEntry<AsyncLoadPriority> BotLoadBoostAsyncPriority { get; private set; }
     public static ConfigEntry<KitPreloadScope> KitPreloadInLoadingScreen { get; private set; }
@@ -1030,6 +1033,40 @@ public static class Settings
             "ShowVictimNames",
             true,
             "End-of-raid kill list shows PMC names without requiring their dogtags.");
+
+        RaidBundleRelease = config.Bind(
+            "Performance",
+            "RaidBundleRelease",
+            Performance.RaidBundleReleaseMode.WhenMemoryIsTight,
+            "The game never unloads the models of gear that was worn in a raid: every Arena match leaves " +
+            "memory behind for as long as the game runs, and that is also why later matches load faster. " +
+            "WhenMemoryIsTight = Arena keeps those models, measures how much memory a raid takes at its " +
+            "peak, and gives the oldest match's back, between raids, when the next raid would not leave " +
+            "enough free (the two values below; the page file must not run out either). AfterEveryMatch = always " +
+            "gives them back: least memory, but every match loads as slowly as the first. Off = the game's " +
+            "own behaviour: nothing is given back, not even what is kept at that moment. Nothing is released " +
+            "while a raid loads or runs, and ordinary raids are not touched.");
+
+        RaidBundleReleaseFreeRamGB = config.Bind(
+            "Performance",
+            "RaidBundleReleaseFreeRamGB",
+            Performance.RaidBundleReleasePolicy.DefaultFreeRamGB,
+            new ConfigDescription(
+                "WhenMemoryIsTight: how much RAM should still be free at the peak of the next raid. Arena " +
+                "gives an earlier match's models back while less than this would remain.",
+                new AcceptableValueRange<float>(Performance.RaidBundleReleasePolicy.MinFreeGB,
+                    Performance.RaidBundleReleasePolicy.MaxFreeGB)));
+
+        RaidBundleReleaseFreeVideoGB = config.Bind(
+            "Performance",
+            "RaidBundleReleaseFreeVideoGB",
+            Performance.RaidBundleReleasePolicy.DefaultFreeVideoGB,
+            new ConfigDescription(
+                "WhenMemoryIsTight: how much of the graphics card's memory should still be free of textures " +
+                "at the peak of the next raid. Arena gives an earlier match's models back while less than " +
+                "this would remain.",
+                new AcceptableValueRange<float>(Performance.RaidBundleReleasePolicy.MinFreeGB,
+                    Performance.RaidBundleReleasePolicy.MaxFreeGB)));
 
         MaxCorpses = config.Bind(
             "Performance",
