@@ -627,8 +627,9 @@ public static class Settings
                 "How many asset bundles may load at the same time while the teams of a Team Deathmatch or Domination " +
                 "match assemble. The game allows one at a time once a raid has started (and any number in the loading " +
                 "screen); this lifts that limit for the assembly only and hands it back at the countdown. 1 = the game's " +
-                "own limit, nothing is changed. Measured on one host and one map: a quarter of the assembly time at 8, " +
-                "nothing more beyond it, frames about 3 ms longer while it lasts. Read every frame of the assembly.",
+                "own limit, nothing is changed. Measured on one host (Fort 10v10 Team Deathmatch): at 8 an assembly took " +
+                "about a quarter of the time it takes at 1, with no further gain at 16 or 64 and mean frames about 3 ms " +
+                "longer while it lasts. Read every frame of the assembly.",
                 new AcceptableValueRange<int>(1, 256)));
         TeamAssemblyStepBudget = config.Bind("Diagnostics", "TeamAssemblyStepBudget", 0f,
             new ConfigDescription(

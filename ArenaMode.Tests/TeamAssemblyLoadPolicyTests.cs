@@ -333,10 +333,23 @@ public sealed class TeamAssemblyLoadPolicyTests
     {
         string settings = File.ReadAllText(Path.Combine(RepoFiles.Root, "ArenaMode.Client", "Config", "Settings.cs"));
 
-        var limit = Regex.Match(settings, @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyBundleLoads"",\s*([^,]+),");
-        var budget = Regex.Match(settings, @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyStepBudget"",\s*([^,]+),");
-        Assert.True(limit.Success, "the bundle limit setting is bound in Diagnostics");
-        Assert.True(budget.Success, "the step budget setting is bound in Diagnostics");
+        // Default and range of each bind; the range is the first one after the bind's name, which is its own.
+        var limits = Regex.Matches(settings,
+            @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyBundleLoads"",\s*([^,]+),.*?new AcceptableValueRange<int>\((\d+),\s*(\d+)\)",
+            RegexOptions.Singleline);
+        var budgets = Regex.Matches(settings,
+            @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyStepBudget"",\s*([^,]+),.*?new AcceptableValueRange<float>\(([\d.]+)f,\s*([\d.]+)f\)",
+            RegexOptions.Singleline);
+        Assert.True(limits.Count == 1, "the bundle limit setting is bound exactly once in Diagnostics, with a range");
+        Assert.True(budgets.Count == 1, "the step budget setting is bound exactly once in Diagnostics, with a range");
+        var limit = limits[0];
+        var budget = budgets[0];
+
+        // The ranges end where the policy clamps, so no value a user can set is cut silently.
+        Assert.Equal(TeamAssemblyLoadPolicy.GameRaidLimit, int.Parse(limit.Groups[2].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(TeamAssemblyLoadPolicy.MaxLimit, int.Parse(limit.Groups[3].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(0f, float.Parse(budget.Groups[2].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(TeamAssemblyLoadPolicy.MaxStepBudget, float.Parse(budget.Groups[3].Value, CultureInfo.InvariantCulture));
 
         int shippedLimit = int.Parse(limit.Groups[1].Value.Trim(), CultureInfo.InvariantCulture);
         float shippedBudget = float.Parse(budget.Groups[1].Value.Trim().TrimEnd('f'), CultureInfo.InvariantCulture);

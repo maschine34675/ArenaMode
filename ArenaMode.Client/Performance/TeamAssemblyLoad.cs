@@ -18,8 +18,10 @@ namespace ArenaMode.Performance;
 /// Why. Once a raid has started the game lets ONE asset bundle load at a time in the whole process
 /// (<c>BundleLock.MaxConcurrentOperations = 1</c>; in the loading screen the same loader runs unlimited). A bot's
 /// load requests all of its bundles at once and then waits for them one after another, each a chain of steps that
-/// cost a frame apiece, so at the limit of 1 an assembly waits on that queue (measured on one host: a quarter of
-/// the time at 8 or more; what bounds the rest is not separated, see the review's native run). Nothing
+/// cost a frame apiece, so at the limit of 1 an assembly waits on that queue. Measured on one host (Fort 10v10
+/// Team Deathmatch): at 1 the window stood behind the lock for 82 to 86 % of its length, and at 8 or more an
+/// assembly took about a quarter of the time it takes at 1; what bounds the rest is not separated (see the
+/// review's native run). Nothing
 /// in the game relies on the 1 for correctness: dependency order comes from the dependency graph, which starts a
 /// bundle only once what it depends on is loaded, and the lock is a bare counter.
 ///
@@ -41,7 +43,7 @@ namespace ArenaMode.Performance;
 /// the summary line says for how much of the window that was and at which budget.
 ///
 /// Fails open: an application object or a lock that cannot be read means the game keeps its value; the summary
-/// then says so.
+/// then says so. After any failure nothing more is lifted in that raid, and a limit still held is handed back.
 /// </summary>
 internal static class TeamAssemblyLoad
 {
@@ -51,7 +53,9 @@ internal static class TeamAssemblyLoad
     private static TeamAssemblyLoadPolicy.State _state;
     private static TeamAssemblyLoadPolicy.Window _window;
     private static bool _windowOpen;
-    private static bool _loggedFailure;
+
+    /// <summary>Something threw in this raid: nothing more is lifted until the session boundary.</summary>
+    private static bool _failed;
 
     /// <summary>
     /// The scheduler step budget the open window asks for; 0 while no window is open or the setting is off. Read by
@@ -70,7 +74,7 @@ internal static class TeamAssemblyLoad
             if (!assembling && !_windowOpen && !_state.Held) return;
 
             var gate = ReadLock();
-            Drive(gate, assembling);
+            Drive(gate, assembling && !_failed);
 
             if (assembling)
             {
@@ -98,7 +102,7 @@ internal static class TeamAssemblyLoad
     internal static void Reset()
     {
         Release("session reset");
-        _loggedFailure = false;
+        _failed = false;
     }
 
     /// <summary>Plugin teardown: the limit is a process-wide number the game owns.</summary>
@@ -172,10 +176,27 @@ internal static class TeamAssemblyLoad
         }
     }
 
+    /// <summary>
+    /// One warning per raid. From then on nothing more is lifted in this raid, and a limit this service still holds
+    /// is handed back: here, and again in every frame in which the failure repeats (the game resets the number
+    /// itself when the raid is left).
+    /// </summary>
     private static void Fail(Exception ex)
     {
-        if (_loggedFailure) return;
-        _loggedFailure = true;
-        Plugin.ModLogger.LogWarning($"Team assembly loading failed (silenced for this raid): {ex.Message}");
+        if (!_failed)
+        {
+            _failed = true;
+            Plugin.ModLogger.LogWarning($"Team assembly loading failed; nothing more is lifted in this raid: {ex.Message}");
+        }
+
+        if (!_state.Held) return;
+        try
+        {
+            Drive(ReadLock(), false);
+        }
+        catch (Exception)
+        {
+            // Nothing else to try from here; the hold is forgotten at the session boundary.
+        }
     }
 }
