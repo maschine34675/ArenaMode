@@ -21,6 +21,9 @@ namespace ArenaMode.Effects;
 /// another multiplier on BrightLasers. An independent beam-only minimum overrides
 /// _Factor in its draw block, after the shader's native near-to-far taper. No
 /// material, shader, activation, mode, alpha, IR factor, LightIntensity or width is changed.
+/// Another mod may replace LateUpdate with a prefix that draws by itself (EngineFixes does, and redraws distant
+/// beams from the values of an earlier call): the prefix here runs before such a prefix, the draw blocks keep
+/// what the last full draw wrote, and a boosted light survives a call in which nobody wrote it.
 /// </summary>
 internal static class ArenaTeamLaserColors
 {
@@ -31,6 +34,8 @@ internal static class ArenaTeamLaserColors
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int FactorId = Shader.PropertyToID("_Factor");
     private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+    /// <summary>Harmony id of EngineFixes, whose prefix replaces LaserBeam.LateUpdate.</summary>
+    internal const string EngineFixesHarmonyId = "com.odt.enginefixes";
     private static readonly Dictionary<LaserBeam, RenderState> States = new();
     private static readonly List<LaserBeam> Retired = new();
     private static bool _warned;
@@ -50,7 +55,8 @@ internal static class ArenaTeamLaserColors
         internal Light Light;
         internal MaterialPropertyBlock OriginalBeam, OriginalPoint;
         internal float OriginalIntensity, AppliedIntensity;
-        internal bool Rendering;
+        internal float LightBefore, LightBaseline;
+        internal bool Rendering, Tinted, Raised;
     }
 
     internal static void Enable()
@@ -198,13 +204,18 @@ internal static class ArenaTeamLaserColors
             bool tint = friendly.HasValue && Settings.TeamLasers?.Value == true;
             Color palette = ArenaTracerPalette.Resolve(friendly == true
                 ? ArenaTeamPalette.Friendly : ArenaTeamPalette.Opponent);
-            // Native LateUpdate writes every float consumed by each draw. These
-            // blocks are reused, never installed permanently and never shared.
-            state.Beam.Clear();
-            state.Point.Clear();
             float beamFactor = ArenaLaserBrightness.ResolveBeamFactor(laser, Settings.VisibleLaserBeamBrightness?.Value ?? 1f);
-            if (beamFactor > laser.BeamMaterial.GetFloat(FactorId))
-                state.Beam.SetFloat(FactorId, beamFactor);
+            bool raise = beamFactor > laser.BeamMaterial.GetFloat(FactorId);
+            // Native LateUpdate writes every float its draws consume into the installed blocks, and a mod that
+            // replaces it may draw again from what an earlier call left there. So these blocks keep those values
+            // between calls, as EFT's own do; they are still never installed permanently and never shared. Only
+            // an override that is no longer wanted has to go, and a block cannot drop a single property. Next to
+            // a mod that redraws from an earlier call's values the cleared blocks are drawn until its next full
+            // draw (EngineFixes: a few frames at most, on the frame a tint or a raise ends); accepted.
+            if ((state.Tinted && !tint) || (state.Raised && !raise)) { state.Beam.Clear(); state.Point.Clear(); }
+            state.Tinted = tint;
+            state.Raised = raise;
+            if (raise) state.Beam.SetFloat(FactorId, beamFactor);
             if (tint)
             {
                 state.Beam.SetColor(ColorId, ArenaTeamLaserPolicy.Tint(laser.BeamMaterial.GetColor(ColorId), palette));
@@ -226,9 +237,12 @@ internal static class ArenaTeamLaserColors
             }
             // Lights are rendered later than LateUpdate: keep this instance's
             // color until owner/mode/setting/inactive cleanup, not just this call.
+            state.LightBefore = state.LightBaseline = 0f;
             if (state.Light != null)
             {
-                state.Light.intensity = state.LightIntensityLease.Restore(state.Light.intensity);
+                state.LightBefore = state.Light.intensity;
+                state.LightBaseline = state.LightIntensityLease.Restore(state.LightBefore);
+                state.Light.intensity = state.LightBaseline;
                 state.Light.color = tint ? state.LightLease.Apply(state.Light.color, palette)
                     : state.LightLease.Restore(state.Light.color);
             }
@@ -247,7 +261,7 @@ internal static class ArenaTeamLaserColors
         }
     }
 
-    internal static void End(RenderState state)
+    internal static void End(RenderState state, bool failed = false)
     {
         if (state == null || !state.Rendering) return;
         try
@@ -257,9 +271,18 @@ internal static class ArenaTeamLaserColors
                 try
                 {
                     if (state.Light != null && ArenaLaserBrightness.Positive(state.OriginalIntensity))
-                        state.LightIntensityLease.Observe(state.Light.intensity,
-                            state.Beam.GetFloat(IntensityId) * state.Laser.LightIntensity,
-                            state.AppliedIntensity / state.OriginalIntensity);
+                    {
+                        float current = state.Light.intensity;
+                        float ratio = state.AppliedIntensity / state.OriginalIntensity;
+                        // A boosted call that ended without anyone writing the light was a redraw from an earlier
+                        // call's values: the boost Begin took off goes back on, at today's ratio, or the light
+                        // would fall to its baseline on those frames. After a failed draw it keeps the baseline.
+                        if (!failed && ratio > 1f && !state.LightBefore.Equals(state.LightBaseline) && current.Equals(state.LightBaseline))
+                            state.Light.intensity = state.LightIntensityLease.Hold(state.LightBaseline * ratio, state.LightBaseline);
+                        else
+                            state.LightIntensityLease.Observe(current,
+                                state.Beam.GetFloat(IntensityId) * state.Laser.LightIntensity, ratio);
+                    }
                 }
                 catch { /* A disposed light must not prevent scalar/block restoration. */ }
                 // Preserve an external scalar replacement just like external blocks.
@@ -292,7 +315,7 @@ internal static class ArenaTeamLaserColors
 
     private static void Restore(RenderState state)
     {
-        try { End(state); }
+        try { End(state, failed: true); }
         catch { /* destroyed native component: nothing remains to restore */ }
         try { RestoreLight(state); }
         catch { /* destroyed native light */ }
@@ -308,12 +331,14 @@ internal static class ArenaTeamLaserColors
     private sealed class ArenaTeamLaserColorsLateUpdatePatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(LaserBeam), nameof(LaserBeam.LateUpdate));
-        [PatchPrefix]
+        // First, and before EngineFixes by name: a prefix that replaces LateUpdate draws from the blocks and the
+        // intensity it finds at that moment, so one that ran before this prefix would draw without tint or boost.
+        [PatchPrefix, HarmonyPriority(Priority.First), HarmonyBefore(EngineFixesHarmonyId)]
         private static void Prefix(LaserBeam __instance, out RenderState __state) => __state = Begin(__instance);
         [PatchFinalizer]
         private static Exception Finalizer(Exception __exception, RenderState __state)
         {
-            try { End(__state); }
+            try { End(__state, __exception != null); }
             catch { /* Never replace an existing native exception. */ }
             return __exception;
         }

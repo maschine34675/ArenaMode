@@ -168,7 +168,8 @@ namespace ArenaMode { public static class Plugin { public static Logger ModLogge
 namespace HarmonyLib
 {
     public static class Priority { public const int First = 800, Last = 0; }
-    public class HarmonyPriority : Attribute { public HarmonyPriority(int priority) { } }
+    public class HarmonyPriority : Attribute { public readonly int Value; public HarmonyPriority(int priority) { Value = priority; } }
+    public class HarmonyBefore : Attribute { public readonly string[] Ids; public HarmonyBefore(params string[] before) { Ids = before; } }
     public static class AccessTools
     {
         public static FieldInfo Field(Type type, string name) => type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
