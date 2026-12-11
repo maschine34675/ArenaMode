@@ -12,6 +12,42 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-11: automatic raid bundle release and four fixes around EngineFixes 0.30 merged into `master` (`37771a20`), pushed.**
+  The owner's word: fix the two clashes with EngineFixes found on 2026-12-07, take over its bot renderer fix, merge
+  `feature/raid-bundle-release`, push everything. `feature/raid-bundle-release` (`91d2afdd`, the entry of 2026-12-07 below)
+  is merged as `12893fa3`; `fix/enginefixes-compat`, cut from it (`4403f60d`, `1e83fd11`, `7b2a99ef`, `c9b554d5`,
+  `9083205d`), is merged as `37771a20`. EngineFixes (odt1, `com.odt.enginefixes`, not on the whitelist) was read as source
+  only, 0.21.4 and 0.30.0; it was never installed or run.
+  - Slide: its prefix handles the vault commands and skips the game's translator; `ArenaSlideTransitions.AfterCommand`
+    reset the slide for every skipped translator and now does so for the other commands only.
+  - Team lasers: its prefix replaces `LaserBeam.LateUpdate` and redraws distant beams from an earlier call's values.
+    `ArenaTeamLaserColors`: the prefix runs first, the draw blocks are no longer cleared on every call, a boosted light
+    that nobody wrote in a call is put back.
+  - Pool tokens, a third clash that is new in 0.30.0: it keeps the existing token in `Pools.AddToken` and releases the
+    incoming one. `ArenaRaidBundleHolds` notes the token in the prefix and keeps it in a postfix only when the pool entry
+    has lost it.
+  - `ArenaBotRendererReleasePatch`: the creator's renderer list of a bot is removed once the bot is visible (Arena raids).
+  Nothing was installed and nothing ran in the game: **none of the four changes is natively checked.** The laser change
+  is on the draw path of every Arena raid, with or without EngineFixes; look at team lasers and laser brightness in the
+  game before the next release, and at one bundle release (the replaced pool tokens per match should be the 6 to 39 of
+  the earlier runs). A review of the diff (four readers, one verifier) found no defect and two cosmetic limits that exist
+  next to EngineFixes only: a cleared block is drawn for a few frames when a tint or a raised beam factor ends, and a
+  redrawn beam keeps the previous brightness until the next full draw. The rules are in TRAPS, "Other mods on the same
+  game methods".
+  Why a team assembly is slow (the owner's question) was read on the way: once a raid has started the game loads one
+  asset bundle at a time (`BundleLock.MaxConcurrentOperations = 1`), and EngineFixes changes nothing after the raid
+  start (TRAPS, "Team assembly speed"). Raising that limit for the length of an assembly is not built and not measured;
+  it waits for the owner's word. The load boost's texts said one scheduler pass per frame over budget; it is one in four.
+  Offline: the runner over `37771a20` (`-ChangedSince 639467a5`, 78 steps and xunit 5,260 with the 3 known skips) passed
+  78; `FortTeamBoxChecks` hit the known parallel-load flake of `OfflineSessionHelperTests` and passed in a sequential
+  rerun (log: `artifacts/merge-runner-20261211/`). Newly registered steps: `BotRendererReleaseChecks`,
+  `tools/TeamLaserChecks/Verify-Beam.ps1` and `Verify-Contracts.ps1` (two beam mutant expectations had been stale since
+  September because the script was never a registered step).
+  `master` is pushed to `dev` with this entry, so every "not pushed" in the entries below is history; UiBridge `main`
+  (`02296b6`) was pushed the same day. Both branches and their worktrees are removed, the ignored files are under
+  `artifacts/archived-worktrees/{raid-bundle-release,enginefixes-compat}-20261211/`. `feature/fika-admission`, another
+  session's `feature/launcher-exe-icon` and the runner's six workers stay. Open and the owner's: a whitelist entry for
+  EngineFixes and the other ideas of the review of 2026-12-07.
 - **Development, 2026-12-07: the whitelist records ArenaMapPort 1.0.0.** ArenaMapPort 1.0.0 (Fort and Skybridge) was published on
   2026-12-03; the entry in `assets/arena-whitelist.json`, its pin in `ArenaWhitelistTests` and the documents that state the
   recorded version follow it. A version that differs from the recorded one is advisory only, so ArenaMode 0.7.0 with
@@ -36,7 +72,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   in-memory additions. "Own map" is `ArenaMapCatalog.IsOwnMap` (literal ids), never the patched lookup. Offline only: the runner
   over `57fd47ea` passed 95 of 95 selected steps (xunit 5,103, 3 known skips). **Open:**
   E, the native check with BEAQO's files installed (about 4.7 GB, needs the owner's consent).
-- **Development, 2026-12-07: automatic raid bundle release on `feature/raid-bundle-release` (not merged, not installed).**
+- **Development, 2026-12-07: automatic raid bundle release, built on `feature/raid-bundle-release` (merged into `master` as `12893fa3` on 2026-12-11, not installed).**
   Worktree `D:\SPT41\Development\ArenaMode-bundles` (prototype of 2026-11-30 from `master` `f769305d`, `master` merged in on
   2026-12-07). The memory growth of an Arena session is an EFT leak (dropped `SlotView` bundle tokens and overwritten pool
   tokens), and that leak is also the warm-up of later matches. The owner chose the automatic release: holds are kept per raid
