@@ -12,8 +12,69 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Development, 2026-12-11 (evening): follow-ups to the team assembly on `feature/assembly-followups`. Not merged, not
-  pushed; two installed files changed on the owner's word.**
+- **Development, 2026-12-12: the follow-ups are merged into `master` (`e84e3d0d`) and pushed; the bundle setting ends at
+  16; the WTT-Armory report is filed; the helper tests that failed under parallel load have their cause and a gate. Not
+  installed.**
+  The owner's words: merge the branch and push; narrow the range to 1 to 16; post the issue in WTT-Armory's repository
+  (the link named its `4.1-dev` branch); and change "the two tests that keep failing" so that this does not happen any
+  more, or else remove them. Worktree `D:\SPT41\Development\ArenaMode-burst`; on top of the entry below: `e080b185`,
+  `76cb2da2`, `41230b30`, `838d78fe`, the merge and this entry.
+  - Range: `Performance/TeamAssemblyBundleLoads` is 1 to 16, default 8 (`e080b185`: `TeamAssemblyLoadPolicy.MaxLimit`,
+    the setting's range and description, tests, changelog, [review](reviews/TDM-ASSEMBLY-SPEED-20261129.md), trap). The
+    policy cuts a higher value to 16 (tested); no released build has the key. The values 32 and 64 of the measurements
+    cannot be set any more.
+  - WTT-Armory: filed from the owner's account as
+    [WelcomeToThursday/WTT-Armory#24](https://github.com/WelcomeToThursday/WTT-Armory/issues/24), the draft's text below
+    its header. Checked before: `WeaponAXMC_300WM.json` is the same blob on `4.1-dev` and `4.0`, no earlier issue there
+    names the AXMC, the text holds no path, host name or address of the owner's machines.
+  - The failing tests, cause: not two tests but one cause, which hits whichever test of `OfflineSessionHelperTests` is
+    unlucky. The session helper tells a running game and a possible private server by process name on the whole machine;
+    the tests prove that with real stand-in processes; the runner starts the whole xunit suite in several workers at
+    once, so the same test runs at the same moment in several test hosts and each sees the stand-ins of the others.
+    Proof: two worker logs of 2026-12-11 (one test from 23:44:47.7 to 23:44:49.6 in both hosts, one of them refused over
+    the other's stand-in game), and six test hosts started together on the two classes: on the build before, 10 of 12
+    runs failed, 17 failures, all of them in
+    `AnEnterRefusedBeforeTheNormalServerIsTouchedReopensTheNormalGameAndSaysWhy` (9) and
+    `AnEnterWhileAnEarlierSessionIsUnsettledReopensTheNormalGameWithItsOwnTextAndCode` (8). The other tests that earlier
+    entries name under "the known flake" have the same cause.
+  - The failing tests, cure (tests only, no product code; nothing was removed): a stand-in game has a file name of its
+    own, and the two classes that share the server's process name take `MachineProcessGate`, a lock file under
+    `%TEMP%\arena-mode-tests`: `ArenaSessionHelperProcessTests` together with others of its kind,
+    `OfflineSessionHelperTests` alone. A test that waits to take it alone goes before holders that come later.
+    RewardTransferChecks takes it around its two stops. New tests: the gate's own (9) and the helper's refusal to start
+    a game beside a process of the game's file name, whatever its folder. With the gate none of 60 runs of six hosts
+    failed. Text: the gate's comment and [TRAPS](TRAPS.md), "The machine's process list is shared by every worker", with
+    the rule for a new test class.
+  - The price: the tests that take the gate alone run one host after the other. Six hosts on the two classes take about
+    160 s instead of 41 s. In the two full passes of this day the four `*TeamBoxChecks` steps took 785 to 836 s each
+    instead of 481 to 750 s the day before, and all steps together 11736 s and 11480 s instead of about 10570 s: two and
+    a half to three minutes more at six workers. The lever that is left, not pulled and not examined further: those
+    wrappers, EquatorMapChecks and the PftTacticalKit integration each run the whole suite (5340 tests) without a
+    filter.
+  - What the gate cannot cover: a checkout older than this merge (a worker of another branch's runner) is not gated and
+    can disturb a gated one and be disturbed by it; a pass under another user account or another `TEMP`; stand-ins of a
+    test host that was killed (they live on for up to two minutes); a process id the tests hand over as gone and the
+    system gives to a new process. One observation about the product, not acted on: the real helper refuses in the same
+    way while an unrelated process named like the SPT server is just ending, and succeeds when asked again.
+  - Review and offline: two adversarial reviews, four and three readers, each finding checked by a second agent. The
+    first, of `76cb2da2`, found no test left ungated and 19 points, the weightiest of them no order among the waiting
+    tests, a reader of the test source that could be passed, and no direct test of the game refusal (`41230b30`). The
+    second, of `41230b30`, found no wrong grant, no deadlock and no test of the gate that can fail under load, and 16
+    minor points (`838d78fe`); that commit was checked by its tests and the runs here, not by a third review. Runner
+    (`-ChangedSince 5b656aa3`): 75 of 75 at `41230b30` in 34.8 min; 75 of 75 over the merged `master` (`e84e3d0d`, the
+    same tree as `838d78fe`) in 33.6 min, the xunit suite with 5337 of 5340 passed and its 3 expected skips. During both
+    passes something else wrote into the installation (`BepInEx\plugins` and `SPT_Runtime\user\mods`, in single steps
+    also config, logs and profiles; the folders are synchronized with the GPU hosts), so 70 results of each were not
+    cached. ArenaMode's installed client and server and Redeploy.Core have the hashes they had before.
+  - Git: `master` with the merge and this entry is pushed to `dev`, which stood at `9c83fa80`.
+    `feature/assembly-followups` and its worktree are kept. Another session works in the main checkout on
+    `feature/session-log-archive` (`0d7e7906`, `8ab0b89a`: the Arena session's logs are archived before the rebuild). It
+    is not part of this merge and was cut before the gate, so its test hosts are not gated until it takes `master` in.
+  - Installation: nothing installed or changed. The installed build is still `0.7.0+c248c77e`.
+  - Still the owner's: a value for the step budget if it shall be on; the "reviewed" wording for the whitelist; the
+    guard on SAIN's `CalcAmmoRatio` (not built); a filter for the wrappers above.
+- **Development, 2026-12-11 (evening): follow-ups to the team assembly on `feature/assembly-followups`. Merged and
+  pushed on 2026-12-12 (entry above); two installed files changed on the owner's word.**
   The owner's words: carry out options 1 and 3 for the weapon without a magazine (the AXMC onto APBS's weapon blacklist,
   and a check on the server that names bot and weapon), move the setting to Performance, prepare an issue for
   WTT-Armory; put his own `maschine-HiredOpsMapPort` on the whitelist without tests first, so that Arena can be played
@@ -22,9 +83,10 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   `D:\SPT41\Development\ArenaMode-burst`, cut from `master` `5b656aa3`: `30e2ec9e`, `dabcfd51`, `9ff22a6d`, `91671a91`,
   `9d8c2f00` and this entry.
   - Setting: `TeamAssemblyBundleLoads` moved from `Diagnostics` to `Performance` (`30e2ec9e`), so it shows without the
-    Advanced filter; default 8 and range 1 to 256 unchanged. `Diagnostics/TeamAssemblyStepBudget` stays where it is and
-    at 0: "the setting" was read as the one that ships on, and the owner has not named a value for the other. No
-    released build has either key and no installed `.cfg` holds one.
+    Advanced filter; default 8 unchanged, and the range (1 to 256 then, 1 to 16 since 2026-12-12) as well.
+    `Diagnostics/TeamAssemblyStepBudget` stays where it is and at 0: "the setting" was read as the one that ships on,
+    and the owner has not named a value for the other. No released build has either key and no installed `.cfg` holds
+    one.
   - Whitelist: `com.maschine.HiredOpsMapPort` 0.1.0 is on the default whitelist (`dabcfd51`) on the owner's word, its
     source read, nothing played before. The committed `assets/arena-whitelist.json` was then copied over the installed
     one (`D:\SPT41\BepInEx\plugins\maschine-ArenaMode\arena-whitelist.json`, synced to every machine; the old file is in
@@ -49,7 +111,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     APBS started without a warning. The evening's server log has no AXMC and no `Unable to find magazine` pair, which
     fits the entry and does not prove it: the rifle was rare before.
   - WTT-Armory: the report is drafted in English in `artifacts/assembly-followups-20261211/WTT-ARMORY-ISSUE.md` (main
-    checkout, ignored). The owner files it himself.
+    checkout, ignored). The owner files it himself (filed on 2026-12-12 on the owner's word, entry above).
   - Server logs, the answer given: they were lost only in the separate Arena session. Every `enter` empties the private
     server tree, `user\logs` and the mods' own log folders included (`SessionFileSystem.PrepareTree`); `leave` keeps the
     tree, and the normal server keeps its log per host and day. LogTools patches the game's BepInEx log and is not the
@@ -68,7 +130,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     It did not come back in four more assemblies at 32 in a fresh process, and none of the 16 at 8 here or the 24 lifted
     matches on SPT-GPU-2 crashed. The cause was not found; whether the number of loads at once has a part in it is not
     known. 32 was a test value. The setting's description and the changelog name the crash, the changelog advises
-    against values above 8; the range is still 1 to 256. Evidence:
+    against values above 8; the range was still 1 to 256 (1 to 16 since 2026-12-12). Evidence:
     `artifacts/assembly-followups-20261211/native/b32-tdm/crash/`.
   - Review and offline: the adversarial review (seven readers, each finding checked by a second) found nothing against
     the Harmony binding, the rule or normal raids, and ten minor points: one counter for all raids, a logger that throws
@@ -87,11 +149,12 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     `.cfg` and SPT-GPU-1's test profile put back and compared by hash on the VM and SPT-GPU-1, the build and the `.cfg`
     on SPT-GPU-2 as well). What stays changed is the whitelist file and APBS's blacklist. Game and server on SPT-GPU-1
     are stopped.
-  - The owner's decisions: the merge into `master` and any push; a value for the step budget if it shall be on; whether
-    the range of `TeamAssemblyBundleLoads` shall be narrower; the "reviewed" wording for the whitelist; keeping the
-    Arena session's logs; the guard on SAIN's `CalcAmmoRatio` (not built).
+  - The owner's decisions then: the merge into `master` and any push, and whether the range of `TeamAssemblyBundleLoads`
+    shall be narrower (all three decided on 2026-12-12, entry above); a value for the step budget if it shall be on; the
+    "reviewed" wording for the whitelist; keeping the Arena session's logs (in work in another session, entry above);
+    the guard on SAIN's `CalcAmmoRatio` (not built).
 - **Development, 2026-12-11: the bundle limit is lifted to 8 while Team Deathmatch and Domination teams assemble; merged
-  into `master` (`da04c19c`). Not pushed, not installed.**
+  into `master` (`da04c19c`). Pushed on 2026-12-12 with the entry above; not installed.**
   The owner's words. First: build the switch that lifts the game's in-raid limit of one bundle at a time for the length
   of an assembly and measure it on GPU-2; the frame rate during the assembly does not matter. After the run: merge the
   branch, both switches on by default, default 8; and on the error below: perhaps a faulty weapon of a mod, possibly
