@@ -1,6 +1,6 @@
 # Dependencies, integrations and distribution
 
-Whitelist reviewed 2026-12-12 on the development branch after ArenaMode 0.7.0.
+Whitelist reviewed 2026-12-12 for ArenaMode 0.8.0.
 The versions below identify the builds reviewed for each integration. Newer versions are attempted
 with a warning and the same mandatory API checks. This is not a blanket
 compatibility guarantee. Loading together does not establish compatibility
@@ -12,15 +12,15 @@ for every feature.
 |---|---|
 | SPT 4.1.x | Including the BepInEx/client components supplied with SPT. Current GPU checks used SPT 4.1.6. |
 | ArenaMode client and server | Both components and their required data/assets belong in the package. |
-| `maschine-Redeploy.Core.dll` | Direct runtime dependency. ArenaMode 0.7.0 bundles/requires **1.0.28**, shared byte-for-byte with Redeploy 1.1.4 (see below); the driver disables itself with a startup error when Core 1.0.27 or older is installed. Older releases used their own earlier Core versions. Shared optional-mod body replacement protection arrived in 1.0.9. Ship the exact Core built and verified for the Arena package, keeping one copy. This is a library, not the complete Redeploy mod. |
+| `maschine-Redeploy.Core.dll` | Direct runtime dependency. ArenaMode 0.8.0 bundles/requires **1.0.28**, shared byte-for-byte with Redeploy 1.1.4 (see below); the driver disables itself with a startup error when Core 1.0.27 or older is installed. Older releases used their own earlier Core versions. Shared optional-mod body replacement protection arrived in 1.0.9. Ship the exact Core built and verified for the Arena package, keeping one copy. This is a library, not the complete Redeploy mod. |
 
-ArenaMode 0.7.0 stamps **Core 1.0.28**. This includes active
+ArenaMode 0.8.0 stamps **Core 1.0.28**. This includes active
 DynamicMaps 1.3.0 quest/key subscriptions, standalone Advanced Movement 1.0.1
 outgoing movement-state cleanup and WTT Armory 2.0.5 player/Hyperburst rebinding.
 1.0.28 adds Realism Common Lib 0.1.0 controller ownership for FOV Fix 5.0.1 and
 selective Tarkova Cola 4.0.0 body-state cleanup. Standalone and Arena body changes
 passed the [bounded native checks](reports/2026-11/COLA-FOV-NATIVE-20261122.md);
-the published 0.6.0 bundle (Core 1.0.24) is superseded by the 0.7.0 bundle.
+the published 0.6.0 bundle (Core 1.0.24) is superseded by the 0.7.0 and 0.8.0 bundles (both Core 1.0.28).
 
 The main client declares SPT Core, PFT, SAIN, BigBrain, DynamicMaps, Continuous
 Healing, Continuous Load Ammo and Recoil Rework Legacy as soft load-order dependencies.
@@ -30,7 +30,7 @@ their body-replacement fixes are implemented there for both Arena and standalone
 Redeploy. Published Arena 0.2.1's older bundle does not include these additions.
 Magazine Check Interrupt's floating-panel correction additionally requires
 **Core 1.0.12**; Radar and Simple Crosshair handovers require **Core 1.0.13**.
-The 0.7.0 package requires **Core 1.0.28** (0.6.0 required 1.0.24). Core 1.0.14 added ImpactCue and
+The 0.8.0 package requires **Core 1.0.28** (0.7.0 also 1.0.28, 0.6.0 required 1.0.24). Core 1.0.14 added ImpactCue and
 Enemy Markers handovers; 1.0.15 added Quick Cancel, PiP Disabler and the bounded
 Amand camera correction. Core 1.0.16/1.0.17 also support Redeploy's own-Scav
 continuation, and 1.0.18 hands Recoil Rework Legacy and FOV Fix over to that
@@ -48,8 +48,8 @@ are unchanged. Redeploy's `docs/CHANGELOG.md` and its
 Core 1.0.21 to 1.0.23 were never released on their own: ArenaMode 0.6.0 and Redeploy 1.1.3
 were the first releases that carried them. Core 1.0.25 to 1.0.27 were not released on
 their own either; ArenaMode 0.7.0 and Redeploy 1.1.4 are the first releases that carry
-them together with 1.0.28. 1.0.25 introduced VisualAssist's grenade-preview body handoff.
-The earlier 0.6.0 package required 1.0.24. Core keeps its independent
+them together with 1.0.28; ArenaMode 0.8.0 ships the same Core. 1.0.25 introduced VisualAssist's
+grenade-preview body handoff. The earlier 0.6.0 package required 1.0.24. Core keeps its independent
 version line; the public Redeploy client/server release is 1.1.4. Keep one copy of the
 shared library.
 The server metadata declares no additional mandatory third-party mods.
@@ -131,9 +131,9 @@ and is therefore also admitted if installed, but was not part of those checks. S
 |---|---|---|
 | SAIN | 4.5.1 or newer; reviewed at that version, newer versions warn | Personalities, search speed, movement and lifecycle safeguards; no SAIN extraction in an Arena raid. Native AI is used without SAIN. |
 | BigBrain + ArenaMode.BigBrainCompat | 1.5.0 or newer; tested at that version, newer versions warn and undergo runtime checks | Domination (required: without BigBrain and the companion only Domination is locked), directed pickup pursuit, pursuit after the player's death and escape from fire. Without the Arena companion library, directed pickup control and Molotov fire are unavailable; the private Molotov item stays harmless and normal grenades remain unchanged. Pickups themselves remain usable. BigBrain is also a separate prerequisite of SAIN/PFT. |
-| PitFireTeam, client and server | 0.10.0 or 0.10.3 and newer; reviewed adapter baselines: 0.10.0, 0.10.3, 1.0.0, 1.1.1 through 1.1.4 (1.1.x binds three more members, gated on the installed version: the served spawn-settings preflight, the six-argument kill report, two stop resets; see [the 1.1.1 review](reviews/PITFIRETEAM-111-20261107.md)). The whitelist reviews 1.1.4. The 1.1.2 explicit-roster, async dispatch and companion-cache changes are covered by [the 1.1.2 review](reviews/MOD-REFRESH-20261120.md). Other admitted builds warn; 0.10.1/0.10.2 remain excluded | 1–4 invited companions for Tactical (still against five enemies) and PFT Zombies. Solo and independent Team DM do not require PFT. Equator and Chop Shop remain excluded from PFT Zombies (space, not rows); Chop Shop is also excluded from PFT Tactical (the yard centre has too few distant bot rows for a PitFireTeam squad; solo Tactical is admitted there). PFT Tactical is admitted on Equator and Iceberg since 2026-11-13 (ArenaMapPort's rows of 2026-11-12; see [the follow-up](reviews/SPAWN-ROWS-FOLLOWUP-20261113.md)). Block admits both PFT modes (18 Bot rows; PitFireTeam squads on Block were not run natively, [contract](reviews/BLOCK-INTEGRATION-20261121.md)). |
+| PitFireTeam, client and server | 0.10.0 or 0.10.3 and newer; reviewed adapter baselines: 0.10.0, 0.10.3, 1.0.0, 1.1.1 through 1.1.4 (1.1.x binds three more members, gated on the installed version: the served spawn-settings preflight, the six-argument kill report, two stop resets; see [the 1.1.1 review](reviews/PITFIRETEAM-111-20261107.md)). The whitelist reviews 1.1.4. The 1.1.2 explicit-roster, async dispatch and companion-cache changes are covered by [the 1.1.2 review](reviews/MOD-REFRESH-20261120.md). Other admitted builds warn; 0.10.1/0.10.2 remain excluded | 1–4 invited companions for Tactical (still against five enemies) and PFT Zombies. Solo and independent Team DM do not require PFT. Equator and Chop Shop remain excluded from PFT Zombies (space, not rows); Chop Shop is also excluded from PFT Tactical (the yard centre has too few distant bot rows for a PitFireTeam squad; solo Tactical is admitted there). PFT Tactical is admitted on Equator and Iceberg since 2026-11-13 (ArenaMapPort's rows of 2026-11-12; see [the follow-up](reviews/SPAWN-ROWS-FOLLOWUP-20261113.md)). Block admits both PFT modes (18 Bot rows; PitFireTeam squads on Block were not run natively, [contract](reviews/BLOCK-INTEGRATION-20261121.md)); Fort (20 Bot rows) and Skybridge (18 rows) admit both as well, and no PitFireTeam squad has run on either ([contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)). |
 | APBS | Metadata version 2.4.1 or newer; reviewed at that version, newer versions warn | Bot equipment/progression. Without APBS, native SPT generation is used; a missing/old version or invalid API contract leaves APBS's own level selection in place with a warning. |
-| ArenaMapPort, client/server/map assets | The optional map must be present and enabled on both client and server; Air Pit Team DM requires the team starts from 0.2.2 or newer; Iceberg requires ArenaMapPort 0.5.0 or newer (0.4.0 has none, and Arena detects Iceberg by the live location, never by version); **ArenaMode 0.7.0 is made for ArenaMapPort 0.7.0, which ships Block; 0.6.0 is required for Chop Shop and for the added Bot spawn rows** | Bay5, Equator, Air Pit, Bowl, Iceberg, Chop Shop (`arena_autoservice`, which ships with ArenaMapPort 0.6.0; Arena detects it by the live location, never by version) and Block (`arena_yard`, which ships with ArenaMapPort 0.7.0; with 0.6.0 Block is not offered and everything else works as with ArenaMode 0.6.0; Arena detects it by the live location, never by version). Fort (`arena_prison`) and Skybridge (`arena_railwaystation`) are admitted on the unmerged branch `feature/fort-skybridge` (2026-11-29; natively accepted on GPU-2 the same day against the unreleased MapPort build `0.7.0+872db46a`, without a PitFireTeam squad) and no ArenaMapPort release ships them yet: they exist only in the unreleased `feature/v1.0.0` build, which reports `0.7.0` like the published 0.7.0 that has neither, so Arena detects them by the live location only; they are not part of ArenaMode 0.7.0 and are named in no README, Forge text or whitelist entry. Tactical on Equator and Iceberg and solo Tactical on Chop Shop and the 6 of 6 Domination pickups assume the 16/16/17 Bot rows of ArenaMapPort 0.6.0 (Chop Shop 16, Equator 16, Iceberg 17; Bay5 has 16, Air Pit 20 and Bowl 21): ArenaMapPort 0.5.0 has 10 on Equator and 9 on Iceberg, where the old refusals were argued, and Arena does not check the row count or the ArenaMapPort version at run time (the offline pins in `MapModeAdmissionChecks` read the installed data and fail on the older data with the SPAWN-ROWS-DATA message). **With ArenaMapPort 0.5.0:** Chop Shop is not offered. Equator, Bay5, Air Pit, Bowl and Iceberg keep working in Gun Game, Deathmatch, Team Deathmatch, Domination and Zombies as they did with ArenaMode 0.5.0. Tactical on Equator and Iceberg is offered, but 0.5.0 has too few distant spawn points there (Equator 10, Iceberg 9; Equator: 4 distant from the atrium, grid minimum 3; Iceberg: 4 distant in the centre): a solo squad can arrive short or late (a partial squad after 45 s), and in a PitFireTeam Tactical match a leader who survives in the middle gets four rows instead of five and the match ends as no contest. The whitelist records ArenaMapPort 0.7.0, and a differing installed version produces an advisory note only (never a refusal), so install ArenaMapPort 0.7.0. Independent Team DM and Domination use their team starts; Bowl supports 2v2–10v10 from its east/west boxes, Iceberg 2v2–10v10 from its USEC west / BEAR east pockets. Chop Shop supports 2v2-10v10 from its USEC east / BEAR west pockets. Block supports 2v2-10v10 from its USEC south / BEAR north pockets. Fort supports 2v2-10v10 from its USEC north / BEAR south pockets and Skybridge from its USEC east / BEAR west pockets (offline only; no native run). Chop Shop excludes PFT Tactical and PFT Zombies, Equator PFT Zombies. Other Bowl, Iceberg, Chop Shop, Block, Fort and Skybridge modes use generic spawns. Without a build that ships Iceberg, Chop Shop, Block, Fort or Skybridge, Arena simply does not offer that map. Not required for ordinary SPT maps. |
+| ArenaMapPort, client/server/map assets | The optional map must be present and enabled on both client and server; Air Pit Team DM requires the team starts from 0.2.2 or newer; Iceberg requires ArenaMapPort 0.5.0 or newer (0.4.0 has none, and Arena detects Iceberg by the live location, never by version); **ArenaMode 0.8.0 is made for ArenaMapPort 1.0.0, which ships Fort and Skybridge (0.7.0 ships Block); 0.6.0 is required for Chop Shop and for the added Bot spawn rows** | Bay5, Equator, Air Pit, Bowl, Iceberg, Chop Shop (`arena_autoservice`, which ships with ArenaMapPort 0.6.0; Arena detects it by the live location, never by version) and Block (`arena_yard`, which ships with ArenaMapPort 0.7.0; with 0.6.0 Block is not offered and everything else works as with ArenaMode 0.6.0; Arena detects it by the live location, never by version). Fort (`arena_prison`) and Skybridge (`arena_railwaystation`) are admitted since 2026-11-29 (branch `feature/fort-skybridge`, merged as `d17c06d9`; natively accepted on GPU-2 the same day against the unreleased MapPort build `0.7.0+872db46a`, without a PitFireTeam squad) and are part of ArenaMode 0.8.0; ArenaMapPort 1.0.0 (published 2026-12-03) ships them, and the whitelist records it. The earlier build reported `0.7.0` like the published 0.7.0 that has neither, so Arena detects them by the live location only. Tactical on Equator and Iceberg and solo Tactical on Chop Shop and the 6 of 6 Domination pickups assume the 16/16/17 Bot rows of ArenaMapPort 0.6.0 (Chop Shop 16, Equator 16, Iceberg 17; Bay5 has 16, Air Pit 20 and Bowl 21): ArenaMapPort 0.5.0 has 10 on Equator and 9 on Iceberg, where the old refusals were argued, and Arena does not check the row count or the ArenaMapPort version at run time (the offline pins in `MapModeAdmissionChecks` read the installed data and fail on the older data with the SPAWN-ROWS-DATA message). **With ArenaMapPort 0.5.0:** Chop Shop is not offered. Equator, Bay5, Air Pit, Bowl and Iceberg keep working in Gun Game, Deathmatch, Team Deathmatch, Domination and Zombies as they did with ArenaMode 0.5.0. Tactical on Equator and Iceberg is offered, but 0.5.0 has too few distant spawn points there (Equator 10, Iceberg 9; Equator: 4 distant from the atrium, grid minimum 3; Iceberg: 4 distant in the centre): a solo squad can arrive short or late (a partial squad after 45 s), and in a PitFireTeam Tactical match a leader who survives in the middle gets four rows instead of five and the match ends as no contest. The whitelist records ArenaMapPort 1.0.0, and a differing installed version produces an advisory note only (never a refusal), so install ArenaMapPort 1.0.0. Independent Team DM and Domination use their team starts; Bowl supports 2v2–10v10 from its east/west boxes, Iceberg 2v2–10v10 from its USEC west / BEAR east pockets. Chop Shop supports 2v2-10v10 from its USEC east / BEAR west pockets. Block supports 2v2-10v10 from its USEC south / BEAR north pockets. Fort supports 2v2-10v10 from its USEC north / BEAR south pockets and Skybridge from its USEC east / BEAR west pockets (offline checks and a native solo run on 2026-11-29; no PitFireTeam squad has run on either map). Chop Shop excludes PFT Tactical and PFT Zombies, Equator PFT Zombies. Other Bowl, Iceberg, Chop Shop, Block, Fort and Skybridge modes use generic spawns. Without a build that ships Iceberg, Chop Shop, Block, Fort or Skybridge, Arena simply does not offer that map. Not required for ordinary SPT maps. |
 | ArenaMapPort SpectatorCrowd contract (client) | Contract version 1, optional, bound by exact signatures in two independent parts: the murmur intensity (`SetExcitement`, published in 0.4.0) and the crowd reactions (`ReactionKinds`, `ClaimReactions`, `React`, `ReleaseReactions`; phase A of ArenaMapPort's plan, published in ArenaMapPort 0.5.0 on 2026-11-07 together with the roar layer; kinds 1 to 5, mask 62, Lull 6 and PurifiedTeam 7 reserved; owners up to 64 characters, ArenaMode's 40 pass unchanged) | F12 Audio `CrowdReactions`. With 0.4.0 only the murmur follows the match; 0.5.0 plays the reactions and the roar. Absent members are an older ArenaMapPort (silent), changed members switch their part off with one warning. A refused `React` (also MapPort's withdrawal of the kinds mid-match through its developer key `Spectators/Reactions`) ends the reactions for that match; the next match claims anew. Nothing in a match depends on it. ArenaMapPort's roar layer (`e3e4290`, 2026-11-07: each played reaction roars one of Arena's Cheer beds for Approve, Start and Finish or an Angry bed for Disapprove from every stand, the other kind cut in 0.5 s; contract unchanged) is why ArenaMode sends one mood per flush and holds a 1 s mood window. Offline check against the installed client: the real-surface stage of `tools/CrowdReactionChecks`, which fails without a phase A client and reports whether the roar layer is present. See [the contract](reviews/CROWD-REACTIONS-20261102.md). |
 | Pack A Punch (server, GUID `com.kennerz.paphideoutmodule`) | 2.x; reviewed against its 2.x source. The save proof is version-independent, the side-file carry is for major version 2 only | Entry, return and the raid end work when PaP strips its data out of the profile write: Arena captures SPT's write and proves the readback through it, and keeps a fresh PaP side file fresh across its startup profile writes. Without PaP nothing changes. PaP is left out of the private Arena session by default. Limits and recovery: [PACK-A-PUNCH-COMPAT.md](PACK-A-PUNCH-COMPAT.md). |
 | Killcam | Current integration target: 1.0.0; API checks rather than a fixed version allowlist | Actual killcam replays; DeathReplay must be enabled. The former KillcamReplay plugin is not accepted. Arena's subsequent team-spectating mode is separate Arena code. |
@@ -171,11 +171,12 @@ are attempted with a one-time warning; this is not confirmation of full compatib
   Arena's Tactical buy menu is separate. [Release](https://github.com/Soulztorm/ChooChoo-TraderModding/releases/tag/2.1.2)
 
 The current whitelist includes Fast Grenade Throw 2.0.0, Quick Cancel 2.0.0,
-HUD Breakout 1.2.0 and PiP Disabler 2.1.0 after bounded Arena and standalone
-tests. The same final Core passed two additional Factory respawns with Arena
-absent, including a scoped death, old PiP-cache retirement, current-body HUD and
-graphics bindings, native medical cancellation and an RGD throw after respawn.
-See the [remaining-mod report](reviews/REMAINING-MOD-COMPAT-20261026.md) for exact
+HUD Breakout 1.4.2 and PiP Disabler 2.1.0 after bounded Arena and standalone
+tests (for HUD Breakout these were run on 1.2.0, see below). The same final
+Core passed two additional Factory respawns with Arena absent, including a
+scoped death, old PiP-cache retirement, current-body HUD and graphics
+bindings, native medical cancellation and an RGD throw after respawn. See the
+[remaining-mod report](reviews/REMAINING-MOD-COMPAT-20261026.md) for exact
 exercises, source contracts and limitations. Amand's Graphics was admitted
 separately on 2026-11-08; Amand's Sense remains unlisted.
 
@@ -218,7 +219,7 @@ native observations below predate that migration; see
 - **UIFixes:** the alternative R-key reload path is covered. The whitelist now reviews
   6.0.4; its source delta changes Edit Build UI and the version, not the reload hooks.
 - **Fontaine FOV Fix 4.1.0+:** Core 1.0.11 introduced persistent camera-controller
-  handoff and retired-body aim/weapon guards. Development policy now records
+  handoff and retired-body aim/weapon guards. The whitelist records
   **5.0.1** and its **SPT Realism Common Lib 0.1.0** dependency. Core **1.0.28**
   retires the outgoing Common Lib controllers and their exact event subscriptions,
   retains the replacement's fresh state, and restores the previous bundle when
@@ -234,7 +235,7 @@ native observations below predate that migration; see
   See [four-candidate review and verification boundaries](reports/2026-10/FOUR-MOD-COMPAT-20261025.md)
   for both additions and the initial exclusions. The subsequent Fast Grenade
   Throw and Tarkova Cola integrations are described below.
-- **Tarkova Cola 2.2.1+, development review 4.0.2.** Client and server admission
+- **Tarkova Cola 2.2.1+, reviewed 4.0.2.** Client and server admission
   require checked lifecycle, storage and achievement-catalog contracts. Arena
   protects ordinary progression and restores foreign state after play. Completed
   Zombie matches can transfer research and earned achievements through the existing
@@ -403,9 +404,9 @@ the asset notices. Readable documents are under
 `BepInEx/plugins/maschine-ArenaMode/docs/`, with UI provenance under `docs/licenses/ui/`.
 Building from source requires the adjacent public
 [Redeploy repository](https://github.com/maschine34675/Redeploy); its exact source
-revision is recorded in the package manifest. ArenaMode 0.7.0 bundles Core
+revision is recorded in the package manifest. ArenaMode 0.8.0 bundles Core
 1.0.28, identical to the library in Redeploy 1.1.4. See
-[release notes](RELEASE-0.7.0.md) and [native coverage](reports/2026-10/RELEASE-SWEEP-20261029.md).
+[release notes](RELEASE-0.8.0.md) and [native coverage](reports/2026-10/RELEASE-SWEEP-20261029.md).
 
 The 18 previously extracted EFT Arena UI graphics have been replaced in the
 current source by eight generated realistic weapon-category images, six original

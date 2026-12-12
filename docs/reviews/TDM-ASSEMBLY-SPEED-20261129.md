@@ -1,6 +1,6 @@
 # Team assembly speed: probe, 0.25 s start checks, assembly timer (2026-11-29)
 
-Branch `feature/team-assembly-speed` from `master` `4a610251`, merged into `master` as `af73d1c9` on 2026-11-30 (not pushed). The owner approved exactly three changes after an investigation of the Team DM / Domination assembly
+Branch `feature/team-assembly-speed` from `master` `4a610251`, merged into `master` as `af73d1c9` on 2026-11-30 (pushed; part of release 0.8.0). The owner approved exactly three changes after an investigation of the Team DM / Domination assembly
 (`artifacts/team-assembly-20261129/analysis.json`): 89 to 98 % of the 20 to 60 s from "Arena match started" to the
 "Assembling -> Countdown" phase line is EFT's `BotCreationData.Create` per bot, one bot after another per faction. Not
 approved and not done: starting the countdown before the last bot is in, overlapping preparations, any change to
@@ -220,8 +220,8 @@ nothing there), pool building at `Immediate` priority, the dependency graph's `R
 
 Checks: `ArenaMode.Tests/TeamAssemblyLoadPolicyTests.cs` (the limit rules, the window sums, the line, and the shipped
 defaults and ranges read from the source). The Unity half has no harness. It ran in the game on 2026-12-11 (below) with
-the values set at run time; the default of 8 itself and the hand-back after a failure (`14c67bf5`) have not run in the
-game.
+the values set at run time; the default of 8 ran as the shipped default on SPT-GPU-1 on 2026-12-11 (section below), the
+hand-back after a failure (`14c67bf5`) has not run in the game.
 
 ## Native run of D (2026-12-11, SPT-GPU-2)
 
@@ -409,9 +409,10 @@ count and the RAM. It has no Arena installation, so the map is Factory. Everythi
 the normal server: with the whitelist of `feature/assembly-followups` nothing installed there keeps Arena out of it
 (HiredOpsMapPort is installed; three "version differs from reviewed" notes, no conflict). 10v10 (19 bot requests), each
 match left right after it went live, 60 s in the menu before the next; a value other than the default was set through
-the bridge with `persist=false`. Process 1 ran the installed release build `0.7.0+c248c77e`, which cannot lift the
-limit; processes 2 to 4 the test build `0.7.0+91671a91`, installed for the run (the product versions of the installed
-files; the logs show 0.7.0 and the file's time only). The release build and the `.cfg` were put back from
+the bridge with `persist=false`. Process 1 ran the installed local test build `0.7.0+c248c77e` (the release is
+`0.7.0+259d6dfb`), which cannot lift the limit; processes 2 to 4 the test build `0.7.0+91671a91`, installed for
+the run (the product versions of the installed files; the logs show 0.7.0 and the file's time only). The
+`0.7.0+c248c77e` build and the `.cfg` were put back from
 `D:\SPT41-Backups\assembly-followups\20261211-212222` afterwards and compared by hash on the VM and on both hosts.
 Assembly is `Arena match started` to `Assembling -> Countdown`; frame numbers and shares are from the window's own
 summary line. Evidence (ignored, main checkout): `artifacts/assembly-followups-20261211/native/<row>/match-<n>/` with

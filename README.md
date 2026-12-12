@@ -1,11 +1,11 @@
 # ArenaMode
 
-**0.7.0 for SPT 4.1.x** — fast arena matches against AI, with instant respawns,
+**0.8.0 for SPT 4.1.x** — fast arena matches against AI, with instant respawns,
 equipment kits and six modes. Select **ARENA** beside PMC and Scav. Single-player;
 **Fika is not supported**.
 
-[Download](https://github.com/maschine34675/ArenaMode/releases/tag/v0.7.0) ·
-[Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE-0.7.0.md) ·
+[Download](https://github.com/maschine34675/ArenaMode/releases/tag/v0.8.0) ·
+[Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE-0.8.0.md) ·
 [Full feature inventory](docs/FEATURES.md)
 
 ## Modes
@@ -27,19 +27,21 @@ follow your selection; your saved PMC faction stays unchanged.
 - Factory day/night, Labs, Labyrinth and three bounded Customs areas support
   Gun Game, Deathmatch, Team DM, Domination, Tactical and Zombies.
 - [ArenaMapPort](https://github.com/maschine34675/ArenaMapPort/releases/latest)
-  adds Equator, Bay5, Air Pit, Bowl, Iceberg, Chop Shop and Block. It requires your
-  own supported Arena installation. Equator excludes PitFireTeam Zombies. Team DM and
-  Domination score/timer monitors need ArenaMapPort 0.4.0 or newer; 0.3.0 works
-  without monitors.
-- ArenaMode 0.7.0 is made for **ArenaMapPort 0.7.0**, which adds Block (Arena's
-  own name for its map `Arena_Yard`). With ArenaMapPort 0.6.0 Block is not offered
-  and everything else works as before. With 0.5.0 Chop Shop is not offered either;
-  Equator, Bay5, Air Pit, Bowl and Iceberg keep working in Gun Game, Deathmatch,
-  Team DM, Domination and Zombies. Tactical on Equator and Iceberg is offered, but
-  0.5.0 has too few distant spawn points there: a solo squad can arrive short or
-  late and a PitFireTeam match can end as No Contest. ArenaMode offers each map
-  only when the game has it and does not check the ArenaMapPort version, so
-  install 0.7.0.
+  adds Equator, Bay5, Air Pit, Bowl, Iceberg, Chop Shop, Block, Fort and
+  Skybridge. It requires your own supported Arena installation. Equator excludes
+  PitFireTeam Zombies. Team DM and Domination score/timer monitors need
+  ArenaMapPort 0.4.0 or newer; 0.3.0 works without monitors.
+- ArenaMode 0.8.0 is made for **ArenaMapPort 1.0.0**, which adds Fort
+  (`arena_prison`) and Skybridge (`arena_railwaystation`) to the seven earlier
+  maps. With ArenaMapPort 0.7.0 Fort and Skybridge are not offered and everything
+  else works as with ArenaMode 0.7.0. With 0.6.0 Block is not offered either, and
+  with 0.5.0 Chop Shop is not offered; Equator, Bay5, Air Pit, Bowl and Iceberg
+  keep working in Gun Game, Deathmatch, Team DM, Domination and Zombies. Tactical
+  on Equator and Iceberg is offered, but 0.5.0 has too few distant spawn points
+  there: a solo squad can arrive short or late and a PitFireTeam match can end as
+  No Contest. ArenaMode offers each map only when the game has it and does not
+  check the ArenaMapPort version, so install 1.0.0. Block is Arena's own name for
+  its map `Arena_Yard`.
 - Iceberg needs ArenaMapPort 0.5.0 or newer; with 0.4.0 Arena does not offer the
   map. Its Team DM and Domination use the original USEC west / BEAR east pockets.
   The crowd reactions on ArenaMapPort maps need 0.5.0 or newer as well.
@@ -48,16 +50,20 @@ follow your selection; your saved PMC faction stays unchanged.
   Zombies, with six participants recommended; PitFireTeam Tactical and Zombies
   are excluded there. Block supports every mode, solo and with PitFireTeam, with
   eight participants by default; its Team DM and Domination use the original
-  USEC south / BEAR north pockets for 2v2 to 10v10. PitFireTeam squads on Block
-  have not been run in the game. Tactical's optional capture point exists on
-  Factory and the seven ported maps only.
-- Domination supports Factory day/night, all seven ported maps, Labs, Labyrinth
+  USEC south / BEAR north pockets for 2v2 to 10v10. Fort and Skybridge support
+  every mode, solo and with PitFireTeam, with eight participants by default. Their
+  Team DM and Domination use the original pockets for 2v2 to 10v10: Fort USEC north /
+  BEAR south, Skybridge USEC east / BEAR west. A PitFireTeam squad, possible in
+  Tactical and Zombies, has not been run in the game on Block, Fort or Skybridge.
+  Tactical's optional capture point exists on Factory and the nine ported maps
+  only.
+- Domination supports Factory day/night, all nine ported maps, Labs, Labyrinth
   and the three Customs areas (Industrial Center, Industrial Side, Customs Yard);
   never with PitFireTeam and not on whole Customs. Factory picks three separated
   points each match; Equator/Bay5/Chop Shop use one original point each, Air
-  Pit/Bowl/Block two (Block: A and B) and Iceberg three (A/B/C). Labs and each
-  Customs area have three points (A/B/C), Labyrinth one; the Customs areas use
-  team sizes of 2 to 5.
+  Pit/Bowl/Block/Fort/Skybridge two (Block, Fort and Skybridge: A and B) and
+  Iceberg three (A/B/C). Labs and each Customs area have three points (A/B/C),
+  Labyrinth one; the Customs areas use team sizes of 2 to 5.
 
 ## Features
 
@@ -75,6 +81,16 @@ follow your selection; your saved PMC faction stays unchanged.
 - Bots fight at full strength from the first spawn. One difficulty step,
   **Maximum** (default) or **Reduced**, is chosen on the Arena map screen; only
   Gun Game still builds up over time.
+- Team DM and Domination teams assemble faster: while they assemble, Arena lets
+  up to 8 asset bundles load at once (F12, Performance, **Team Assembly: Bundles
+  At Once**, 1 to 16; 1 is the game's own behaviour), and the HUD shows the
+  elapsed time. Fort 10v10 Team DM took 13 to 17 s at 8 against 46 to 74 s at
+  the game's limit on the faster test host.
+  [Measurements](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+- Arena keeps the models of worn gear while the machine can afford it and
+  releases them between raids when memory is tight (F12, Performance,
+  **Release Raid Models**: `WhenMemoryIsTight` by default, `AfterEveryMatch` or
+  `Off`). [Contract](docs/reviews/RAID-BUNDLE-RELEASE-20261130.md).
 - Optional Akimbo and Molotov mutators, and an optional Translocator device
   (disabled by default, Arena only), all WIP. Molotov requires BigBrain; Akimbo and
   Molotov are not available in Zombies.
@@ -88,11 +104,11 @@ match HUD and session indicators stay within their own Arena contexts.
 ## Install or update
 
 1. Close EFT and SPT. Back up your profile and customized Arena files.
-2. Extract **ArenaMode-0.7.0.zip** into the SPT installation root, merging
+2. Extract **ArenaMode-0.8.0.zip** into the SPT installation root, merging
    `BepInEx/` and `SPT_Runtime/`.
 3. Keep one copy of each Arena DLL and **Redeploy.Core 1.0.28**. This shared
    library is included; the standalone Redeploy mod is optional. Redeploy 1.1.4
-   ships the same Core. ArenaMode 0.7.0 refuses to start with an older Core
+   ships the same Core. ArenaMode 0.8.0 refuses to start with an older Core
    (1.0.27 or older), and you should never replace a newer Core with an older
    copy.
 4. Start SPT and EFT, then select **ARENA**, or use the direct start below.
@@ -155,6 +171,16 @@ The helper log is `%LOCALAPPDATA%\maschine-ArenaMode\session\helper.log`.
 Routine link details require `ARENAMODE_SESSION_DEBUG=1`; failures and lifecycle
 events remain visible. [Logging](docs/LOGGING.md).
 
+Each **START ARENA** moves the server logs of the previous session to
+`%LOCALAPPDATA%\maschine-ArenaMode\session\logs\<UTC time>\` before the private
+server tree is rebuilt. The newest 10 sessions are kept, at most 100 MB together.
+A start shortly after a raid, with PitFireTeam installed, waits for PitFireTeam's
+30 s post-raid window instead of showing the cancel dialog.
+[Details](docs/ARENA-SESSION-20261021.md) · [Changelog](CHANGELOG.md).
+
+With the server mod, an Arena raid whose bot receives a weapon without a magazine
+produces a Warning in the server log naming the bot, the weapon and its slot.
+
 ## Profile and rewards
 
 Arena restores your entry profile after each protected raid. Temporary kits,
@@ -201,6 +227,16 @@ The [29 October native sweep](docs/reports/2026-10/RELEASE-SWEEP-20261029.md) ex
 modes, all four ported maps, direct entry/return and standalone Redeploy on two
 hosts. It covers representative short scenarios, not every mod combination,
 full Tactical match, Gun Game ladder or long Zombie session.
+
+Before the native check of the 0.8.0 release binaries, the session log archive,
+the server warning for a weapon without a magazine (the check was loaded in 25
+raids and stayed silent) and the shipped 1 to 16 range of the bundle setting had
+not run in the game. No PitFireTeam squad has run on Block, Fort or Skybridge,
+and Gun Game, Deathmatch above eight and a match played to its result have not
+run on Fort or Skybridge. One EFT crash occurred with the bundle limit at 32 on
+a slower host; the cause was not found, and the setting now ends at 16. What the
+release binaries themselves ran is in the native release check of the
+[release notes](docs/RELEASE-0.8.0.md).
 
 A single native BotFirstAid exception occurred at one round end without a hang;
 its exact cause remains unresolved and it did not recur in the final check.

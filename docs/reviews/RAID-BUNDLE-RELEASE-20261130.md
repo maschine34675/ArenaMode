@@ -1,7 +1,8 @@
 # Arena raid bundle release
 
 Dates: 2026-11-30 (prototype, release after every raid) and 2026-12-07 (automatic release, the owner's choice: "gerne die
-automatische freigabe umsetzen"). Branch `feature/raid-bundle-release`. Not merged, not pushed, not installed.
+automatische freigabe umsetzen"). Branch `feature/raid-bundle-release`. Merged into `master` (`12893fa3`,
+2026-12-11), pushed, part of release 0.8.0.
 Setting `Performance/RaidBundleRelease`, **default `WhenMemoryIsTight`**.
 
 ## The problem (measured)

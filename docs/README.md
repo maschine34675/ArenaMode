@@ -37,11 +37,11 @@ Marks in the lists below: *(superseded)* means a newer document replaces this on
 - [Traps: the pitfalls that recur, with symptom, cause and remedy](TRAPS.md)
 - [Complete implemented feature inventory and mutator list](FEATURES.md)
 - [Dependencies, optional mods and release boundaries](DEPENDENCIES.md)
-- [Maps and modes: current admission matrix (as of 2026-11-22; German)](MAP-MODE-COMPATIBILITY.md)
+- [Maps and modes: current admission matrix (as of 2026-12-12; German)](MAP-MODE-COMPATIBILITY.md)
 - [Logging levels and developer diagnostics](LOGGING.md)
 - [Zombie recovery, planning and native wave tests](reports/2026-11/GPU-ZOMBIE-FLOW-20261115.md)
 - [Deferred Arena design work](FUTURE-WORK.md)
-- [Forge description, eight tabs (draft of 0.7.0)](FORGE-DESCRIPTION.md)
+- [Forge description, eight tabs (draft of 0.8.0)](FORGE-DESCRIPTION.md)
 
 ### Specifications and contracts
 
@@ -67,6 +67,7 @@ Marks in the lists below: *(superseded)* means a newer document replaces this on
 
 ### Release notes
 
+- [ArenaMode 0.8.0 release notes](RELEASE-0.8.0.md)
 - [ArenaMode 0.7.0 release notes](RELEASE-0.7.0.md)
 - [ArenaMode 0.6.0 release notes](RELEASE-0.6.0.md)
 - [ArenaMode 0.5.0 release notes](RELEASE-0.5.0.md)
@@ -79,7 +80,7 @@ Marks in the lists below: *(superseded)* means a newer document replaces this on
 - [Release 0.1.2: Arena availability notice, per-mod adapters and verification boundaries](RELEASE-0.1.2.md)
 - [Release 0.1.1: compatibility changes and verification boundaries](RELEASE-0.1.1.md)
 
-## Feature reviews and contracts (220)
+## Feature reviews and contracts (224)
 
 Sorted by file name.
 
@@ -175,8 +176,8 @@ Sorted by file name.
 - [Factory day/night team-spawn exclusions (ten courtyard and underground markers)](reviews/FACTORY-SPAWNS-REVIEW.md)
 - [Failed-start intro/exit ordering and the terminal result exit lease](reviews/FAILED-START-INTRO-REVIEW.md)
 - [Fork quick wins: named arrival gates, fixed seats, no bot backpacks, hold-to-peek table](reviews/FORK-QUICK-WINS-20261108.md)
-- [Arena waits out PitFireTeam's 30 s post-raid window instead of showing the refusal dialog: server remaining time on the ping, client wait with a one-shot second pass, call-path proof, checks (branch `feature/pft-settle-wait`, unmerged, offline only)](reviews/PFT-SETTLE-WAIT-20261130.md)
-- [Fort (arena_prison) and Skybridge (arena_railwaystation) map admission, original pockets as team boxes, two-point Domination (decisions unconfirmed by the owner; offline checks plus the native acceptance of 2026-11-29, unmerged branch)](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)
+- [Arena waits out PitFireTeam's 30 s post-raid window instead of showing the refusal dialog: server remaining time on the ping, client wait with a one-shot second pass, call-path proof, checks (branch `feature/pft-settle-wait`, merged, native run on 2026-11-30; part of release 0.8.0)](reviews/PFT-SETTLE-WAIT-20261130.md)
+- [Fort (arena_prison) and Skybridge (arena_railwaystation) map admission, original pockets as team boxes, two-point Domination (decisions confirmed by the owner on 2026-11-29; offline checks plus the native acceptance of 2026-11-29; merged and pushed, part of release 0.8.0)](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)
 - [Team friendly fire: frozen decision, physical ownership and delayed projectiles](reviews/FRIENDLY-FIRE-REVIEW.md)
 - [Friendly markers: native output projection with DLSS](reviews/FRIENDLY-MARKERS-REVIEW.md)
 - [Arena GC threshold: design, measurements and offline checks](reviews/GC-THRESHOLD-REVIEW.md)
@@ -276,6 +277,7 @@ Sorted by file name.
 - [Tactical capture point, opening lanes and door reset (solo and PitFireTeam)](reviews/TACTICAL-OBJECTIVE-20261108.md)
 - [Tactical opening rounds: lighter enemy gear in rounds 1 and 2, the round report and the squad hold, the pooled-profile purge, the buy-screen line, both failure shapes](reviews/TACTICAL-OPENING-ROUNDS-20261119.md)
 - [Solo Tactical purchase, readiness, countdown and Escape menus](reviews/TACTICAL-START-POLISH-REVIEW.md)
+- [Tarkova Cola 4.0.0: Arena persistence review (protected progression and item-return paths)](reviews/TARKOVA-COLA-4-20261122.md)
 - [Independent TDM search awareness: guarded SAIN hearing cue](reviews/TDM-AWARENESS-REVIEW.md)
 - [Team DM bot spawn shields: damage authority and first-attack release](reviews/TDM-BOT-SPAWN-SHIELD-20261017.md)
 - [Independent Team DM match flow: limits, countdown, results and exit](reviews/TDM-MATCH-FLOW-REVIEW.md)

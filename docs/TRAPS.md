@@ -1070,7 +1070,7 @@ Traps met while building it:
   Arena raid (`docs/LOGGING.md`), and nothing on the client names it. That line is in the log of the server that hosts
   the raid. The normal server keeps its logs; in a separate Arena session it is the private server's log, and that tree
   (`%LOCALAPPDATA%\maschine-ArenaMode\session\server`) is rebuilt on every enter. A helper with the log archive (in
-  `master` since 2026-12-12, not in 0.7.0) moves `user\logs\spt\arena-spt-*.log` and
+  `master` since 2026-12-12, in 0.8.0, not in 0.7.0) moves `user\logs\spt\arena-spt-*.log` and
   `user\mods\acidphantasm-progressivebotsystem\logs\pmc_generation.json` to `...\session\logs\<UTC stamp>\` on the
   next enter, paths below the tree kept (the newest 10 sessions, 100 MB); with an older helper installed, copy both from
   the tree before the next enter, or it deletes them. [Review,

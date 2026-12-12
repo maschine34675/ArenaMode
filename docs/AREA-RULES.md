@@ -824,8 +824,9 @@ Block, Fort and Skybridge only below revision 7 (the Chop Shop alternative of `U
 a `revision < 7` guard, so a Chop Shop default at revision 7, Block removed, stays). Both need an ArenaMapPort build
 that ships them (ArenaMapPort 1.0.0, published 2026-12-03, is the first release that does; the published 0.7.0 has
 neither); detect them by the live location, never by the MapPort version. The whitelist records ArenaMapPort 1.0.0 since
-2026-12-07; the README and the Forge text name the maps with the next ArenaMode release. **Native acceptance ran on 2026-11-29** (every mode solo on
-SPT-GPU-2, no PitFireTeam squad; docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); the owner confirmed the
+2026-12-07; the README and the Forge text name the maps in ArenaMode 0.8.0. **Native acceptance ran on 2026-11-29**
+(every mode solo on SPT-GPU-2, no PitFireTeam squad;
+docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); the owner confirmed the
 decisions on 2026-11-29. See docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md.
 Zombies: a failed infected dispatch reported with its time (`ZombieWavePolicy.ReportFailedDispatch(ref
 state, now)`) holds the wave's next attempt for `FailedDispatchBackoffSeconds` (2 s); the slot is still
@@ -1899,7 +1900,7 @@ Publish the final verified Core source
 
 *(handoff lines 302-304)*
 
-Release version identities to bump together: Shared.props <Version>, `Plugin.PluginVersion` (ArenaMode.Client/Plugin.cs:29), ArenaMode.Server/ArenaMode.Server.csproj <Version> (L18), ArenaMode.Server/ModMetadata.cs Version (L15), ArenaMode.Session/ArenaMode.Session.csproj <Version> (L38), and the player README headline (README.md:3, plus its release links L7-8). `RedeployCoreBuiltAgainst` is stamped from ../Redeploy/Redeploy.Core/CoreVersion.props at build time. All currently read 0.7.0.
+Release version identities to bump together: Shared.props <Version>, `Plugin.PluginVersion` (ArenaMode.Client/Plugin.cs:29), ArenaMode.Server/ArenaMode.Server.csproj <Version> (L18), ArenaMode.Server/ModMetadata.cs Version (L15), ArenaMode.Session/ArenaMode.Session.csproj <Version> (L38), and the player README headline (README.md:3, plus its release links L7-8). `RedeployCoreBuiltAgainst` is stamped from ../Redeploy/Redeploy.Core/CoreVersion.props at build time. All currently read 0.8.0.
 
 *(handoff lines 546-549)*
 

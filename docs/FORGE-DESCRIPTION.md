@@ -1,4 +1,4 @@
-<!-- ArenaMode description draft of 0.7.0 (Redeploy.Core 1.0.28, identical to the copy in Redeploy 1.1.4). Post it only together with the 0.7.0 package. Keep it short: lists and test details belong in the repository, this text links to them. -->
+<!-- ArenaMode description draft of 0.8.0 (Redeploy.Core 1.0.28, identical to the copy in Redeploy 1.1.4). Post it only together with the 0.8.0 package. Keep it short: lists and test details belong in the repository, this text links to them. -->
 ## {.tabset}
 
 ### Overview
@@ -51,15 +51,16 @@ Repository, full documentation and release notes:
 
 - Factory (day and night), Labs, Labyrinth, and the Customs areas Industrial Center,
   Industrial Side and Customs Yard (whole Customs is not offered).
-- With **ArenaMapPort 0.7.0** (separate download): Equator, Bay5, Air Pit, Bowl,
-  Iceberg, Chop Shop and Block. A few mode limits apply on the small maps (no
-  PitFireTeam Zombies on Equator and Chop Shop, no PitFireTeam Tactical on Chop Shop).
-  Use 0.7.0: Arena does not check the ArenaMapPort version, and older versions lack the
+- With **ArenaMapPort 1.0.0** (separate download): Equator, Bay5, Air Pit, Bowl,
+  Iceberg, Chop Shop, Block, Fort and Skybridge. A few mode limits apply on the small maps
+  (no PitFireTeam Zombies on Equator and Chop Shop, no PitFireTeam Tactical on Chop Shop).
+  Use 1.0.0: Arena does not check the ArenaMapPort version, and older versions lack the
   newer maps or give Tactical on Equator and Iceberg too few spawn points (late arrivals,
   No Contest).
 - Choose participant totals and team sizes on the map screen, within each map's
   limits. Team DM and Domination on the ported maps start each team in a fixed team
-  box, 2v2 to 10v10.
+  box, 2v2 to 10v10. Team DM teams assemble in about a quarter of the time
+  (Performance > *Team Assembly: Bundles At Once*, default 8).
 
 #### Mutators
 
@@ -93,7 +94,11 @@ The complete feature list is in the repository's
 - Install optional mods (ArenaMapPort, BigBrain, PitFireTeam, ...) separately, with
   their own prerequisites.
 - Start server and game, select ARENA, then configure and enter the match. Invite
-  1–4 PitFireTeam companions first if using a squad mode.
+  1–4 PitFireTeam companions first if using a squad mode. With PitFireTeam installed, a
+  start right after a raid waits for its saving instead of showing the cancel dialog.
+- Over a session Arena manages the memory of worn-gear models itself (Performance >
+  *Release Raid Models*). Changes of 0.8.0:
+  [CHANGELOG](https://github.com/maschine34675/ArenaMode/blob/master/CHANGELOG.md).
 
 Default controls:
 
@@ -129,7 +134,7 @@ in the repository (your download carries the list of your version).
   server saves and stops while the session runs (a short start and stop before the private
   server is expected). The first start is slow while the server is copied; the copy and the
   helper log live in `%LOCALAPPDATA%\maschine-ArenaMode\session`, which you delete when
-  uninstalling.
+  uninstalling. The session keeps the server logs of earlier sessions there.
 
 **Changing the whitelist is unsupported.** The shipped list is replaced by every update.
 Editing it or using your own
@@ -144,13 +149,16 @@ Main integrations (optional unless marked):
 
 - **BigBrain 1.5.0+:** required for Domination; also used for bot pickups and Molotov.
 - **PitFireTeam 0.10.0 or 0.10.3+** (not 0.10.1/0.10.2): 1–4 companions in Tactical and
-  Zombies (reviewed 1.1.2).
+  Zombies (reviewed 1.1.4; saved companions of 1.1.3 and 1.1.4 are supported, 1.1.2 and
+  older keep working).
 - **SAIN 4.5.1+**, **APBS 2.4.1+:** bot behaviour and equipment adapters.
-- **ArenaMapPort 0.7.0:** the seven ported maps.
+- **ArenaMapPort 1.0.0:** the nine ported maps.
 - **Killcam 1.0.0:** death replays (DeathReplay enabled).
 - **DynamicMaps 1.2.1+:** live Domination objectives and corpse-marker cleanup.
 - **SVM 2.2.3+:** its raid-end settings do not bypass Arena's protected raid end.
-- **Tarkova Cola 2.2.1+:** temporary perks and protected Zombie research transfer.
+- **Tarkova Cola 2.2.1+:** temporary perks and protected Zombie research transfer. Stay on
+  4.0.2 or older with Arena; 4.1.3 is not covered.
+- **HUD Breakout 1.4.2:** the main plugin, without its separate Fika patch DLL.
 - Many HUD, camera and handling mods (FOV Fix, VisualAssist, WTT Armory, Recoil Rework
   Legacy, Continuous Healing, ...) stay attached to the player after a respawn through
   the bundled Redeploy.Core.
@@ -185,7 +193,8 @@ profile file; back up your profile first.
   item-loss warning and the post-raid XP page are suppressed on purpose.
 - Known limits: some kits cannot fit large spare magazines (M60 boxes, the Enforcer
   Grizzly); Amand's Graphics can change the ambient colours on the ported maps; optional
-  HUDs and sounds can overlap with Arena's, configure them separately. High bot counts
+  HUDs and sounds can overlap with Arena's, configure them separately. PitFireTeam squads
+  on Block, Fort and Skybridge have not been run in the game. High bot counts
   depend on hardware, map and installed AI mods; defaults are not a performance guarantee.
 - The unsigned `maschine-ArenaMode.Session.exe` has a few unresolved generic VirusTotal
   detections; the exact reports and hashes are on the

@@ -1,7 +1,7 @@
 # Arena waits out PitFireTeam's post-raid window
 
 Date: 2026-11-30, branch `feature/pft-settle-wait` from `master` `4a610251`, merged into `master` as `f35b3ba8` the same
-day (not pushed). The owner approved the behaviour ("Arena should wait shortly and
+day (pushed; part of release 0.8.0). The owner approved the behaviour ("Arena should wait shortly and
 start by itself instead") after the failure below.
 
 ## The failure (live, 2026-11-30)

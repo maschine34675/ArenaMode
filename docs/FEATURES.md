@@ -1,6 +1,6 @@
 # ArenaMode — complete feature inventory
 
-Source inventory of **ArenaMode 0.7.0** (2026-11-22; 0.6.0 inventory of 2026-11-15, Block added 2026-11-21; Fort and Skybridge added 2026-11-29, merged into `master` the same day), including Block, Fort, Skybridge, Chop Shop, Iceberg, the crowd
+Source inventory of **ArenaMode 0.8.0** (2026-12-12; 0.7.0 inventory of 2026-11-22, 0.6.0 inventory of 2026-11-15, Block added 2026-11-21; Fort and Skybridge added 2026-11-29, merged into `master` the same day), including Block, Fort, Skybridge, Chop Shop, Iceberg, the crowd
 reactions, Domination, direct session start, profile recovery and the current
 compatibility additions.
 This lists implemented behavior, including smaller changes accumulated during development. It is not
@@ -749,9 +749,10 @@ Sources: [replay selection](reviews/KILLCAM-MODES-REVIEW.md),
   2v2-10v10), Domination with two points (A and B, the collider floors under the capture-point light roots as height),
   eight participants by default (20 and 18 Bot rows), the ordinary 10 s gate watchdog. They need an ArenaMapPort build
   that ships them (ArenaMapPort 1.0.0, published 2026-12-03, is the first release that does), are detected by the live location,
-  never by version; the whitelist records 1.0.0 since 2026-12-07, the README and the Forge text name them with the next
-  ArenaMode release. **Checked offline, then natively on SPT-GPU-2 on 2026-11-29** (every mode solo, no PitFireTeam squad: 10/10 safe
-  places per side, gates open 2.00 to 3.01 s after the release, Domination points verified, no error line;
+  never by version; the whitelist records 1.0.0 since 2026-12-07, the README and the Forge text name them in
+  ArenaMode 0.8.0. **Checked offline, then natively on SPT-GPU-2 on 2026-11-29** (every mode solo, no PitFireTeam
+  squad, with an unreleased ArenaMapPort build: 10/10 safe places per side, gates open 2.00 to 3.01 s after the
+  release, Domination points verified, no error line;
   [report](reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)); every PitFireTeam variant, Gun Game and a match played to
   its result are unmeasured ([contract](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)).
 - Labs excludes bot starts behind both locked extraction gates, preserving
@@ -969,6 +970,38 @@ Sources: [bot movement](reviews/BOT-MOVEMENT-REVIEW.md),
 - Zombie voice budgeting and native-infected PFT fast paths reduce redundant
   work; AI combat/navigation is retained. High populations remain dependent on
   hardware, map and other mods.
+- **Automatic raid bundle release.** The game never unloads the models of gear worn in a raid, so an Arena session
+  grew with every match. Arena keeps those models, measures what a raid takes at its peak, and gives the oldest
+  match's back between raids when the next raid would not leave enough RAM or video memory free (the page file must
+  not run out either). Nothing is released while a raid loads or runs, and ordinary raids are not touched. Three
+  settings in F12, Performance: `RaidBundleRelease` (`WhenMemoryIsTight`, the default; `AfterEveryMatch`; `Off`, the
+  game's own behaviour), `RaidBundleReleaseFreeRamGB` and `RaidBundleReleaseFreeVideoGB` (2 GB each, 0.5 to 32).
+  [Contract and measurements](reviews/RAID-BUNDLE-RELEASE-20261130.md).
+- **Faster team assembly.** Once a raid has started the game loads one asset bundle at a time; while Team DM and
+  Domination teams assemble, Arena lifts that limit to `Performance/TeamAssemblyBundleLoads` loads at once (default 8,
+  1 to 16; 1 keeps the game's own limit) and hands it back at the countdown. Match start is checked every 0.25 s
+  instead of once a second (readiness, countdown end, gate opening), and the HUD shows the elapsed assembly time
+  (`ASSEMBLING TEAMS · 0:23`, elapsed time only). The Debug log gets one probe line per bot preparation and one
+  assembly summary per faction. [Contract and numbers](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+- **Wait for PitFireTeam's post-raid window.** With PitFireTeam installed, an Arena raid started inside its 30 s
+  post-raid protection window waits, up to 45 s, behind the loading-screen message "Arena: waiting for PitFireTeam to
+  finish saving (N s)..." and starts by itself instead of ending in the cancel dialog; the server still never arms
+  inside the window. [Contract](reviews/PFT-SETTLE-WAIT-20261130.md).
+- **Session log archive.** Before the session helper rebuilds the private server tree it moves the old server log and
+  the server-mod logs to `%LOCALAPPDATA%\maschine-ArenaMode\session\logs\<UTC time>\`; it keeps the newest 10 sessions,
+  100 MB together, skips single files above 32 MB and unchanged copies of the installation's own mod logs, and never
+  stops the start (it stops taking files after 2 s). [Details](ARENA-SESSION-20261021.md), [logging](LOGGING.md).
+- **Server warning for a bot weapon without a magazine.** In an Arena raid the server mod logs one Warning per weapon
+  that a bot receives without a magazine (bot name, weapon, slot; at most 25 per raid, further ones at Debug). It only
+  reads; nothing is changed or checked outside an Arena raid.
+- **SVM refusal names the hooks.** When SVM is installed and Arena refuses to start because another mod hooks the same
+  raid end, the message names each unexpected hook with its method, mod assembly, version and Harmony id (up to four).
+- **Maps another mod adds.** A saved map list that also holds such maps and is otherwise an earlier unedited default
+  still gets Arena's new maps once through optional-map revision 8 (client `General/OptionalMapsRevision`, server
+  `optionalMapsRevision`; only ids Arena knows are compared with the earlier defaults, the others are kept, a removed
+  map stays removed). Tactical and Zombies with a PitFireTeam squad are refused on such a map ("This map has not been
+  checked for a PitFireTeam squad; select Solo or another map."); saving the server config page no longer writes map
+  entries into `config.json` that a mod only added in memory.
 - Info logs focus on setup, protection and player-relevant limitations; gameplay
   (rounds, waves, results, scores) and routine internals use Debug, and detailed
   probes require DeveloperMode. Settings polling avoids the old
@@ -1002,7 +1035,7 @@ See also [profile construction](reviews/PROFILE-BUILD-BUDGET-20261017.md) and
   installed. Auto Shoulder Swap 1.1.1 remains outside the default list.
 - Core (since 1.0.13) additionally transfers Accurate Circular Radar and
   Simple Crosshair to the current player/camera and protects them from late
-  old-body callbacks. Reviewed versions are 1.3.4 and 1.4.0. Better BepInEx 1.0.0
+  old-body callbacks. Reviewed versions are 1.3.4 and 1.4.0. Better BepInEx 1.0.9
   is also admitted and keeps its stock ConfigurationManager dependency. Radar
   colors represent its faction/role rules, not Arena team hostility.
 - The bundled **Core 1.0.28** also includes (since 1.0.18) ImpactCue/Enemy Markers telemetry and
@@ -1077,7 +1110,7 @@ Source: [mutator selection policy](../ArenaMode.Client/Session/ArenaMutatorSelec
   persistent online leaderboard is implemented. Disabled previews and reserved
   flag recordings do not make those modes playable. Domination is implemented
   with the WIP scope documented above.
-- Difficulty-menu unification, more pickup layouts and general AI/navigation
+- More pickup layouts and general AI/navigation
   improvements remain follow-up work; native bots do not gain player vaulting
   or guaranteed pathfinding through every obstacle.
 - This inventory does not publish the repository, grant new third-party asset

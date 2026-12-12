@@ -8,129 +8,205 @@ adapters were subsequently removed or moved to Redeploy.Core, as noted under
 0.2.0. See [Dependencies and compatibility](docs/DEPENDENCIES.md) for the current
 state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
-## Unreleased
+## [0.8.0] - 2026-12-12
 
-- Support PitFireTeam 1.1.3 and 1.1.4 for squad play. Saved companions use Arena
-  spawn markers in bounded areas again. Later rounds wait for each companion's
-  native registration. Update the client and server whitelist to 1.1.4.
+ArenaMode 0.8.0 is made for **ArenaMapPort 1.0.0**, which adds the maps Fort and Skybridge to the
+seven earlier ported maps (nine in all). Fort and Skybridge need it. With ArenaMapPort 0.7.0 they
+are not offered and everything else works as in ArenaMode 0.7.0; older versions behave as described
+under 0.7.0 and 0.6.0. ArenaMode does not detect the ArenaMapPort version; it offers each optional
+map when the map's own enabled location is live, so install 1.0.0. The package bundles shared
+**Core 1.0.28**, unchanged since 0.7.0 and identical to the Core in Redeploy 1.1.4; there is no new
+Redeploy release with this one. This release refuses Core 1.0.27 or older. Where an entry below says
+what was run in the game, it describes development builds before the release; what the release
+binaries themselves ran is in the native release check of the
+[release notes](docs/RELEASE-0.8.0.md).
 
-- Update the reviewed versions for Dynamic Maps 1.3.1, Better BepInEx 1.0.9,
-  HUD Breakout 1.4.2 (main plugin), WebOverlay 1.14.0, Brighter Interiors 1.1.2 and
-  Tarkova Cola 4.0.2. Cola 4.1.3 needs further protection
-  for item returns and body changes. [Forge review](docs/reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md).
+### Maps
 
-- **The Arena session keeps the server logs of earlier sessions.** Every START ARENA rebuilt the private server tree and
-  deleted the previous session's server log and server-mod logs with it (such as APBS's `pmc_generation.json`), so a
-  problem seen in a match could no longer be traced once the next session had started. The session helper now moves
-  them first to `%LOCALAPPDATA%\maschine-ArenaMode\session\logs\<UTC time>\` and keeps the newest 10 sessions, at most
-  100 MB together (a single file above 32 MB is not kept; unchanged copies of the installation's own mod logs are
-  left out). Best effort: the archive never stops or holds up the start of a session, and nothing of the profile is
-  touched. [Details](docs/ARENA-SESSION-20261021.md) (section 6, step 3,
-  "Log archive").
+- Added optional **Fort** and **Skybridge** support (ArenaMapPort ids `arena_prison` and `arena_railwaystation`) in
+  every mode: Gun Game, Deathmatch, Team Deathmatch, Domination, Tactical and Zombies (20 and 18 bot spawn points). A
+  PitFireTeam squad exists only in Tactical and Zombies, as on every map, and no squad has run on either map. Default is
+  eight participants. Team DM and Domination use the maps' original pockets (Fort: USEC north / BEAR south, Skybridge:
+  USEC east / BEAR west) for 2v2-10v10, and Domination has two capture points, A and B, on each map. The maps need
+  **ArenaMapPort 1.0.0** (published 2026-12-03), which the whitelist now records; with an older ArenaMapPort they are
+  not offered and nothing changes. The saved map list gains both once through optional-map revision 8 (only a list that
+  equals an unedited earlier default; an edited list stays as it is). Checked offline and run in the game on SPT-GPU-2
+  on 2026-11-29 (Team Deathmatch, Domination, Deathmatch with 8, Zombies and Tactical solo, plus an ordinary PMC raid)
+  with an unreleased ArenaMapPort build (`0.7.0+872db46a`); for the published 1.0.0 see the native release check in the
+  [release notes](docs/RELEASE-0.8.0.md). Not run: any PitFireTeam squad, Gun Game, Deathmatch above 8 and a match
+  played to its result. [Contract](docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)
+- A saved map list that also holds maps another mod added (for example BEAQO's) now still gets the new maps: only
+  the ids Arena knows are compared with the earlier unedited defaults, and the extra ids are kept after them. A map
+  you removed from the list still stays removed.
+- With a PitFireTeam squad, Tactical and Zombies cannot be picked on a map that another mod adds to Arena ("This map
+  has not been checked for a PitFireTeam squad; select Solo or another map."). Solo and Arena's own maps are
+  unchanged.
+- Saving the server config page no longer writes map entries into `config.json` that a mod only added in memory
+  (unless you changed them there); the refusal for such a map whose server data is missing no longer names
+  ArenaMapPort.
+
+### Team assembly and match start
+
+- **Team Deathmatch and Domination teams assemble faster: Team Deathmatch in about a quarter of the time, Domination in
+  about a third.** Once a raid has started the game loads one asset bundle at a time, and both teams' bots wait in that
+  queue. Arena now lets up to 8 load at the same time while the teams assemble and hands the game's limit back at the
+  countdown (F12, Performance, `Team Assembly: Bundles At Once`, key `Performance/TeamAssemblyBundleLoads`, 1 to 16,
+  default 8; 1 restores the game's own behaviour and changes nothing). Measured on a fast host (SPT-GPU-2) in Fort 10v10
+  Team Deathmatch: 13 to 17 s at 8 against 46 to 74 s at the game's limit, with the mean frame time about 3 ms longer
+  while it lasts (12.2 to 14.1 ms against 9.5 to 10.8 ms). On a slower host (SPT-GPU-1: four cores, 5.6 GB of graphics
+  memory) in Factory 10v10: 38 to 52 s against 179 to 206 s in Team Deathmatch and 35 to 49 s against 120 to 155 s in
+  Domination (Domination was measured on this host only); frames were not longer there. Above 8 nothing was gained on
+  the fast host; on the slower host 32 was faster in four of five assemblies, and the game crashed once at 32 (cause not
+  found; none of 16 assemblies at 8 crashed there). The setting ends at 16: that range is the owner's decision after
+  these runs. The range as shipped and the hand-back of the limit after a failure have not run in the game, and the
+  default of 8 as a shipped default ran on SPT-GPU-1 only. One of 24 measured matches with a lifted limit had a bot
+  error (a flood of SAIN `NullReferenceException`s from a bot whose magazine could not be read); the bot could not be
+  identified. Nothing found links it to the limit. What was found is that the server's bot generator can send a rifle
+  without a magazine in some mod setups (seen in the server's Debug log of the test installation), which produces this
+  error. `Diagnostics/TeamAssemblyStepBudget` is a developer measurement and stays off (no value was faster). Every
+  assembly writes one `Team assembly loading` line to the Debug log.
+  [Numbers](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
 - Team Deathmatch and Domination now check **match start every 0.25 s instead of once a second**: the countdown starts
   at the next quarter second once both teams are complete and active, the countdown end releases the spawn gates (and
   polls their opening) at the next quarter second, and the match goes live as soon as the gates are open. Refilling,
   retiring and validating bots, relations and the scoreboard stay at once a second, a lost bot still resets the
-  countdown, and the countdown is still 3 seconds. About one second less per match.
+  countdown, and the countdown is still 3 seconds. Measured: about 0.75 s less per match (the gates were noticed 1.23
+  to 1.27 s after release instead of 2.00 to 2.01 s; countdown to live took 4.25 to 4.29 s instead of 5.00 s).
 - While a Team Deathmatch or Domination match is assembling, the HUD now shows how long it has been assembling:
   `ASSEMBLING TEAMS · 0:23` (elapsed time only, no estimate; the bot counts are unchanged).
-- Diagnostics (Debug log only, no behaviour change): every team-bot preparation writes one `Team Deathmatch preparation
-  probe` line (total, backend round trip or pool hit, bundle loading, frames, mean and longest frame, load boost) and
-  the end of the assembly writes one `assembly summary` line per faction; the load boost logs once per raid when it
-  engages. [Contract](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
-- **Team Deathmatch and Domination teams assemble in about a quarter of the time.** Once a raid has started the game
-  loads one asset bundle at a time, and both teams' bots wait in that queue. Arena now lets up to 8 load at the same
-  time while the teams assemble and hands the game's limit back at the countdown (F12, Performance, `Team Assembly:
-  Bundles At Once`, key `Performance/TeamAssemblyBundleLoads`, 1 to 16, default 8; 1 restores the game's own behaviour
-  and changes nothing). Measured in Fort 10v10 Team Deathmatch on a fast host: 13 to 17 s at 8 against 46 to 74 s at the
-  game's limit, with frames about 3 ms longer while it lasts. On a slower host (four cores, 6 GB of graphics memory) in
-  Factory 10v10: 38 to 52 s against 179 to 206 s in Team Deathmatch and 35 to 49 s against 120 to 155 s in Domination.
-  The setting ends at 16: in the measurements, values above 8 gained nothing on the fast host and little on the slower
-  one, where the game crashed once at 32 (cause not found; none of 16 assemblies at 8 crashed there). One of 24 measured
-  matches with a lifted limit had a bot error (a flood of SAIN `NullReferenceException`s from a bot whose magazine could
-  not be read); the bot could not be identified. Nothing found links it to the limit. What was found is that the
-  server's bot generator can send a rifle without a magazine in some mod setups (seen in the server's Debug log of the
-  test installation), which produces this error. `Diagnostics/TeamAssemblyStepBudget` is a developer measurement and
-  stays off (no value was faster). Every assembly writes one `Team assembly loading` line to the Debug log.
-  [Numbers](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
-- ArenaMode's server mod now names a bot of an Arena raid whose weapon arrives without a magazine: one Warning per
-  weapon in the server log, with the bot's name, the weapon and its slot (at most 25 per raid, further ones at Debug).
-  Some mod setups make the bot generator send such a weapon; the generator says so only at Debug, and SAIN can throw
-  every frame for that bot while it holds the weapon. Arena only reads: the bot is not changed, and nothing is checked
-  outside an Arena raid.
-- **Arena no longer grows without end in one game session.** The game never unloads the models of the gear worn in a raid,
-  so an Arena session grew by 1.5 to 3 GB per 10v10 match; those same models are also why later matches assemble faster.
-  Arena now keeps them while the machine can afford it and gives the oldest match's back, between raids, when the next
-  raid would not leave enough RAM or video memory free (it measures what a raid takes). `Performance/RaidBundleRelease`:
-  `WhenMemoryIsTight` (default), `AfterEveryMatch` (least memory, every match assembles like the first) or `Off` (the
-  game's own behaviour); `RaidBundleReleaseFreeRamGB` and `RaidBundleReleaseFreeVideoGB` (2 GB each) say how much should
-  stay free at a raid's peak. Nothing is released while a raid loads or runs, and ordinary raids are not touched. On the
-  test machine (32 GB RAM, 12 GB card) it kept two to three matches: later matches assembled in 47 to 59 s instead of 56
-  to 77 s with everything released. [Contract and measurements](docs/reviews/RAID-BUNDLE-RELEASE-20261130.md)
+
+### Memory
+
+- **Arena no longer grows without end in one game session.** The game never unloads the models of the gear worn in a
+  raid, so an Arena session grew by 1.5 to 3 GB per 10v10 match; those same models are also why later matches assemble
+  faster. Arena now keeps them while the machine can afford it and gives the oldest match's back, between raids, when
+  the next raid would not leave enough RAM or video memory free (it measures what a raid takes).
+  `Performance/RaidBundleRelease`: `WhenMemoryIsTight` (default), `AfterEveryMatch` (least memory, every match assembles
+  like the first) or `Off` (the game's own behaviour); `RaidBundleReleaseFreeRamGB` and `RaidBundleReleaseFreeVideoGB`
+  (2 GB each) say how much should stay free at a raid's peak. Nothing is released while a raid loads or runs, and
+  ordinary raids are not touched (covered offline only). On the test machine (32 GB RAM, 12 GB card), in a series with a
+  wanted free video memory of 1.5 GB, it kept two to three matches: later matches assembled in 47 to 59 s instead of 56
+  to 77 s with everything released. The shipped default of 2 GB has not run on that machine. On the slower test host
+  (5.6 GB card) the release gave every match's models back after every match, because the next raid would have left too
+  little video memory free (the record does not name the values set there). Not run with the automatic release: Gun
+  Game, Tactical, a PitFireTeam squad, an ordinary raid in the same process after Arena raids with kept models, and a
+  page file of fixed size. [Contract and measurements](docs/reviews/RAID-BUNDLE-RELEASE-20261130.md)
+- The game keeps the renderer list of every bot it ever created until the raid ends, and with it the bot itself. In an
+  Arena raid that list is now let go as soon as the bot has been made visible (the correction EngineFixes makes for all
+  raids). Ordinary raids are not touched. Checked offline; on 2026-12-11 the patch was loaded in the game (SPT-GPU-2,
+  without EngineFixes) and ran without a fault of its own, but its effect was not measured.
+
+### Sessions and logs
+
+- **The Arena session keeps the server logs of earlier sessions.** Every START ARENA rebuilt the private server tree and
+  deleted the previous session's server log and server-mod logs with it (such as APBS's `pmc_generation.json`), so a
+  problem seen in a match could no longer be traced once the next session had started. The session helper now moves them
+  first to `%LOCALAPPDATA%\maschine-ArenaMode\session\logs\<UTC time>\` and keeps the newest 10 sessions, at most 100 MB
+  together (a single file above 32 MB is not kept; unchanged copies of the installation's own mod logs are left out).
+  Best effort: the archive never stops or holds up the start of a session, and nothing of the profile is touched. Before
+  this release it was checked offline only (against stand-in runtimes, no start of a real Arena session); for a start of
+  a real session with the release's helper see the native release check in the [release notes](docs/RELEASE-0.8.0.md).
+  [Details](docs/ARENA-SESSION-20261021.md) (section 6, step 3, "Log archive").
 - With PitFireTeam installed, an Arena raid started shortly after the previous Arena raid ended no longer ends in the
   blocking "Arena start cancelled to protect your profile ... retry shortly" dialog. PitFireTeam's post-raid protection
   window (30 s) is unchanged and the server still never arms inside it; the loading screen now shows "Arena: waiting
   for PitFireTeam to finish saving (N s)..." and the raid starts by itself when the window is over (one wait, then the
   normal start; if the server still refuses, the same message as before follows). Ordinary raids, raids with Fika and
-  starts outside the window are untouched. Checked offline and run in the game (a start 27 to 29 s after the end waited
-  3 to 4 s, with a 43 s test window 15 and 17 s, and started by itself).
+  starts outside the window are untouched. Checked offline and run in the game on SPT-GPU-2: starts 26.9 and 27.7 s
+  after the raid's end waited 4.1 and 3.3 s (the real 30 s window); with a 43 s test window, starts 26.7 and 28.7 s
+  after the end waited 17.4 and 15.3 s; all four started by themselves. Not run: a wait reaching the cap of 45 s,
+  leaving the loading screen during the wait, and a PitFireTeam squad in the raid.
   [Contract](docs/reviews/PFT-SETTLE-WAIT-20261130.md)
-- Added optional **Fort** and **Skybridge** support (ArenaMapPort ids `arena_prison` and `arena_railwaystation`) in every
-  mode: Gun Game, Deathmatch, Team Deathmatch, Domination, Tactical and Zombies, solo and with a PitFireTeam squad (20
-  and 18 bot spawn points). Default is eight participants. Team DM and Domination use the maps' original pockets (Fort:
-  USEC north / BEAR south, Skybridge: USEC east / BEAR west) for 2v2-10v10, and Domination has two capture points, A and
-  B, on each map. The maps need **ArenaMapPort 1.0.0** (published 2026-12-03), which the whitelist now records; with an older ArenaMapPort
-  they are not offered and nothing changes. The saved map list gains both once through optional-map revision 8 (only
-  a list that equals an unedited earlier default; an edited list stays as it is). Checked offline and run in the game on a test machine (Team Deathmatch,
-  Domination, Deathmatch with 8, Zombies and Tactical solo, plus an ordinary PMC raid); not run: any PitFireTeam squad,
-  Gun Game, Deathmatch above 8 and a match played to its result.
-  [Contract](docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md)
-- When SVM is installed and Arena refuses to start because another mod hooks the same
-  raid end ("SVM compatibility failed ... unreviewed outer hook topology"), the message
-  now names each unexpected hook with its method, mod assembly and version and Harmony
-  id (up to four), so the log shows which mod it is.
+
+### Compatibility
+
+- The default whitelist now names PitFireTeam 1.1.4 on both sides, with support for 1.1.3 and 1.1.4 in squad play:
+  saved companions are placed on Arena's spawn markers in bounded areas again, and later rounds wait for each
+  companion's own registration; 1.1.2 and older keep their earlier flow. Run on 2026-12-12 in an isolated copy on
+  SPT-GPU-1 with both versions: Tactical on Customs (Industrial Side, two companions) and Zombies on Factory (one
+  companion with 1.1.4, four with 1.1.3), with a candidate build on top of `8d7fe1ae` that was committed afterwards as
+  `0b349208` (the record does not show that the committed tree equals the tested one). Not run: ported maps, three
+  companions.
+- Updated the reviewed versions to Dynamic Maps 1.3.1, Better BepInEx 1.0.9, HUD Breakout 1.4.2 (main plugin, without
+  its separate Fika patch DLL), WebOverlay 1.14.0, Brighter Interiors 1.1.2 and Tarkova Cola 4.0.2. A review of release
+  metadata, assemblies and offline harnesses; none of the six versions ran in the game with Arena, and a differing
+  recognized version stays advisory. Tarkova Cola 4.1.3 is not reviewed: its new server route for returning items is not
+  covered, and its author warns that its startup migration can remove items without the content package. Stay on 4.0.2
+  or older with Arena. [Forge review](docs/reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md).
 - Changing the whitelist is unsupported: the shipped `arena-whitelist.json` says so in
   a `_comment` member, and so do the README and the Forge description. Editing that list
   or using your own whitelist file (above all `"unlisted": "allow"`) is at your own
   risk; Arena problems in such a setup get no support, and errors are very likely.
 - Added BEAQO 1.1.0 (Sankese's map pack, client and server GUID `com.sankese.CWMapPort`) to the default whitelist.
   It adds its maps to Arena through ArenaMode's internal code, so a later ArenaMode version can make them drop out.
-  Admitted from a review of its source; not run in the game.
+  Admitted from a review of its source; nothing of it has run next to Arena.
   [Report](docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md)
 - Added HiredOpsMapPort 0.1.0 (this author's Hired Ops map port, a prototype that is not released; client and server
   GUID `com.maschine.HiredOpsMapPort`) to the default whitelist, so that an installation that holds it no longer needs
   the separate Arena session. Admitted on the author's word, without a test of Arena next to it. Its locations
   (`hops_bay5`, `hops_terminal3`) are not Arena maps and Arena never offers them.
-- A saved map list that also holds maps another mod added (for example BEAQO's) now still gets the new maps: only the ids
-  Arena knows are compared with the earlier unedited defaults, and the extra ids are kept after them. A map you removed from
-  the list still stays removed.
-- With a PitFireTeam squad, Tactical and Zombies cannot be picked on a map that another mod adds to Arena ("This map has not
-  been checked for a PitFireTeam squad; select Solo or another map."). Solo and Arena's own maps are unchanged.
-- Saving the server config page no longer writes map entries into `config.json` that a mod only added in memory (unless you
-  changed them there); the refusal for such a map whose server data is missing no longer names ArenaMapPort.
+- When SVM is installed and Arena refuses to start because another mod hooks the same
+  raid end ("SVM compatibility failed ... unreviewed outer hook topology"), the message
+  now names each unexpected hook with its method, mod assembly and version and Harmony
+  id (up to four), so the log shows which mod it is.
+- Three places where **EngineFixes 0.30** (odt1's mod, not on the default whitelist) and Arena got in each other's way,
+  found by reading its source. Each is fixed so that Arena behaves the same with and without it. Checked offline and,
+  on 2026-12-11, in the game on SPT-GPU-2 without EngineFixes installed; next to EngineFixes nothing has run:
+  - **Slide.** EngineFixes handles the vault key itself and skips the game's own handling of it. Arena took a skipped
+    key for an unknown state and cancelled a running slide at every press and release of the vault key. A vault key now
+    only ends the slide's held input, as it always did without EngineFixes. The slide ran in the game without
+    EngineFixes.
+  - **Team lasers and laser brightness.** EngineFixes draws laser beams itself and redraws distant ones from the values
+    of an earlier frame. Arena's colours and brightness now reach that drawing (Arena's hook runs first), survive the
+    redraws, and the brightened light spot no longer falls back to normal on redrawn frames. Without EngineFixes lasers
+    look as before; the team-laser state ran in the game without it, but colour and brightness were not judged by eye.
+  - **Released raid models.** EngineFixes 0.30 repairs the game's overwritten pool tokens in its own way: it keeps the
+    old token and releases the new one. Arena would have taken the token the pool still owns for an orphan and released
+    it after the raid. Arena now keeps a token only once the pool has really lost it. The hook ran in the game without
+    EngineFixes (174 of 174 and 740 of 740 holds released, 30 and 14 replaced tokens).
+  [Report](docs/reports/2026-12/GPU-ENGINEFIXES-COMPAT-LOOK-20261211.md)
+
+### Texts and diagnostics
+
+- Diagnostics (Debug log only, no behaviour change): every team-bot preparation writes one `Team Deathmatch preparation
+  probe` line (total, backend round trip or pool hit, bundle loading, frames, mean and longest frame, load boost) and
+  the end of the assembly writes one `assembly summary` line per faction; the load boost logs once per raid when it
+  engages. [Contract](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
+- ArenaMode's server mod now names a bot of an Arena raid whose weapon arrives without a magazine: one Warning per
+  weapon in the server log, with the bot's name, the weapon and its slot (at most 25 per raid, further ones at Debug).
+  In one test installation the bot generator sent such a weapon (seen in the server's Debug log); the generator says so
+  only at Debug, and SAIN can throw every frame for that bot while it holds the weapon. Arena only reads: the bot is
+  not changed, and nothing is checked outside an Arena raid. The check was loaded in 25 raids and stayed silent; the
+  warning itself has never been seen in the game.
 - Texts that still named the Arena session buttons by their old names now use the names
   the menu shows: the refusal of an ordinary raid in an Arena session says "RETURN TO
   SPT · RESTART" (it said "RETURN TO NORMAL SESSION"), and the package's INSTALL text
   says "START ARENA · RESTART" (it said "START ARENA SESSION").
-
-- Three places where **EngineFixes 0.30** (odt1's mod, not on the default whitelist) and Arena got in each other's way,
-  found by reading its source. Each is fixed so that Arena behaves the same with and without it. Checked offline only;
-  EngineFixes itself was not run:
-  - **Slide.** EngineFixes handles the vault key itself and skips the game's own handling of it. Arena took a skipped
-    key for an unknown state and cancelled a running slide at every press and release of the vault key. A vault key now
-    only ends the slide's held input, as it always did without EngineFixes.
-  - **Team lasers and laser brightness.** EngineFixes draws laser beams itself and redraws distant ones from the values
-    of an earlier frame. Arena's colours and brightness now reach that drawing (Arena's hook runs first), survive the
-    redraws, and the brightened light spot no longer falls back to normal on redrawn frames. Without EngineFixes lasers
-    look as before.
-  - **Released raid models.** EngineFixes 0.30 repairs the game's overwritten pool tokens in its own way: it keeps the
-    old token and releases the new one. Arena would have taken the token the pool still owns for an orphan and released
-    it after the raid. Arena now keeps a token only once the pool has really lost it.
-- The game keeps the renderer list of every bot it ever created until the raid ends, and with it the bot itself. In an
-  Arena raid that list is now let go as soon as the bot has been made visible (the correction EngineFixes makes for all
-  raids). Ordinary raids are not touched. Checked offline only.
 - The description of `Performance/BotLoadBoost` said that a frame over the scheduler's budget advances loading by one
   pass per frame; the game makes one pass every fourth frame there. Text only, no behaviour change.
+
+### Upgrade notes
+
+- Update the client and the server together and keep exactly one copy of each Arena DLL and the supplied Core 1.0.28
+  (the same Core as in 0.7.0). The only change on the wire is an optional number in the ping answer that carries the
+  PitFireTeam wait described above; an old server never sends it, and the maps and that wait work only with both sides
+  at 0.8.0.
+- New settings, created with their defaults on the first start (no existing setting changed its default, range or
+  section): F12, Performance: `Performance/RaidBundleRelease` (`WhenMemoryIsTight`),
+  `Performance/RaidBundleReleaseFreeRamGB` and `Performance/RaidBundleReleaseFreeVideoGB` (2 each, 0.5 to 32) and
+  `Performance/TeamAssemblyBundleLoads` (8, 1 to 16; 1 restores the game's own limit); and the developer entry
+  `Diagnostics/TeamAssemblyStepBudget` (0, off).
+- The saved map list gains Fort and Skybridge once (optional-map revision 7 to 8, client and server), but only if it
+  equals an unedited earlier default; an edited list, or one where you removed a map, stays as it is, and the ids of
+  maps added by other mods are kept. The server's `config.json` gains the two default map entries only for such an
+  unedited list.
+- The default whitelist file `arena-whitelist.json` is replaced by every update, so edits to it are lost. Changing the
+  whitelist is unsupported (see Compatibility).
+- Each start of an Arena session now moves the old private server's logs to
+  `%LOCALAPPDATA%\maschine-ArenaMode\session\logs\<UTC time>\` (newest 10 folders, at most 100 MB together). The
+  settings file also gains the participant entries of the two new maps (section `Map participants`, not shown in F12,
+  default 8). Nothing else new is written to your disk.
+- There is nothing to migrate by hand.
 
 ## [0.7.0] - 2026-11-22
 

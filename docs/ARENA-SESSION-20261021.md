@@ -534,8 +534,8 @@ installation (see `stop-server`). That protects only between helpers that know t
 (the 0.1.3 builds from before the server binaries moved into the tree) does not understand a marker with
 `serverExe`: it takes the tree's server for "not ours", deletes `server.pid` and leaves the server running,
 and the new helper can no longer find it through the pid file. The helper's version is the repository's
-(the packager requires the built exe to match `Shared.props`, and the next release bump is the release's
-decision), so until then only the marker's `serverExe` member and `status` tell the two builds apart. Every
+(the packager requires the built exe to match `Shared.props`, which reads 0.8.0), so the version, the marker's
+`serverExe` member and `status` tell the two builds apart. Every
 installation of one Windows user therefore has to receive the new helper together; a server an older helper
 left behind (`SPT.Server.exe` running from `<root>\server`) is ended by hand.
 

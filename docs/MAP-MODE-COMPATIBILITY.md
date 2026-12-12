@@ -1,11 +1,11 @@
-# Karten und Modi – Stand 29.11.2026
+# Karten und Modi – Stand 12.12.2026
 
 Die gemeinsame Auswahlprüfung gilt im Menü, beim Armieren, bei Wiederholung und
 in der Server-Vorbereitung. Historische pauschale Sperren sind entfernt; konkrete
 Grenzen der Spawn- und Arealverwaltung bleiben erhalten. Tabelle am 31.10.2026 um
 Bowl, Iceberg und Domination, am 12.11.2026 um Chop Shop ergänzt, am 13.11.2026 bei Tactical auf Equator, Iceberg
 und Chop Shop nach den neuen Botpunkten von ArenaMapPort (Stand 12.11.2026) neu entschieden, am 13.11.2026 bei Domination um Labs,
-Labyrinth und die drei Customs-Areale erweitert, am 14.11.2026 auf ArenaMapPort 0.6.0 bezogen, am 21.11.2026 um Block ergänzt, am 22.11.2026 auf ArenaMapPort 0.7.0 bezogen, am 29.11.2026 um Fort und Skybridge ergänzt (offline geprüft, am 29.11.2026 nativ auf SPT-GPU-2 abgenommen, ohne PFT-Trupp); der übrige Text ist
+Labyrinth und die drei Customs-Areale erweitert, am 14.11.2026 auf ArenaMapPort 0.6.0 bezogen, am 21.11.2026 um Block ergänzt, am 22.11.2026 auf ArenaMapPort 0.7.0 bezogen, am 29.11.2026 um Fort und Skybridge ergänzt (offline geprüft, am 29.11.2026 nativ auf SPT-GPU-2 abgenommen, ohne PFT-Trupp), am 12.12.2026 (ArenaMode 0.8.0) auf ArenaMapPort 1.0.0 bezogen; der übrige Text ist
 der Stand vom 17.10.2026, wo nicht anders vermerkt.
 
 | Karte | Deathmatch / Gun Game | Team DM | Domination | Tactical solo / PFT | Zombies solo / PFT |
@@ -156,7 +156,8 @@ liegen seit dem 12.11. in den Teamtaschen; ArenaMode deaktiviert die Extraktion,
 
 Block (ArenaMapPort-ID `arena_yard`, Arenas eigener Name; mit dem Customs-Areal Yard hat die Karte nichts zu tun)
 braucht einen ArenaMapPort-Build, der diese Karte mitbringt. Das ist ArenaMapPort 0.7.0 (22.11.2026); ArenaMapPort
-0.6.0 hat kein Block. ArenaMode 0.7.0 ist für ArenaMapPort 0.7.0 gebaut; ArenaMode erkennt die Karte nur an der
+0.6.0 hat kein Block. ArenaMode 0.8.0 ist für ArenaMapPort 1.0.0 gebaut (Block ist seit ArenaMapPort 0.7.0
+enthalten, ebenso in 1.0.0); ArenaMode erkennt die Karte nur an der
 vorhandenen, aktivierten Location, nie an der Version. Ohne einen solchen Build wird die Karte nicht angeboten, alles
 andere läuft mit 0.6.0 wie mit ArenaMode 0.6.0. Alle Modi sind freigegeben, auch Tactical und
 Zombies mit PFT-Trupp: Die Karte hat 18 Botpunkte, und nach ArenaMapPorts eigener Prüfung auf dem gebauten Netz
@@ -172,7 +173,8 @@ Deathmatch mit mehr als acht Teilnehmern, ein bis zum Ergebnis gespieltes Match,
 nichts davon gehört. README, Forge-Text und Whitelist nennen die Karte seit ArenaMode 0.7.0 und ArenaMapPort 0.7.0. Siehe [Block-Integration](reviews/BLOCK-INTEGRATION-20261121.md).
 
 Fort (ArenaMapPort-ID `arena_prison`) und Skybridge (`arena_railwaystation`) sind seit dem 29.11.2026 in allen Modi
-freigegeben (Zweig `feature/fort-skybridge`, am selben Tag als `d17c06d9` nach `master` gemergt, nicht gepusht). Die Entscheidungen stammen vom Orchestrator,
+freigegeben (Zweig `feature/fort-skybridge`, am selben Tag als `d17c06d9` nach `master` gemergt, gepusht).
+Die Entscheidungen stammen vom Orchestrator,
 der Besitzer hat sie am 29.11.2026 bestätigt („Entscheidungen passen“). Beide Karten gibt es nur in einem ArenaMapPort-Build, der sie mitbringt. Das ist
 seit dem 03.12.2026 das veröffentlichte ArenaMapPort 1.0.0 (0.7.0 hat keine der beiden Karten; der Testbuild vom 29.11.2026
 meldete sich noch als `0.7.0`). Die Whitelist nennt ArenaMapPort 1.0.0 seit dem 07.12.2026. ArenaMode erkennt die Karten nur an der vorhandenen,
@@ -190,8 +192,9 @@ Karten fertig waren: Team DM (Fort 4v4 und 10v10, Skybridge 10v10), Domination, 
 und eine normale PMC-Runde liefen auf beiden Karten, mit zehn von zehn sicheren Plätzen je Seite, Toröffnung 2,00 bis
 3,01 s nach der Freigabe und ohne Fehlerzeile ([Bericht](reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md)). Nicht
 gelaufen sind unter anderem jeder PFT-Trupp, Gun Game, ein Start in einer Ausgangsbox, ein Spieler auf einem
-USEC-Startpunkt und ein bis zum Ergebnis gespieltes Match. README, Forge-Text und Whitelist nennen die Karten erst, wenn ein
-ArenaMapPort-Release sie ausliefert. Siehe [Fort-und-Skybridge-Integration](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md).
+USEC-Startpunkt und ein bis zum Ergebnis gespieltes Match. README, Forge-Text und Whitelist nennen die Karten seit
+ArenaMode 0.8.0 und ArenaMapPort 1.0.0.
+Siehe [Fort-und-Skybridge-Integration](reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md).
 
 Quellprüfung, Daten und Offline-Nachweise: `CUSTOMS-ALL-MODES-REVIEW.md`,
 `PFT-PORTED-MAPS-REVIEW.md` und die ursprüngliche Analyse `MAP-MODE-ACCESS-REVIEW.md`.
