@@ -6,9 +6,10 @@ namespace ArenaMode.Tests;
 /// <summary>
 /// Takes <see cref="MachineProcessGate"/> around every test of the class it stands on: alone when a scan of the
 /// machine's processes by name decides the outcome of one of them (the default), together with others when the tests
-/// only keep stand-ins alive. The rules for a gated test are at the gate.
+/// only keep stand-ins alive. For classes only: a class with one gated test has others that are forgotten, and the
+/// attribute on a class and on one of its tests would wait for itself. The rules for a gated class are at the gate.
 /// </summary>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false, Inherited = true)]
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = true)]
 public sealed class MachineProcessGateAttribute : BeforeAfterTestAttribute
 {
     // xunit makes the attribute objects anew for every test case and runs the rows of a theory one after another.

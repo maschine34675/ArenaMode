@@ -823,24 +823,33 @@ Parallel steps and mutants (`-Parallel`, `tools/ArenaVerificationWorkers.ps1`, `
   write time of every file it copies to now.
 - **The machine's process list is shared by every worker.** The session helper tells a running game and a possible
   private server by process NAME on the whole machine, and the tests that prove it start real stand-ins. The runner
-  starts the whole xunit suite in several workers at the same instant (each `*TeamBoxChecks`, EquatorMapChecks and the
-  PftTacticalKit integration run it unfiltered, besides its own step), so the same test runs at the same moment in
-  several hosts: one host's helper refused over another host's stand-in game ("An EFT process is already running"), or
-  took another host's `SPT.Server` stand-in, alive but unreadable for some milliseconds while it ends, for a possible
-  private server ("Offline Arena session proof is missing or changed"). That was the "known parallel-load flake of
-  `OfflineSessionHelperTests`" from 2026-10 to 2026-12-12; two worker logs of 2026-12-11 show one test from 23:44:47.7
-  to 23:44:49.6 in both hosts. Since then a stand-in game has a file name of its own, and the two classes that share the
-  server's name take `MachineProcessGate` (`ArenaMode.Tests/MachineProcessGate.cs`, one lock file under
-  `%TEMP%\arena-mode-tests`): `ArenaSessionHelperProcessTests` as holders of stand-ins (together),
-  `OfflineSessionHelperTests` alone, and the two stops of RewardTransferChecks that can reach the scan alone as well.
-  Six hosts started together on the two classes: 10 of 12 runs failed before (always the two enter tests), none of 24
-  after; a round takes 160 to 200 s instead of 41 s, because the tests that take the gate alone now run one host after
-  the other. A NEW test class that starts a stand-in named `SPT.Server`, or reaches `StopArenaServer`, `StartNormal`,
-  `Enter`, `Leave`, a rebuild over a discarded tree or `HelperDirectStart`, needs the attribute on the class; nothing
-  checks that for a new class. What the gate cannot cover: a checkout older than 2026-12-12 (a worker of another
-  branch's runner) is not gated and can still disturb, and be disturbed by, a gated one; stand-ins of a test host that
-  was killed live on for up to two minutes outside the gate; a process id the tests hand over as "the old game, gone"
-  can be given to a new process at once.
+  starts the whole xunit suite in several workers at the same instant: its own step and the wrappers that run `dotnet
+  test` on the project without `--filter` (in the pass of 2026-12-12 Block-, Fort-, Iceberg- and SkybridgeTeamBoxChecks,
+  EquatorMapChecks and the PftTacticalKit integration; more scripts under tools/ do the same and are not steps of their
+  own). So the same test runs at the same moment in several hosts: one host's helper refused over another host's
+  stand-in game ("An EFT process is already running"), or took another host's `SPT.Server` stand-in, alive but
+  unreadable for some milliseconds while it ends, for a possible private server ("Offline Arena session proof is missing
+  or changed"). That was the "known parallel-load flake of `OfflineSessionHelperTests`" from 2026-10 to 2026-12-12; two
+  worker logs of 2026-12-11 show one test from 23:44:47.7 to 23:44:49.6 in both hosts. Since then a stand-in game has a
+  file name of its own, and the two classes that share the server's name take `MachineProcessGate`
+  (`ArenaMode.Tests/MachineProcessGate.cs`, one lock file under `%TEMP%\arena-mode-tests`):
+  `ArenaSessionHelperProcessTests` as holders of stand-ins (together), `OfflineSessionHelperTests` alone.
+  RewardTransferChecks takes it alone around the stop that reaches the scan, and around its watchdog stop, which ends
+  before the scan today. Six hosts started together on the two classes: 10 of 12 runs failed before (always the two
+  enter tests), none of 60 after. The price: such a round takes about 160 s instead of 41 s, because the tests that take
+  the gate alone run one host after the other; in a full runner pass (75 of 75, 34.8 min, 2026-12-12) the four
+  `*TeamBoxChecks` steps took 824 to 836 s each instead of 481 to 750 s the day before, and all steps together 11736 s
+  instead of about 10570 s, about three minutes more at six workers. A NEW test class needs the attribute on the class
+  when it starts a process named `SPT.Server`, or reaches one of the helper's scans by name
+  (`Process.GetProcessesByName` in ArenaMode.Session: `RequireNoRunningGame`, `ProbePrivateServer` and
+  `RequirePrivateAbsent`, `ReturnStoppedSessionRewards`, `FindNormalServer`), which `StopArenaServer`,
+  `StopServerCommand`, `StopAfterGameExit`, `StartNormal`, `Enter`, `Leave`, a rebuild over a discarded tree and
+  `HelperDirectStart` do. `MachineProcessGateTests` refuses a test source that starts processes and names the server's
+  exe without being listed there; it cannot see a scan reached without the name. What the gate cannot cover: a checkout
+  older than 2026-12-12 (a worker of another branch's runner) is not gated and can still disturb, and be disturbed by, a
+  gated one; so is a pass under another user account or with another `TEMP`; stand-ins of a test host that was killed
+  live on for up to two minutes outside the gate; a process id the tests hand over as "the old game, gone" can be given
+  to a new process at once.
 - **The live-install guard is shared.** A deploy fails every step that ran since the last clean check, and the
   steps still running when it was seen, even if someone restores the file before they end; the verdict names
   them all.
