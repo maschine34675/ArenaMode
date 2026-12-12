@@ -306,7 +306,7 @@ memory), SPT-GPU-1 the slower one (four cores, 5.6 GB of graphics memory).
   helper's archive ran against stand-in runtimes (four helper tests, 31 checks, 38 mutants
   rejected), with no start of a real Arena session. It then ran once at the start of a real Arena
   session with the release's helper (see the native release check below). The unchanged-copies
-  filter described under New is part of the shipped behaviour. Record:
+  filter described under New is part of the shipped behaviour. Record of the offline check:
   [handoff](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/HANDOFF.md).
 - **The EngineFixes changes and the bot renderer patch** were looked at on 2026-12-11 on
   SPT-GPU-2 with the test build `0.7.0+e4937195`, Fort Team DM 10v10, two matches, **without
@@ -454,9 +454,10 @@ without its cache, on the version commit `66788eaf`: 188 of 188 steps passed, th
 among them (5,357 tests, 5,354 passed, three skipped: the two reward-recovery fixtures and the
 installed-APBS probe). The documents commit on top of it, the build commit, changes no code; the
 17 steps its files select and the test suite passed on it again. No credential scan tool was run.
-The 90 commits since 0.7.0 were searched for keys, tokens and binaries, and none was found. The
-commits first published with this release were also searched for private addresses, and none was
-found; two native records published earlier name the test hosts' LAN addresses.
+The 90 commits from 0.7.0 to the build commit were searched for keys, tokens and binaries, and
+none was found. The commits first published with this release were also searched for private
+addresses, and none was found; two native records published earlier name the test hosts' LAN
+addresses.
 
 VirusTotal results below apply to these exact binaries (12 December 2026). The five DLLs had no
 malicious or suspicious labels: 69 engines without detection each for the client, the server DLL
@@ -464,11 +465,15 @@ and the Core, and 64 each for the gate and the BigBrain compat DLL, where five m
 out. The unsigned helper `maschine-ArenaMode.Session.exe` has **5 malicious labels** (Microsoft
 `Trojan:Win32/Wacatac.B!ml`, CrowdStrike `win/malicious_confidence_70% (D)`, Elastic
 `malicious (moderate confidence)`, VirIT `Trojan.Win32.MSIL_Heur.A`, APEX `Malicious`) and 64
-engines without detection. The helper of every earlier release had generic labels of this kind;
-the Microsoft label is new with this build. A scan of the same file with Microsoft Defender on
-the development machine (signatures of 12 December 2026, real-time and cloud-delivered protection
-on) reported no threat. These findings are unresolved; they are not established false positives.
-No antivirus protection needs to be disabled.
+engines without detection. The helper of every earlier release with a recorded scan (0.3.0 to
+0.7.0) had three or four generic labels of this kind; none of them was Microsoft's, which is new
+with this build. A manual scan of the same file with Microsoft Defender on the development
+machine (signatures of 12 December 2026, real-time and cloud-delivered protection on) reported no
+threat; Defender on another machine or with later signatures may decide differently. These
+findings are unresolved; they are not established false positives. No antivirus protection needs
+to be disabled. The helper carries the separate Arena session: **START ARENA · RESTART**,
+**RETURN TO SPT · RESTART** and the direct start run through it and stop working if an antivirus
+product blocks or removes the file.
 
 | File | SHA-256 / scan |
 |---|---|

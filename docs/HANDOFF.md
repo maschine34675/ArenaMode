@@ -1,6 +1,6 @@
 # ArenaMode working handoff
 
-Snapshot: 2026-11-22. Read [AGENTS.md](../AGENTS.md) first, then the
+Snapshot: 2026-12-12. Read [AGENTS.md](../AGENTS.md) first, then the
 [area rules](AREA-RULES.md) for what you touch. This is a compact handoff, not a transcript
 and not a live synchronization channel: verify files, commit IDs, installed artifacts and
 logs before treating a recorded result as current; a new session has no access to the
@@ -12,35 +12,44 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Release 0.8.0 prepared, 2026-12-12 (not tagged, not pushed, not published).** Built, gated,
-  packaged and run natively. Branch `release/0.8.0` in the worktree `ArenaMode-burst`, cut from
-  `master` `0b349208`: the version commit `66788eaf`, the documents commit `5c32be5b` (the build
-  commit; the tag `v0.8.0` belongs on it) and this record commit. Gate: the full register with
-  `-NoCache` on `66788eaf`, 188 of 188 with `cached=0` (xunit 5,357: 5,354 passed, the 3 known
-  skips); the documents delta on `5c32be5b`, 18 of 18. Package:
-  `artifacts\test-releases\472847c064e04f7794d9bf34158714dd\ArenaMode-0.8.0.zip` in that worktree
-  (ignored), SHA-256 `66577952…b19918d2`, 74 files, Core 1.0.28 as a verified input (the Redeploy
-  checkout stood detached at `v1.1.4` for the build and is back on `main`). Native:
+- **Release 0.8.0, 2026-12-12: published on GitHub.** Tag `v0.8.0` on the build commit `5c32be5b`
+  (the version commit `66788eaf` before it; the record commit `337f1b61`, the VirusTotal commit
+  `63c8547a` and this entry's commit after it), `master` and the tag pushed, release
+  <https://github.com/maschine34675/ArenaMode/releases/tag/v0.8.0> with `ArenaMode-0.8.0.zip`
+  (SHA-256 `66577952…b19918d2`, 74 files, Core 1.0.28 as a verified input) and its `.sha256`; the
+  release body is `docs/RELEASE-0.8.0.md` without its title. The push also first published
+  `8d7fe1ae` (whitelist refresh) and `0b349208` (saved PitFireTeam followers), which `dev` did not
+  have yet. The Forge upload is the owner's and open. Gate: the full register with `-NoCache` on
+  `66788eaf`, 188 of 188 with `cached=0` (the 187 registered steps and the xunit suite: 5,357 tests,
+  5,354 passed, the 3 known skips); the two documents deltas after it 18 of 18 each (17 selected
+  steps and the suite); the publication documents (the release notes and this file) select no
+  registered step, and the suite, which always runs, passed on them. Native:
   [GPU-RELEASE-080-20261212](reports/2026-12/GPU-RELEASE-080-20261212.md), seven raids on SPT-GPU-2
   with the package binaries and no ArenaMode warning or error on the client; first real runs of the
   session log archive, of the automatic bundle release with its shipped values and of the server's
   magazine warning (for a vanilla G36: the weapon need not be a mod's). The record documents went
-  through three adversarial passes against the evidence and were corrected; the passes themselves are
-  not recorded in the repository. The ZIP, the gate logs and the native evidence are also in
-  `artifacts\release-080-20261212\` of the main checkout (ignored). Installation: the package was
-  extracted over the development machine's installation at 20:28 and synchronised from there;
-  SPT-GPU-2 held it a minute later, both GPU hosts when checked after the run (backup
-  `D:\SPT41-Backups\release-080\20261212-202810`), so every older note below about the installed
-  Arena build (`0.7.0+c248c77e`, the 0.7.0 session helper, "the previous Arena binaries") describes
-  the state before that. Beside them are PitFireTeam 1.1.4 (no longer 1.1.2) and an ArenaMapPort
-  client build one code commit after its 1.0.0 tag, neither installed by this run (file times 19:32
-  and 18:04 that day); the published ArenaMapPort client has not run with 0.8.0. As with 0.7.0, the
-  release notes at the tag's commit still read "Pending" in their two record sections; the filled
-  sections are in this record commit and go into the GitHub release body.
-  **Waiting for the owner's go:** the annotated tag `v0.8.0` on `5c32be5b`, the fast-forward of
-  `master`, the push, the GitHub release (ZIP and `.sha256`), the VirusTotal table in the release
-  notes, then the Forge upload (always the owner's). What the native run did not cover is the last
-  paragraph of the record.
+  through three adversarial passes against the evidence and the publication texts through one, and
+  were corrected (the last one found the release body file double-encoded before it was used); the
+  passes themselves are not recorded in the repository. VirusTotal on 2026-12-12: the five DLLs
+  without a label; the helper with five, Microsoft's `Trojan:Win32/Wacatac.B!ml` among them, which
+  no recorded scan of an earlier helper had, while a manual Microsoft Defender scan on the
+  development machine found nothing in the same file. The ZIP, the gate logs, the scan results and
+  the native evidence are in `artifacts\release-080-20261212\` of the main checkout (ignored).
+  Installation: the package was extracted over the development machine's installation at 20:28 and
+  synchronised from there; SPT-GPU-2 held it within a minute (`deploy-wait`, 50.5 s), both GPU hosts
+  when checked after the run (backup `D:\SPT41-Backups\release-080\20261212-202810`), so every older
+  note below about the installed Arena build (`0.7.0+c248c77e`, the 0.7.0 session helper, "the
+  previous Arena binaries") describes the state before that. Beside it are PitFireTeam 1.1.4 (the
+  entry below still names 1.1.2) and an ArenaMapPort client build one code commit after its 1.0.0
+  tag, neither installed by this run (file times 19:32 and 18:04 that day). As with 0.7.0, the
+  release notes at the tag's commit still read "Pending" in their two record sections, and the
+  README inside the ZIP links to that text; the release body and `master` carry the filled ones.
+  **Open after the release:** the published ArenaMapPort 1.0.0 client has not run with 0.8.0; what
+  the native run did not cover is the last paragraph of the record (among it any PitFireTeam squad,
+  Tactical, Zombies and a match played to its limit); Microsoft's label on the helper is unresolved
+  (a false-positive submission is the owner's decision); for the next package: the `.sha256` asset
+  ends in CRLF, which GNU `sha256sum -c` rejects, and the packaged `AUDIO-LICENSES.md` quotes two
+  local drive paths in its commands, both as in earlier releases.
 
 - **Development, 2026-12-12. [PitFireTeam 1.1.3 and 1.1.4](reports/2026-12/PITFIRETEAM-114-20261212.md).**
   Saved companion placement and rebind passed Tactical on Customs and Zombies on
@@ -131,9 +140,11 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     bite; `Skipped` holds one string per file left behind at a budget cut.
   - Not done: no `enter` with the real helper and a real SPT server; the archive ran only against fake runtimes in
     `%TEMP%`. The installed helper (0.7.0) still deletes the logs, so copy them by hand until a build with this is
-    installed.
+    installed. (Overtaken the same evening: release 0.8.0, first entry of this section, installed this helper, and
+    it archived six files at the start of a real Arena session on SPT-GPU-2.)
   - Decisions that are the owner's: whether the marker filter stays (the alternative is to leave `logs` out of
-    `CopyModDirectory`, which changes what the arena server's mods see at start); the push; a build to install.
+    `CopyModDirectory`, which changes what the arena server's mods see at start); the push and a build to install
+    (both done with release 0.8.0).
 - **Development, 2026-12-12 (afternoon): the six registered wrappers that ran the whole xunit suite run only their own
   classes; the same selection passes in 24.6 min instead of about 34. Merged into `master` (`c7f80026`) and pushed,
   nothing installed.**
