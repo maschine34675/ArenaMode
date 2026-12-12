@@ -458,13 +458,23 @@ The 90 commits since 0.7.0 were searched for keys, tokens and binaries, and none
 commits first published with this release were also searched for private addresses, and none was
 found; two native records published earlier name the test hosts' LAN addresses.
 
-VirusTotal: not scanned yet. The scan results are added to the table below with the publication.
+VirusTotal results below apply to these exact binaries (12 December 2026). The five DLLs had no
+malicious or suspicious labels: 69 engines without detection each for the client, the server DLL
+and the Core, and 64 each for the gate and the BigBrain compat DLL, where five more engines timed
+out. The unsigned helper `maschine-ArenaMode.Session.exe` has **5 malicious labels** (Microsoft
+`Trojan:Win32/Wacatac.B!ml`, CrowdStrike `win/malicious_confidence_70% (D)`, Elastic
+`malicious (moderate confidence)`, VirIT `Trojan.Win32.MSIL_Heur.A`, APEX `Malicious`) and 64
+engines without detection. The helper of every earlier release had generic labels of this kind;
+the Microsoft label is new with this build. A scan of the same file with Microsoft Defender on
+the development machine (signatures of 12 December 2026, real-time and cloud-delivered protection
+on) reported no threat. These findings are unresolved; they are not established false positives.
+No antivirus protection needs to be disabled.
 
-| File | SHA-256 |
+| File | SHA-256 / scan |
 |---|---|
-| `maschine-ArenaMode.Gate.dll` | `50f4fbd2e7ee75bfaba2e617d6581c8823d37ec9e33992dab56cd14095138da4` |
-| `maschine-ArenaMode.BigBrainCompat.dll` | `9729051ef8a26838f5b42d627b52bcb61b471424f3e419b68207995ec0c91ec6` |
-| `maschine-ArenaMode.Client.dll` | `b69464fbed62ab6bfd98c8e168937558d52f892e4215ed0d765e31f867dfd37b` |
-| `maschine-ArenaMode.Session.exe` | `17cfaa0cce4ae4ad08126b05187f9def6c65953d36509912d08fa4a6c4a1377e` |
-| `maschine-Redeploy.Core.dll` | `238d202642b9c3ec1a9895a022b3f8f0e1c4123ccb9863f86cc74f3d1f7802e5` |
-| `maschine-ArenaMode.Server.dll` | `8617612a917e829f0cbd2ecda061b7321dd8bf044d03eba4239cbfdfd3589da9` |
+| `maschine-ArenaMode.Gate.dll` | [50f4fbd2e7ee…](https://www.virustotal.com/gui/file/50f4fbd2e7ee75bfaba2e617d6581c8823d37ec9e33992dab56cd14095138da4) |
+| `maschine-ArenaMode.BigBrainCompat.dll` | [9729051ef8a2…](https://www.virustotal.com/gui/file/9729051ef8a26838f5b42d627b52bcb61b471424f3e419b68207995ec0c91ec6) |
+| `maschine-ArenaMode.Client.dll` | [b69464fbed62…](https://www.virustotal.com/gui/file/b69464fbed62ab6bfd98c8e168937558d52f892e4215ed0d765e31f867dfd37b) |
+| `maschine-ArenaMode.Session.exe` | [17cfaa0cce4a…](https://www.virustotal.com/gui/file/17cfaa0cce4ae4ad08126b05187f9def6c65953d36509912d08fa4a6c4a1377e) |
+| `maschine-Redeploy.Core.dll` | [238d202642b9…](https://www.virustotal.com/gui/file/238d202642b9c3ec1a9895a022b3f8f0e1c4123ccb9863f86cc74f3d1f7802e5) |
+| `maschine-ArenaMode.Server.dll` | [8617612a917e…](https://www.virustotal.com/gui/file/8617612a917e829f0cbd2ecda061b7321dd8bf044d03eba4239cbfdfd3589da9) |
