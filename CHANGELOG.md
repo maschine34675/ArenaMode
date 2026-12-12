@@ -24,17 +24,17 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 - **Team Deathmatch and Domination teams assemble in about a quarter of the time.** Once a raid has started the game
   loads one asset bundle at a time, and both teams' bots wait in that queue. Arena now lets up to 8 load at the same
   time while the teams assemble and hands the game's limit back at the countdown (F12, Performance, `Team Assembly:
-  Bundles At Once`, key `Performance/TeamAssemblyBundleLoads`, default 8; 1 restores the game's own behaviour and
-  changes nothing). Measured in Fort 10v10 Team Deathmatch on a fast host: 13 to 17 s at 8 against 46 to 74 s at the
+  Bundles At Once`, key `Performance/TeamAssemblyBundleLoads`, 1 to 16, default 8; 1 restores the game's own behaviour
+  and changes nothing). Measured in Fort 10v10 Team Deathmatch on a fast host: 13 to 17 s at 8 against 46 to 74 s at the
   game's limit, with frames about 3 ms longer while it lasts. On a slower host (four cores, 6 GB of graphics memory) in
   Factory 10v10: 38 to 52 s against 179 to 206 s in Team Deathmatch and 35 to 49 s against 120 to 155 s in Domination.
-  Values above 8 are not recommended: they gained nothing on the fast host and little on the slower one, where the game
-  crashed once at 32 (cause not found; none of 16 assemblies at 8 crashed there). One of 24 measured matches with a
-  lifted limit had a bot error (a flood of SAIN `NullReferenceException`s from a bot whose magazine could not be read);
-  the bot could not be identified. Nothing found links it to the limit. What was found is that the server's bot
-  generator can send a rifle without a magazine in some mod setups (seen in the server's Debug log of the test
-  installation), which produces this error. `Diagnostics/TeamAssemblyStepBudget` is a developer measurement and stays
-  off (no value was faster). Every assembly writes one `Team assembly loading` line to the Debug log.
+  The setting ends at 16: in the measurements, values above 8 gained nothing on the fast host and little on the slower
+  one, where the game crashed once at 32 (cause not found; none of 16 assemblies at 8 crashed there). One of 24 measured
+  matches with a lifted limit had a bot error (a flood of SAIN `NullReferenceException`s from a bot whose magazine could
+  not be read); the bot could not be identified. Nothing found links it to the limit. What was found is that the
+  server's bot generator can send a rifle without a magazine in some mod setups (seen in the server's Debug log of the
+  test installation), which produces this error. `Diagnostics/TeamAssemblyStepBudget` is a developer measurement and
+  stays off (no value was faster). Every assembly writes one `Team assembly loading` line to the Debug log.
   [Numbers](docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md)
 - ArenaMode's server mod now names a bot of an Arena raid whose weapon arrives without a magazine: one Warning per
   weapon in the server log, with the bot's name, the weapon and its slot (at most 25 per raid, further ones at Debug).

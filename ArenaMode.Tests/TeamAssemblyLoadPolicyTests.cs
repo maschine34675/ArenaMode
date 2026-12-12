@@ -23,8 +23,10 @@ public sealed class TeamAssemblyLoadPolicyTests
     [InlineData(true, 1, 0)]
     [InlineData(true, -5, 0)]
     [InlineData(true, 2, 2)]
-    [InlineData(true, 64, 64)]
+    [InlineData(true, 8, 8)]
     [InlineData(true, Max, Max)]
+    [InlineData(true, 32, Max)]
+    [InlineData(true, 64, Max)]
     [InlineData(true, Max + 1, Max)]
     [InlineData(true, int.MaxValue, Max)]
     public void TheSettingAsksForALimitOnlyWhileAssemblingAndOnlyAboveTheGamesOwn(bool assembling, int configured, int wanted)
@@ -349,6 +351,7 @@ public sealed class TeamAssemblyLoadPolicyTests
         // The ranges end where the policy clamps, so no value a user can set is cut silently.
         Assert.Equal(TeamAssemblyLoadPolicy.GameRaidLimit, int.Parse(limit.Groups[2].Value, CultureInfo.InvariantCulture));
         Assert.Equal(TeamAssemblyLoadPolicy.MaxLimit, int.Parse(limit.Groups[3].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(16, TeamAssemblyLoadPolicy.MaxLimit); // the owner's range of 2026-12-12: 1 to 16, was 1 to 256
         Assert.Equal(0f, float.Parse(budget.Groups[2].Value, CultureInfo.InvariantCulture));
         Assert.Equal(TeamAssemblyLoadPolicy.MaxStepBudget, float.Parse(budget.Groups[3].Value, CultureInfo.InvariantCulture));
 

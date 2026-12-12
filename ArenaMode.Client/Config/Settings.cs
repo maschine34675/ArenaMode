@@ -629,11 +629,11 @@ public static class Settings
                 "screen); this lifts that limit for the assembly only and hands it back at the countdown. 1 = the game's " +
                 "own limit, nothing is changed. Measured on two hosts (Fort and Factory 10v10, Team Deathmatch and " +
                 "Domination): at 8 an assembly took about a quarter of the time it takes at 1, 13 to 17 s instead of " +
-                "46 to 74 s on the faster host and 35 to 52 s instead of 120 to 206 s on the slower one. Higher values " +
-                "gained nothing on the faster host and little on the slower one, where the game crashed once at 32 " +
-                "(cause not found; no crash in 16 assemblies at 8). Applies immediately, also during an assembly. " +
-                "Arena only.",
-                new AcceptableValueRange<int>(1, 256)));
+                "46 to 74 s on the faster host and 35 to 52 s instead of 120 to 206 s on the slower one. The range ends " +
+                "at 16: higher values gained nothing on the faster host and little on the slower one, where the game " +
+                "crashed once at 32 (cause not found; no crash in 16 assemblies at 8). Applies immediately, also during " +
+                "an assembly. Arena only.",
+                new AcceptableValueRange<int>(1, 16)));
         TeamAssemblyStepBudget = config.Bind("Diagnostics", "TeamAssemblyStepBudget", 0f,
             new ConfigDescription(
                 "EXPERIMENTAL, developer measurement, off at 0. Replaces Bot Load Boost Budget while the teams assemble, " +
