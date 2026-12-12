@@ -1,7 +1,11 @@
-"""Offline ZIP integrity/layout check; does not load any game assemblies."""
+"""Offline ZIP integrity/layout check; does not load any game assemblies.
+
+Usage: Verify-TestRelease.py <archive.zip> [<archive.zip>.sha256]
+The optional second argument also checks the checksum asset beside the archive (see check_checksum_file).
+"""
 import hashlib
 import json
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import posixpath
 import re
 import sys
@@ -124,6 +128,36 @@ def check_default_whitelist(policy):
     assert not (denied_names & allowed_names), f'Default whitelist both allows and denies: {denied_names & allowed_names}'
 
 
+# The checksum asset in the line format of GNU coreutils, which `sha256sum -c` reads as it is: the lower-case
+# SHA-256, two spaces, the archive's file name and one LF; ASCII, no BOM, nothing else. sha256sum takes
+# everything between the two spaces and the LF for the file name, so a CRLF line fails with "No such file"
+# (every checksum asset up to 0.8.0 ended so), and a BOM in front of the hash makes the line unreadable.
+CHECKSUM_LINE = re.compile(rb'(?P<hash>[0-9a-f]{64})  (?P<name>[\x21-\x7e][\x20-\x7e]*)\n')
+
+
+def check_checksum_file(data, archive_name, archive_sha256):
+    """Checks the bytes of a checksum asset against the archive's file name and SHA-256; raises AssertionError."""
+    match = CHECKSUM_LINE.fullmatch(data)
+    assert match, ('Checksum file must be exactly one line: lower-case SHA-256, two spaces, the archive name, one LF '
+                   f'(ASCII, no BOM, no CR): {data[:120]!r}')
+    assert match['name'] == archive_name.encode('utf-8'), f"Checksum file names {match['name']!r}, not {archive_name!r}"
+    assert match['hash'] == archive_sha256.encode('ascii'), 'Checksum file hash differs from the archive'
+
+
+def verify_checksum(archive_path, checksum_path):
+    if not __debug__:
+        raise RuntimeError('Run without PYTHONOPTIMIZE or -O: validation must not be disabled.')
+    archive_name = Path(archive_path).name
+    assert Path(checksum_path).name == archive_name + '.sha256', f'Checksum file is not named {archive_name}.sha256'
+    digest = hashlib.sha256()
+    with open(archive_path, 'rb') as handle:
+        for block in iter(lambda: handle.read(1 << 20), b''):
+            digest.update(block)
+    data = Path(checksum_path).read_bytes()
+    check_checksum_file(data, archive_name, digest.hexdigest())
+    print(f'CHECKSUM_FILE_VERIFIED: {Path(checksum_path).name}, {len(data)} bytes in sha256sum format (two spaces, LF, no BOM)')
+
+
 def verify(path):
     if not __debug__:
         raise RuntimeError('Run without PYTHONOPTIMIZE or -O: validation must not be disabled.')
@@ -216,4 +250,8 @@ def verify(path):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit('Usage: Verify-TestRelease.py <archive.zip> [<archive.zip>.sha256]')
     verify(sys.argv[1])
+    if len(sys.argv) == 3:
+        verify_checksum(sys.argv[1], sys.argv[2])

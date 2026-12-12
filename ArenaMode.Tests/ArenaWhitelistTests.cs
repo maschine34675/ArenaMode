@@ -3703,8 +3703,9 @@ public sealed class ArenaWhitelistTests
         }
         """;
 
-    /// <summary>Runs a program to completion; false when it cannot be started (not installed). Output is stdout only.</summary>
-    private static bool TryRunProcess(string exe, IEnumerable<string> arguments, out string output, out string errors, out int exitCode)
+    /// <summary>Runs a program to completion; false when it cannot be started (not installed). Output is stdout only.
+    /// Also used by <see cref="ReleaseChecksumTests"/>.</summary>
+    internal static bool TryRunProcess(string exe, IEnumerable<string> arguments, out string output, out string errors, out int exitCode)
     {
         output = errors = string.Empty;
         exitCode = -1;

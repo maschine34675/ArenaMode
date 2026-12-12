@@ -80,6 +80,18 @@ function Invoke-Logged([string]$LogName, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "dotnet failed; see $LogName" }
 }
 
+# Writes <archive>.sha256 in the line format of GNU coreutils, which `sha256sum -c` reads as it is: the lower-case
+# SHA-256, two spaces, the archive's file name and ONE LF, in ASCII without a BOM. Set-Content ends the line with
+# the platform newline, and sha256sum takes the CR of a CRLF for part of the file name ("No such file"): every
+# checksum asset up to 0.8.0 was written that way. Verify-TestRelease.py checks these exact bytes; ArenaMode.Tests
+# runs this function lifted out of the script (ReleaseChecksumTests). Returns the hash.
+function Write-ArenaPackageChecksum([string]$ArchivePath) {
+    $hash = (Get-FileHash -LiteralPath $ArchivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $line = "$hash  $([IO.Path]::GetFileName($ArchivePath))`n"
+    [IO.File]::WriteAllBytes($ArchivePath + '.sha256', [Text.Encoding]::ASCII.GetBytes($line))
+    return $hash
+}
+
 function Copy-Payload([string]$Source, [string]$Relative) {
     $destination = Join-Path $payload $Relative
     if (Test-Path -LiteralPath $destination) { throw "Duplicate package destination: $Relative" }
@@ -316,9 +328,13 @@ $zip = Join-Path $run $zipName
 & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'Verify-PitFireTeamDeployment.ps1') -PayloadRoot $payload
 if ($LASTEXITCODE -ne 0) { throw 'The package payload violates the PitFireTeam rule; see the output above.' }
 [IO.Compression.ZipFile]::CreateFromDirectory($payload, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
-& python (Join-Path $PSScriptRoot 'Verify-TestRelease.py') $zip
-if ($LASTEXITCODE -ne 0) { throw 'Archive verification failed.' }
-$hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  $([IO.Path]::GetFileName($zip))" | Set-Content -LiteralPath ($zip + '.sha256') -Encoding ascii
+$hash = Write-ArenaPackageChecksum $zip
+# The verifier checks the archive and then the checksum asset's exact bytes against it. A package that fails
+# keeps no checksum asset, as before the checksum was verified.
+& python (Join-Path $PSScriptRoot 'Verify-TestRelease.py') $zip ($zip + '.sha256')
+if ($LASTEXITCODE -ne 0) {
+    Remove-Item -LiteralPath ($zip + '.sha256')
+    throw 'Archive verification failed.'
+}
 Write-Output "PACKAGE_READY $zip"
 Write-Output "SHA256 $hash"

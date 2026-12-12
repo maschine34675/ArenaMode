@@ -48,8 +48,9 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   the native run did not cover is the last paragraph of the record (among it any PitFireTeam squad,
   Tactical, Zombies and a match played to its limit); Microsoft's label on the helper is unresolved
   (a false-positive submission is the owner's decision); for the next package: the `.sha256` asset
-  ends in CRLF, which GNU `sha256sum -c` rejects, and the packaged `AUDIO-LICENSES.md` quotes two
-  local drive paths in its commands, both as in earlier releases.
+  ended in CRLF, which GNU `sha256sum -c` rejects (fixed on `master` 2026-12-13, not pushed: the
+  packaging now writes one LF line and `Verify-TestRelease.py` checks its bytes), and the packaged
+  `AUDIO-LICENSES.md` quotes two local drive paths in its commands, both as in earlier releases.
 
 - **Development, 2026-12-12. [PitFireTeam 1.1.3 and 1.1.4](reports/2026-12/PITFIRETEAM-114-20261212.md).**
   Saved companion placement and rebind passed Tactical on Customs and Zombies on
