@@ -100,20 +100,13 @@ try {
     $run = Assert-ArenaTestRun -TrxPath (Join-Path $output 'skybridge-team-boxes.trx') `
         -RequireFamilies @('SkybridgeTeamSpawnTests', 'SkybridgeMapTests', 'MapModeAccessTests')
     Write-Output "SKYBRIDGE_UNIT total=$($run.Total) passed=$($run.Passed) skipped=$($run.Skipped)"
-    foreach ($harness in @('EquatorTeamSpawnChecks','SpawnGateChecks')) {
-        $log = Join-Path $output ($harness + '.log')
-        & pwsh -NoProfile -File "$repo/tools/$harness/Verify.ps1" *> $log
-        if ($LASTEXITCODE -ne 0) { Get-Content $log -Tail 35; throw "$harness failed: $log" }
-        Get-Content $log | Select-String 'PASSED|assertions' | ForEach-Object Line
-    }
-    foreach ($harness in @('ParticipantMenuChecks','NativeMenuChecks','TeamDeathmatchRuntimeChecks','SpawnShieldScopeChecks')) {
-        Run-Dotnet $harness @('run', '--project', "$repo/tools/$harness/$harness.csproj", '-c', 'Release')
-    }
-    Run-Dotnet 'MapModeAdmissionChecks' @('run', '--project', "$repo/tools/MapModeAdmissionChecks/MapModeAdmissionChecks.csproj", '-c', 'Release') @($SptRoot)
-    Run-Dotnet 'pickups' @('run', '--project', "$repo/tools/ArenaPickupChecks/ArenaPickupChecks.csproj", '-c', 'Release') @($SptRoot)
-    foreach ($project in @('ArenaMode.Client','ArenaMode.BigBrainCompat','ArenaMode.Server')) {
-        Run-Dotnet $project @('build', "$repo/$project/$project.csproj", '-c', 'Release', '--nologo')
-    }
+    # Only this map's own part: the installed-data oracles above and the team-box classes. The harnesses this
+    # step also ran here until 2026-12-12 (EquatorTeamSpawnChecks and SpawnGateChecks with their mutants,
+    # ParticipantMenuChecks, NativeMenuChecks, TeamDeathmatchRuntimeChecks, SpawnShieldScopeChecks,
+    # MapModeAdmissionChecks, ArenaPickupChecks) are registered steps that run the same programs, most with
+    # mutants on top, and the Release builds of the client, the companion and the server are made by other
+    # registered steps; a pass ran each of them five times, some ten (the map wrappers ran them too). Name them
+    # next to this step when a map is checked through -Harness (the trap "A registered step does not rerun another registered step").
     if (Test-Path -LiteralPath $sentinel) { throw 'Offline checks unexpectedly deployed files.' }
 } finally {
     $env:SPT_DATABASE = $previousDatabase

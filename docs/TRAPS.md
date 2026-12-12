@@ -873,6 +873,35 @@ Parallel steps and mutants (`-Parallel`, `tools/ArenaVerificationWorkers.ps1`, `
   TeamDeathmatchChecks/Verify-ExistingModes.ps1, WeaponLaserIntegrationChecks, `Verify-EntryRestartHardening.ps1`,
   OfflineStartupChecks:Regression through a nested runner, and the release gate in `Package-TestRelease.ps1`, which
   should); naming one of them in a pass beside the runner's step puts a second host at the gate.
+- **A registered step does not rerun another registered step.** Until 2026-12-12 the four registered
+  `*TeamBoxChecks` (Block, Fort, Iceberg, Skybridge) ran, after their own oracles and classes, EquatorTeamSpawnChecks
+  and SpawnGateChecks through their `Verify.ps1`, the programs of ParticipantMenu-, NativeMenu-,
+  TeamDeathmatchRuntime-, SpawnShieldScope-, MapModeAdmission- and ArenaPickupChecks, and Release builds of the
+  client, the companion and the server; the five map wrappers (Block-, Fort-, Iceberg-, Skybridge-, ChopShopChecks)
+  ran the programs of NativeMenu-, AreaConfig-, AreaMapPreview-, ParticipantMenu-, PftPortedMap-, PortedCover-,
+  ArenaLighting-, SpawnShieldScope-, ArenaExtraction- and ArenaPickupChecks and AirPitChecks' `NegativeControls.ps1`
+  (fourteen compiled PFT faults, the same for every map, registered nowhere). Every one of those harnesses is a
+  registered step that runs the same program, most of them with mutants on top; the builds are made by
+  EquatorMapChecks (DoubleJumpChecks' `Build-Staged.ps1`, the only registered Release build of the client project),
+  the PFT integration (companion), SvmCompatChecks and the xunit project's reference (server). Nothing argued the repetition: BowlTeamBoxChecks (2026-10-23, not registered, so it
+  had to carry everything) had it, and each new map copied it. Measured on 2026-12-12, per pass: 233 to 253 s inside
+  each TeamBox step (EquatorTeamSpawnChecks 63 to 71 s, SpawnGateChecks 129 to 142 s), 57 to 60 s of programs and 105
+  to 112 s of PFT faults inside each map wrapper, about 1 700 s of step time together. Since then a registered
+  wrapper runs only its own part, and the PFT faults are the step `tools/AirPitChecks/NegativeControls.ps1`. Nothing
+  is lost to the live install: the runner checks it after every step, so the wrappers' snapshot and sentinel guarded
+  only themselves. `-ChangedSince` selects each harness by its own sources; a wrapper no longer reruns when only a
+  harness it used to call changed. Two consequences: a map checked by hand through `-Harness` names the steps
+  itself, for example `-Harness BlockChecks,BlockTeamBoxChecks,tools/AirPitChecks/NegativeControls.ps1,
+  EquatorTeamSpawnChecks,SpawnGateChecks,MapModeAdmissionChecks,TeamDeathmatchRuntimeChecks,NativeMenuChecks,
+  AreaConfigChecks,AreaMapPreviewChecks,ParticipantMenuChecks,PftPortedMapChecks,PortedCoverChecks,
+  ArenaLightingChecks,SpawnShieldScopeChecks,ArenaExtractionChecks,ArenaPickupChecks,EquatorMapChecks` (one argument,
+  no spaces; the last one for the client's Release build); and the registered script path counts the folder AirPitChecks as registered, so a change to the
+  unregistered AirPit wrapper `tools/AirPitChecks/Verify.ps1` selects the fault step (a script step's scope is its
+  whole folder) instead of printing UNREGISTERED. Not registered and unchanged: BowlChecks, BowlTeamBoxChecks,
+  ChopShopTeamBoxChecks, AirPitChecks. Not examined: a scan of the register on 2026-12-12 found about twenty more
+  steps whose scripts name other registered harnesses (among them DeathmatchMenuChecks, EquatorMapChecks, the PFT
+  integration, `Verify-RewardIntegration.ps1` of TdmMatchMenuChecks, the Customs and polygon area stages); some
+  link their sources or run them with mutants, which is not a rerun.
 - **The live-install guard is shared.** A deploy fails every step that ran since the last clean check, and the
   steps still running when it was seen, even if someone restores the file before they end; the verdict names
   them all.

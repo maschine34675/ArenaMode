@@ -6,9 +6,19 @@ Bot rows of ArenaMapPort 0.6.0, all in `BotZone_Main`, the donor row
 `arena_autoservice-bot-core-03` with its exact floats; no list of ids, the Tactical rule is
 pinned in `MapModeAdmissionChecks`, the default of six in `ChopShopMapTests` and
 `ParticipantMenuChecks`), the
-filtered Chop Shop xunit classes and the PFT compiled faults; it fails loudly when the
+filtered Chop Shop xunit classes; it fails loudly when the
 installed MapPort build ships no `arena_autoservice`. The location id is MapPort's, the
 player-facing name is Chop Shop. Contract: `docs/reviews/CHOP-SHOP-INTEGRATION-20261112.md`.
+
+Since 2026-12-12 this harness reruns no other registered step: the console programs it repeated
+(`NativeMenuChecks`, `AreaConfigChecks`, `AreaMapPreviewChecks`, `ParticipantMenuChecks`,
+`PftPortedMapChecks`, `PortedCoverChecks`, `ArenaLightingChecks`, `SpawnShieldScopeChecks`,
+`ArenaExtractionChecks`, `ArenaPickupChecks`) and the PFT compiled faults of the ported maps (`tools/AirPitChecks/NegativeControls.ps1`, the same fourteen
+faults for every map) are registered steps of their own: a pass runs each once, and `-ChangedSince` selects each by its own sources. A check of the map by hand
+through `-Harness` names them next to this one (the list is in `docs/TRAPS.md`, "A registered step does not
+rerun another registered step").
+`tools/ChopShopTeamBoxChecks` is not registered and still runs its follow-up harnesses and the whole suite
+itself.
 
 ## Scenarios
 
