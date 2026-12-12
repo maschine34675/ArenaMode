@@ -858,10 +858,16 @@ Parallel steps and mutants (`-Parallel`, `tools/ArenaVerificationWorkers.ps1`, `
   to 520 s inside each `*TeamBoxChecks` step. They now pass `--filter` with their own classes and judge the TRX with
   `Assert-ArenaTestRun -RequireFamilies`, one family per class they name. Both halves matter: `dotnet test` exits 0 when
   the filter matches nothing (VSTest writes a TRX with total 0, which `Assert-ArenaTestRun` refuses), and a misspelled
-  class among several leaves a run that is not empty and passes without the family check. A filter on a FILE name can
+  class among several leaves a run that is not empty and passes without the family check (a family proves one passing
+  test of its class, not the class's size; the runner's own step still runs every test). A filter on a FILE name can
   match nothing: `EquatorMapTests.cs` holds the class `EquatorMapConfigTests`, and Equator's server tests sit in the
   partial class `ArenaAreaServerTests` (`EquatorPftAdmissionTests.cs`). A registered wrapper that needs xunit gets the
-  same shape. Scripts that are not steps still run the whole suite (ApbsCompatibilityChecks, Bowl- and
+  same shape. Measured on the same 2026-12-12 selection (`-ChangedSince 5b656aa3 -NoCache`, six workers): the four
+  `*TeamBoxChecks` 261 to 288 s instead of 785 to 797 s, EquatorMapChecks 85 s instead of 214 to 288 s, the PFT
+  integration 56 s instead of about 262 s; the filtered runs take 1 s of test time (633 to 676, 624 and 192 tests).
+  All steps together about 8 900 s instead of 11 480 to 11 736 s, the pass 24.6 min instead of 33.6 to 34.8 min (six
+  steps of it failed early on fixtures the fresh worktree lacked and are counted at their usual length in the sum, not
+  in the wall time). The runner's own step was not faster (270 s; 257 to 392 s in the passes before). Scripts that are not steps still run the whole suite (ApbsCompatibilityChecks, Bowl- and
   ChopShopTeamBoxChecks, CustomsContourChecks:Integration, CustomsAreaRefreshChecks/Verify-Server.ps1, the
   `*-Regression(s).ps1` of ArenaPickup-, Assist- and ArenaLightingChecks, TdmMatchChecks/Run-Regressions.ps1,
   TeamDeathmatchChecks/Verify-ExistingModes.ps1, WeaponLaserIntegrationChecks, `Verify-EntryRestartHardening.ps1`,
