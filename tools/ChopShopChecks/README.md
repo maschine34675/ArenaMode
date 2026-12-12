@@ -14,7 +14,8 @@ Since 2026-12-12 this harness reruns no other registered step: the console progr
 (`NativeMenuChecks`, `AreaConfigChecks`, `AreaMapPreviewChecks`, `ParticipantMenuChecks`,
 `PftPortedMapChecks`, `PortedCoverChecks`, `ArenaLightingChecks`, `SpawnShieldScopeChecks`,
 `ArenaExtractionChecks`, `ArenaPickupChecks`) and the PFT compiled faults of the ported maps (`tools/AirPitChecks/NegativeControls.ps1`, the same fourteen
-faults for every map) are registered steps of their own: a pass runs each once, and `-ChangedSince` selects each by its own sources. A check of the map by hand
+faults for every map) are registered steps of their own: a pass runs them as steps of their own (EquatorMapChecks and a few other steps not changed here still
+repeat some of them), and `-ChangedSince` selects each by its own sources. A check of the map by hand
 through `-Harness` names them next to this one (the list is in `docs/TRAPS.md`, "A registered step does not
 rerun another registered step").
 `tools/ChopShopTeamBoxChecks` is not registered and still runs its follow-up harnesses and the whole suite

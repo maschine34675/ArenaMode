@@ -882,15 +882,22 @@ Parallel steps and mutants (`-Parallel`, `tools/ArenaVerificationWorkers.ps1`, `
   ArenaLighting-, SpawnShieldScope-, ArenaExtraction- and ArenaPickupChecks and AirPitChecks' `NegativeControls.ps1`
   (fourteen compiled PFT faults, the same for every map, registered nowhere). Every one of those harnesses is a
   registered step that runs the same program, most of them with mutants on top; the builds are made by
-  EquatorMapChecks (DoubleJumpChecks' `Build-Staged.ps1`, the only registered Release build of the client project),
-  the PFT integration (companion), SvmCompatChecks and the xunit project's reference (server). Nothing argued the repetition: BowlTeamBoxChecks (2026-10-23, not registered, so it
+  EquatorMapChecks (DoubleJumpChecks' `Build-Staged.ps1`, a Release compile of the client project against a staged
+  install), the PFT integration (companion), SvmCompatChecks and the xunit project's reference (server). Nothing argued the repetition: BowlTeamBoxChecks (2026-10-23, not registered, so it
   had to carry everything) had it, and each new map copied it. Measured on 2026-12-12, per pass: 233 to 253 s inside
   each TeamBox step (EquatorTeamSpawnChecks 63 to 71 s, SpawnGateChecks 129 to 142 s), 57 to 60 s of programs and 105
-  to 112 s of PFT faults inside each map wrapper, about 1 700 s of step time together. Since then a registered
-  wrapper runs only its own part, and the PFT faults are the step `tools/AirPitChecks/NegativeControls.ps1`. Nothing
-  is lost to the live install: the runner checks it after every step, so the wrappers' snapshot and sentinel guarded
-  only themselves. `-ChangedSince` selects each harness by its own sources; a wrapper no longer reruns when only a
-  harness it used to call changed. Two consequences: a map checked by hand through `-Harness` names the steps
+  to 112 s of PFT faults inside each map wrapper, about 1 700 s of step time together; afterwards, on warm workers,
+  the TeamBox steps took 38 to 40 s, the map wrappers 7 to 8 s and the fault step 107 s. Since then these nine
+  wrappers run only their own part, and the PFT faults are the step `tools/AirPitChecks/NegativeControls.ps1`. No
+  guard is lost: after every step the runner reads the same installed snapshot as the TeamBox wrappers did, plus four
+  live files, and fails the steps that ran meanwhile; the wrappers' sentinel check was weaker still (the server's
+  deploy target skips an SPTUserMods path that does not exist, so the sentinel is never created). `-ChangedSince`
+  selects each harness by its own sources; a wrapper no longer reruns when only a harness it used to call changed.
+  ArenaPickupChecks' `Verify.ps1` took `-SptPath`, so the runner never forwarded an explicit `-SptRoot` to it (only
+  the wrappers' calls did); it takes `-SptRoot` now, with `-SptPath` as an alias. And `-ChangedSince` does not select
+  a newly registered step whose own files did not change (the register is no selection input, `$ArenaNotStepInputs`
+  in `tools/ArenaVerificationInputs.ps1`): over this change it ran the nine wrappers but not the fault step, which was
+  named with `-Harness`; name any newly registered step once. Two more consequences: a map checked by hand through `-Harness` names the steps
   itself, for example `-Harness BlockChecks,BlockTeamBoxChecks,tools/AirPitChecks/NegativeControls.ps1,
   EquatorTeamSpawnChecks,SpawnGateChecks,MapModeAdmissionChecks,TeamDeathmatchRuntimeChecks,NativeMenuChecks,
   AreaConfigChecks,AreaMapPreviewChecks,ParticipantMenuChecks,PftPortedMapChecks,PortedCoverChecks,

@@ -11,7 +11,8 @@ The console programs this one repeated (`NativeMenuChecks`, `AreaConfigChecks`, 
 `ArenaExtractionChecks`, `ArenaPickupChecks`), the PFT compiled faults of the ported maps (`tools/AirPitChecks/NegativeControls.ps1`, the same fourteen
 faults for every map) and what the team-box sibling repeated
 (`EquatorTeamSpawnChecks`, `SpawnGateChecks`, `MapModeAdmissionChecks`, `TeamDeathmatchRuntimeChecks`,
-several of the programs above and the Release builds) are registered steps or parts of them: a pass runs each once, and `-ChangedSince` selects each by its own sources. A check of the map by hand
+several of the programs above and the Release builds) are registered steps or parts of them: a pass runs them as steps of their own (EquatorMapChecks and a few other steps not changed here still
+repeat some of them), and `-ChangedSince` selects each by its own sources. A check of the map by hand
 through `-Harness` names them next to these two (the list is in `docs/TRAPS.md`, "A registered step does not
 rerun another registered step").
 
