@@ -12,6 +12,30 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-12 (evening): nine registered wrappers stop rerunning other registered steps; the PFT faults
+  are one step. On `feature/wrapper-nested-dedup`, not merged, not pushed, nothing installed.**
+  The owner chose "A+B" of the proposal: A the four `*TeamBoxChecks`, B the five map wrappers plus registering
+  AirPitChecks' fault controls. Worktree `D:\SPT41\Development\ArenaMode-suite-filter` from `master` `ba04e84d`;
+  commits `f9b788fc` (the change), `48d40186` (review) and this entry.
+  - What: the TeamBox wrappers keep their installed-data oracles and filtered classes, the map wrappers their
+    installed data and filtered server classes; EquatorTeamSpawn-, SpawnGate-, MapModeAdmission-, TeamDeathmatchRuntime-
+    and ten console-program steps, the Release builds and `tools/AirPitChecks/NegativeControls.ps1` (fourteen compiled
+    PFT faults, now registered) run as steps of their own. ArenaPickupChecks' `Verify.ps1` takes `-SptRoot` (`-SptPath`
+    an alias). Reasons, measurements and the hand-check `-Harness` list: [TRAPS](TRAPS.md), "A registered step does not
+    rerun another registered step".
+  - Evidence: `-ListOnly` probes before and after (a probe line in SpawnGate's script no longer selects the TeamBox
+    steps; a probe in the PFT spawn source selects the fault step and PftPortedMapChecks instead of the nine wrappers,
+    EquatorMapChecks in both). Runner at `f9b788fc`: the nine wrappers, the fault step, VerificationRunnerChecks and the
+    suite 12 of 12 (TeamBox 38 to 40 s instead of 241 to 263 s, map wrappers 7 to 8 s instead of 158 to 212 s, the fault
+    step 107 s with 14 faults rejected). At `48d40186` with an explicit `-SptRoot D:\SPT41`: ArenaPickupChecks (43
+    faults) and the five map wrappers 6 of 6; a wrong `-SptRoot` and `-SptPath` both reach the script.
+  - Review: two adversarial readers, nothing critical, no stale-PASS path. One major: `-ChangedSince` never selects a
+    newly registered step whose own files did not change (the register is no selection input), so a pass
+    `-ChangedSince ba04e84d` would skip the fault step; recorded in TRAPS, not fixed in the runner. Applied: the
+    `-SptRoot` forwarding, corrected guard and build claims. Rejected: "the faults now run twice" (EquatorMapChecks runs
+    its own controls).
+  - Left to the owner: the runner fix for newly registered steps; about twenty more registered steps whose scripts name
+    other registered harnesses (EquatorMapChecks, DeathmatchMenuChecks, the PFT integration, ...), not examined.
 - **Development, 2026-12-12: the Arena session keeps the server logs of earlier sessions; merged into `master`
   (`f700da96`) from `feature/session-log-archive` (`0d7e7906`, `8ab0b89a`). Not pushed, not installed.**
   The owner's words: before `PrepareTree` the helper moves or copies the old tree's `user\logs\**` and each server mod's
