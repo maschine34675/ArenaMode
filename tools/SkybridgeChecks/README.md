@@ -9,7 +9,8 @@ classes (`SkybridgeMapTests`, `SkybridgeTeamSpawnTests`, and the neighbour class
 names, the other new map included) and the PFT compiled faults; it fails loudly when the installed MapPort
 build ships no `arena_railwaystation`. The location id is MapPort's, the player-facing name is Skybridge (the owner's own
 name; MapPort records the author's "Namen passen" of 2026-11-29). The sibling `tools/SkybridgeTeamBoxChecks` runs
-the whole suite and the team-box oracles (the installed Player rows inside their boxes, no Bot
+the team-box xunit classes (every `*TeamSpawnTests`, `SkybridgeMapTests`, `MapModeAccessTests`; until 2026-12-12 the
+whole suite, which the runner's own step runs once per pass) and the team-box oracles (the installed Player rows inside their boxes, no Bot
 row inside one, the donor row exact); both are registered in `tools/verification-steps.txt`, as `BlockChecks` and
 `BlockTeamBoxChecks` are.
 

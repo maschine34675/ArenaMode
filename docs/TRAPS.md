@@ -850,6 +850,29 @@ Parallel steps and mutants (`-Parallel`, `tools/ArenaVerificationWorkers.ps1`, `
   gated one; so is a pass under another user account or with another `TEMP`; stand-ins of a test host that was killed
   live on for up to two minutes outside the gate; a process id the tests hand over as "the old game, gone" can be given
   to a new process at once.
+- **A registered step runs the xunit suite only through the runner's own step.** The step "ArenaMode.Tests (xunit,
+  once)" runs every test once per pass (`-SkipUnitTests` alone leaves it out). Until 2026-12-12 six registered wrappers
+  ran all 5340 tests again (Block-, Fort-, Iceberg- and SkybridgeTeamBoxChecks, EquatorMapChecks,
+  `PftTacticalKitChecks/Verify-Integration.ps1`): nothing argued it, each had started when the whole suite was the
+  feature's tests (Equator: 662 tests in 2026-09), and at the gate above every extra host queued, so the suite took 514
+  to 520 s inside each `*TeamBoxChecks` step. They now pass `--filter` with their own classes and judge the TRX with
+  `Assert-ArenaTestRun -RequireFamilies`, one family per class they name. Both halves matter: `dotnet test` exits 0 when
+  the filter matches nothing (VSTest writes a TRX with total 0, which `Assert-ArenaTestRun` refuses), and a misspelled
+  class among several leaves a run that is not empty and passes without the family check (a family proves one passing
+  test of its class, not the class's size; the runner's own step still runs every test). A filter on a FILE name can
+  match nothing: `EquatorMapTests.cs` holds the class `EquatorMapConfigTests`, and Equator's server tests sit in the
+  partial class `ArenaAreaServerTests` (`EquatorPftAdmissionTests.cs`). A registered wrapper that needs xunit gets the
+  same shape. Measured on the same 2026-12-12 selection (`-ChangedSince 5b656aa3 -NoCache`, six workers): the four
+  `*TeamBoxChecks` 261 to 288 s instead of 785 to 797 s, EquatorMapChecks 85 s instead of 214 to 288 s, the PFT
+  integration 56 s instead of about 262 s; the filtered runs take 1 s of test time (633 to 676, 624 and 192 tests).
+  All steps together about 9 000 s instead of 11 480 to 11 736 s, the pass 24.6 min instead of 33.6 to 34.8 min (six
+  steps of it failed early on fixtures the fresh worktree lacked; the sum counts them at their length in the rerun,
+  1 110 s, the wall time does not). The runner's own step was not faster (270 s; 257 to 392 s in the passes before). Scripts that are not steps still run the whole suite (ApbsCompatibilityChecks, Bowl- and
+  ChopShopTeamBoxChecks, CustomsContourChecks:Integration, CustomsAreaRefreshChecks/Verify-Server.ps1, the
+  `*-Regression(s).ps1` of ArenaPickup-, Assist- and ArenaLightingChecks, TdmMatchChecks/Run-Regressions.ps1,
+  TeamDeathmatchChecks/Verify-ExistingModes.ps1, WeaponLaserIntegrationChecks, `Verify-EntryRestartHardening.ps1`,
+  OfflineStartupChecks:Regression through a nested runner, and the release gate in `Package-TestRelease.ps1`, which
+  should); naming one of them in a pass beside the runner's step puts a second host at the gate.
 - **The live-install guard is shared.** A deploy fails every step that ran since the last clean check, and the
   steps still running when it was seen, even if someone restores the file before they end; the verdict names
   them all.

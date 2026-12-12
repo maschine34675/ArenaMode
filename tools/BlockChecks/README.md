@@ -9,7 +9,8 @@ classes (`BlockMapTests`, `BlockTeamSpawnTests` and the neighbour classes the Ch
 names) and the PFT compiled faults; it fails loudly when the installed MapPort build ships no
 `arena_yard`. The location id is MapPort's, the player-facing name is Block (Arena's own name;
 it has nothing to do with the Customs yard area). The sibling `tools/BlockTeamBoxChecks` runs
-the whole suite and the team-box oracles (the installed Player rows inside their boxes, no Bot
+the team-box xunit classes (every `*TeamSpawnTests`, `BlockMapTests`, `MapModeAccessTests`; until 2026-12-12 the
+whole suite, which the runner's own step runs once per pass) and the team-box oracles (the installed Player rows inside their boxes, no Bot
 row inside one, the donor row exact); it is registered as well, as `IcebergTeamBoxChecks` is.
 
 The installed MapPort build `0.6.0+1d8faa8` carries the map under the same version string as the

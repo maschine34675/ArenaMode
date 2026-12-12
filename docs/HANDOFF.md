@@ -12,6 +12,34 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-12 (afternoon): the six registered wrappers that ran the whole xunit suite run only their own
+  classes; the same selection passes in 24.6 min instead of about 34. On `feature/wrapper-suite-filters`, not merged,
+  not pushed, nothing installed.**
+  The owner chose variant A of the proposal: a filter per wrapper, not removing the wrappers' suite runs. Worktree
+  `D:\SPT41\Development\ArenaMode-suite-filter` from `master` `2d73f2ff` (the main checkout is on
+  `feature/session-log-archive`, cut before the gate); commits `83e64504`, `042cf4c0` and this entry.
+  - What: Block-, Fort-, Iceberg- and SkybridgeTeamBoxChecks, EquatorMapChecks and
+    `PftTacticalKitChecks/Verify-Integration.ps1` pass `--filter` and judge their TRX with `Assert-ArenaTestRun
+    -RequireFamilies`; Equator and the PFT integration judged only the exit code before. The classes, the reasons, the
+    numbers and the scripts that are not steps and still run the whole suite: [TRAPS](TRAPS.md), "A registered step
+    runs the xunit suite only through the runner's own step". Runner, cache rules and VerificationRunnerChecks are
+    unchanged.
+  - Evidence: six negative controls by hand, each failing at its named point, the tree restored byte for byte (a filter
+    on the file name `EquatorMapTests`: zero tests, `dotnet test` exit 0, refused; one class misspelled in Block and in
+    the PFT integration; a red test in `FortMapTests`, `KitPreloadPlanTests`, `MapModeAccessTests`). Runner
+    `-ChangedSince 5b656aa3 -NoCache` at `83e64504`: 74 of 80 in 24.6 min; the six red steps (Block-, Fort-, Iceberg-,
+    Skybridge- and ChopShopChecks through PortedCoverChecks, SvmCompatChecks) lacked the registered fixtures
+    `artifacts/pft-installed` and `artifacts/optional-mod-releases` in the fresh worktree (copied from
+    `ArenaMode-burst`). At `042cf4c0` those six, EquatorMapChecks and the suite: 8 of 8 (Equator 630 tests, suite 5337
+    of 5340 with its 3 known skips).
+  - Review: two adversarial readers (coverage; failure semantics and the runner), nothing critical or major. Applied in
+    `042cf4c0`: `ExternalMapPitFireTeamTests` joins Equator's filter; the comment says the whole partial class
+    `ArenaAreaServerTests` runs; TRAPS says a family proves one passing test, not a class's size. Kept: the PFT
+    integration now refuses the skips of a host without PitFireTeam or item database, as the runner's own step does;
+    `KitPriceRuleTests` stays out of the PFT filter (Custom kits and solo Tactical prices, not the supplied PFT kits).
+  - Left to the owner: the TeamBox wrappers still rerun EquatorTeamSpawnChecks and SpawnGateChecks with their mutants
+    (about 190 s each, both registered on their own); Bowl- and ChopShopTeamBoxChecks (not registered) still run the
+    whole suite.
 - **Development, 2026-12-12: the follow-ups are merged into `master` (`e84e3d0d`) and pushed; the bundle setting ends at
   16; the WTT-Armory report is filed; the helper tests that failed under parallel load have their cause and a gate. Not
   installed.**
@@ -50,7 +78,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     instead of 481 to 750 s the day before, and all steps together 11736 s and 11480 s instead of about 10570 s: two and
     a half to three minutes more at six workers. The lever that is left, not pulled and not examined further: those
     wrappers, EquatorMapChecks and the PftTacticalKit integration each run the whole suite (5340 tests) without a
-    filter.
+    filter. (Pulled the same afternoon on `feature/wrapper-suite-filters`, see the entry above.)
   - What the gate cannot cover: a checkout older than this merge (a worker of another branch's runner) is not gated and
     can disturb a gated one and be disturbed by it; a pass under another user account or another `TEMP`; stand-ins of a
     test host that was killed (they live on for up to two minutes); a process id the tests hand over as gone and the
