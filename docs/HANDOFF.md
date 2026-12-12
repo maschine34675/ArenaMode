@@ -47,10 +47,12 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   **Open after the release:** the published ArenaMapPort 1.0.0 client has not run with 0.8.0; what
   the native run did not cover is the last paragraph of the record (among it any PitFireTeam squad,
   Tactical, Zombies and a match played to its limit); Microsoft's label on the helper is unresolved
-  (a false-positive submission is the owner's decision); for the next package: the `.sha256` asset
-  ended in CRLF, which GNU `sha256sum -c` rejects (fixed on `master` 2026-12-13, not pushed: the
-  packaging now writes one LF line and `Verify-TestRelease.py` checks its bytes), and the packaged
-  `AUDIO-LICENSES.md` quotes two local drive paths in its commands, both as in earlier releases.
+  (a false-positive submission is the owner's decision). Fixed on `master` for the next package
+  (2026-12-13, not pushed), both as in earlier releases: the `.sha256` asset ended in CRLF, which GNU
+  `sha256sum -c` rejects (the packaging now writes one LF line and `Verify-TestRelease.py` checks its
+  bytes), and the packaged `AUDIO-LICENSES.md` quoted two local drive paths in its commands (now
+  placeholders). Still open: the Client, BigBrainCompat and Gate DLLs and the Core embed the build
+  machine's absolute PDB path in their debug directory (the session helper and the server DLL do not).
 
 - **Development, 2026-12-12. [PitFireTeam 1.1.3 and 1.1.4](reports/2026-12/PITFIRETEAM-114-20261212.md).**
   Saved companion placement and rebind passed Tactical on Customs and Zombies on

@@ -270,7 +270,7 @@ had no recording; `NO SCOPE` replaces its provisional GODLIKE stand-in.
 phrases stay outside the runtime whitelist and are never loaded.
 
 ```powershell
-python tools/AnnouncerAssetAdditions/split_additions.py 'D:\SPT41\Development\alle_ansagen2.ogg'
+python tools/AnnouncerAssetAdditions/split_additions.py '<path to alle_ansagen2.ogg>'
 python tools/AnnouncerAssetAdditions/verify_additions.py --assets artifacts/announcer-additions-20260917/pack --negative-controls
 python tools/AnnouncerAssetAdditions/verify_additions.py --negative-controls
 ```
@@ -280,7 +280,7 @@ python tools/AnnouncerAssetAdditions/verify_additions.py --negative-controls
 From the repository root, with Python 3 and FFmpeg/ffprobe on PATH:
 
 ```powershell
-python tools/AnnouncerChecks/split_creator_pack.py 'D:\SPT41\Development\alle_ansagen.ogg'
+python tools/AnnouncerChecks/split_creator_pack.py '<path to alle_ansagen.ogg>'
 python tools/AnnouncerChecks/verify_creator_pack.py --assets artifacts/creator-announcer/pack
 python tools/AnnouncerChecks/verify_creator_pack.py
 ```
