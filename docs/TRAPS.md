@@ -1033,10 +1033,11 @@ Traps met while building it:
   writes `Bot weapon without a magazine: '<name>' ... carries <weapon> ...` as a Warning for every such weapon of a live
   Arena raid (`docs/LOGGING.md`), and nothing on the client names it. That line is in the log of the server that hosts
   the raid. The normal server keeps its logs; in a separate Arena session it is the private server's log, and that tree
-  (`%LOCALAPPDATA%\maschine-ArenaMode\session\server`) is rebuilt on every enter: copy `user\logs\spt\arena-spt-*.log`
-  and `user\mods\acidphantasm-progressivebotsystem\logs\pmc_generation.json` from it before the next enter. A helper
-  with the log archive (2026-12-12, `feature/session-log-archive`) moves both to `...\session\logs\<UTC stamp>\` on the
-  next enter, paths below the tree kept (the newest 10 sessions, 100 MB); one without it still deletes them. [Review,
+  (`%LOCALAPPDATA%\maschine-ArenaMode\session\server`) is rebuilt on every enter. A helper with the log archive (in
+  `master` since 2026-12-12, not in 0.7.0) moves `user\logs\spt\arena-spt-*.log` and
+  `user\mods\acidphantasm-progressivebotsystem\logs\pmc_generation.json` to `...\session\logs\<UTC stamp>\` on the
+  next enter, paths below the tree kept (the newest 10 sessions, 100 MB); with an older helper installed, copy both from
+  the tree before the next enter, or it deletes them. [Review,
   D](reviews/TDM-ASSEMBLY-SPEED-20261129.md), [log archive](ARENA-SESSION-20261021.md) (section 6, step 3).
 - **The scheduler's slow-frame count is 6, not 0 (2026-12-11).** The decompile shows `SlowFrames { get; set; }` without
   a value; the constructor's IL sets `_slowFrames = 6` and `_frameTicks = 160000`. Over budget and without force mode

@@ -12,8 +12,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Development, 2026-12-12: the Arena session keeps the server logs of earlier sessions; on `feature/session-log-archive`
-  (`0d7e7906`). Not merged, not pushed, not installed.**
+- **Development, 2026-12-12: the Arena session keeps the server logs of earlier sessions; merged into `master`
+  (`f700da96`) from `feature/session-log-archive` (`0d7e7906`, `8ab0b89a`). Not pushed, not installed.**
   The owner's words: before `PrepareTree` the helper moves or copies the old tree's `user\logs\**` and each server mod's
   `user\mods\<mod>\logs\` (plain files, no links entered, a cap per file) to `<session root>\logs\<UTC stamp>\` and
   keeps about the last ten sessions or about 100 MB; best effort, an archive error never prevents or delays the build
@@ -27,6 +27,14 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   most of them Syncthing conflict copies; every archive would have repeated them); without a readable marker nothing is
   left out. Spec: section 6, step 3, "Log archive", and a section 11 bullet; LOGGING, TRAPS ("A bot weapon can arrive
   without a magazine") and CHANGELOG follow it.
+  - Merge: the owner's words "dann mergen, master hat sich allerdings mittlerweile weiter bewegt". `master` had moved
+    from `5b656aa3` to `8b14af67` (the bot weapon magazine check, the machine-wide process gate, the filtered wrappers).
+    `git merge --no-ff` in the main checkout made `f700da96`; the only conflict was the head of this file (both entries
+    kept, this one first). The archive's tests need no `MachineProcessGate`: `Build` reaches a scan of processes by name
+    only through `RequireClosedBeforeRebuild` over a discarded offline tree, and they build standard trees. Runner
+    `-ChangedSince 8b14af67` over `f700da96` (62 steps, six workers, about 20 min, 6,431 s summed): 62 of 62 passed,
+    `ArenaSessionLogArchiveChecks` with its 38 faults, `EquatorMapChecks` (now filtered and gated) at the first try, the
+    xunit suite 5,341 of 5,344 with its 3 known skips. The branch is kept; nothing pushed or deployed.
   - Tests: four `ArenaSessionHelperTests` ("log archive"), and `tools/ArenaSessionLogArchiveChecks` (31 checks, 38
     mutants, all rejected; registered in `tools/verification-steps.txt`). `ArenaSessionHelperNet472Checks` is not
     extended (the README says why). Two checks need file symbolic links (an elevated administrator); without them
@@ -53,8 +61,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Not done: no `enter` with the real helper and a real SPT server; the archive ran only against fake runtimes in
     `%TEMP%`. The installed helper (0.7.0) still deletes the logs, so copy them by hand until a build with this is
     installed.
-  - Decisions that are the owner's: merging into `master`; whether the marker filter stays (the alternative is to leave
-    `logs` out of `CopyModDirectory`, which changes what the arena server's mods see at start).
+  - Decisions that are the owner's: whether the marker filter stays (the alternative is to leave `logs` out of
+    `CopyModDirectory`, which changes what the arena server's mods see at start); the push; a build to install.
 - **Development, 2026-12-12 (afternoon): the six registered wrappers that ran the whole xunit suite run only their own
   classes; the same selection passes in 24.6 min instead of about 34. Merged into `master` (`c7f80026`) and pushed,
   nothing installed.**
@@ -143,7 +151,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Git: `master` with the merge and this entry is pushed to `dev`, which stood at `9c83fa80`.
     `feature/assembly-followups` and its worktree are kept. Another session works in the main checkout on
     `feature/session-log-archive` (`0d7e7906`, `8ab0b89a`: the Arena session's logs are archived before the rebuild). It
-    is not part of this merge and was cut before the gate, so its test hosts are not gated until it takes `master` in.
+    is not part of this merge and was cut before the gate, so its test hosts are not gated until it takes `master` in
+    (it did with its own merge, `f700da96`, top entry).
   - Installation: nothing installed or changed. The installed build is still `0.7.0+c248c77e`.
   - Still the owner's: a value for the step budget if it shall be on; the "reviewed" wording for the whitelist; the
     guard on SAIN's `CalcAmmoRatio` (not built); a filter for the wrappers above.
