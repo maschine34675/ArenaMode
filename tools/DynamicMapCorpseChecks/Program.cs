@@ -224,9 +224,9 @@ foreach (var boundary in new[] { "ordinary", "reset", "world" })
         "a released body is refused a new marker, which its own creation path could not survive");
 }
 
-// These are synthetic future metadata values using the known API fixture,
-// not evidence that an actual unreleased DynamicMaps build is compatible.
-foreach (var version in new[] { new Version(1, 2, 1), new Version(1, 2, 1, 0), new Version(1, 3, 0), new Version(1, 3, 0, 0) })
+// Synthetic metadata on the known API fixture exercises the advisory boundary.
+foreach (var version in new[] { new Version(1, 2, 1), new Version(1, 2, 1, 0), new Version(1, 3, 0), new Version(1, 3, 0, 0),
+    new Version(1, 3, 1), new Version(1, 3, 1, 0) })
 {
     Setup(false);
     Chainloader.PluginInfos[DynamicMapsCorpseMarkers.PluginGuid].Metadata.Version = version;
@@ -237,10 +237,10 @@ foreach (var version in new[] { new Version(1, 2, 1), new Version(1, 2, 1, 0), n
 
 {
     var (_, corpse, dead, retained) = Setup(false);
-    Chainloader.PluginInfos[DynamicMapsCorpseMarkers.PluginGuid].Metadata.Version = new Version(1, 4, 0);
+    Chainloader.PluginInfos[DynamicMapsCorpseMarkers.PluginGuid].Metadata.Version = new Version(1, 3, 1, 1);
     DynamicMapsCorpseMarkers.Enable();
     Check(Harmony.Hooks.Count == 1, "future version enables exact marker hook");
-    Check(Plugin.ModLogger.Warnings.Count == 1 && Plugin.ModLogger.Warnings[0].Contains("newer than the tested"),
+    Check(Plugin.ModLogger.Warnings.Count == 1 && Plugin.ModLogger.Warnings[0].Contains("newer than the reviewed 1.3.1"),
         "future version reports unverified compatibility once");
     var map = new CorpseMarkerProvider();
     map.Reopen(new[] { dead, retained });
@@ -267,7 +267,7 @@ foreach (var version in new[] { new Version(1, 2, 1), new Version(1, 2, 1, 0), n
         "future-version notice and runtime failure have independent warning budgets");
 }
 
-foreach (var version in new[] { new Version(1, 3, 1), new Version(2, 0, 0), new Version(1, 3, 0, 1) })
+foreach (var version in new[] { new Version(1, 3, 2), new Version(2, 0, 0), new Version(1, 3, 1, 2) })
 {
     var (_, corpse, dead, retained) = Setup(false);
     Chainloader.PluginInfos[DynamicMapsCorpseMarkers.PluginGuid].Metadata.Version = version;

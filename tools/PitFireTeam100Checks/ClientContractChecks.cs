@@ -7,13 +7,32 @@ using pitTeam.Modules;
 
 internal static class ClientContractChecks
 {
-    internal static async Task Verify(string file, Action<bool, string> check)
+    internal static async Task Verify(string file, Version serverVersion, Action<bool, string> check)
     {
         using var assembly = AssemblyDefinition.ReadAssembly(file);
         Version version = assembly.Name.Version;
         bool explicitRoster = version >= ArenaMode.Shared.PitFireTeamVersions.ExplicitRosterVersion;
+        check(version == serverVersion, "Released PFT client and server versions must match.");
+        if (explicitRoster)
+        {
+            // 1.1.3 retained ActivateBotAtPosition for debug spawns alone. Both
+            // saved-follower paths must reach Arena's placement and activation hooks.
+            const string controller = "pitTeam.Patches.BotsControllerPatch";
+            foreach (string entry in new[] { "SpawnBossFollower", "SpawnGroupBots" })
+            {
+                bool callsActivation = assembly.MainModule.GetTypes()
+                    .Where(t => t.FullName.StartsWith(controller + "/", StringComparison.Ordinal)
+                        && t.FullName.Contains("<" + entry + ">", StringComparison.Ordinal))
+                    .SelectMany(t => t.Methods).Where(m => m.HasBody && m.Name == "MoveNext")
+                    .SelectMany(m => m.Body.Instructions)
+                    .Any(i => i.OpCode.Code is Mono.Cecil.Cil.Code.Call or Mono.Cecil.Cil.Code.Callvirt
+                        && i.Operand is MethodReference target && target.DeclaringType.FullName == controller
+                        && target.Name == "ActivateBotAtPosition");
+                check(callsActivation, $"PFT {version} {entry} bypasses Arena's ActivateBotAtPosition hook.");
+            }
+        }
         check(version == new Version(1, 0, 0, 0) || version == new Version(1, 1, 1, 0)
-            || version == new Version(1, 1, 2, 0), "Exact reviewed released PFT client identity.");
+            || version == new Version(1, 1, 2, 0), "Exact reviewed modern PFT release pair.");
         var plugin = assembly.MainModule.GetType("pitTeam.pitFireTeam").CustomAttributes.Single(attribute => attribute.AttributeType.FullName == "BepInEx.BepInPlugin");
         check((string)plugin.ConstructorArguments[0].Value == "xyz.pit.fireteam"
             && (string)plugin.ConstructorArguments[2].Value == version.ToString(3), "Exact released plugin GUID/version.");

@@ -10,6 +10,12 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
 ## Unreleased
 
+- Update the reviewed versions for Dynamic Maps 1.3.1, Better BepInEx 1.0.9,
+  HUD Breakout 1.4.2 (main plugin), WebOverlay 1.14.0, Brighter Interiors 1.1.2 and
+  Tarkova Cola 4.0.2. For squad play use PitFireTeam 1.1.2. The two newer PFT
+  builds bypass Arena's companion spawn hooks. Cola 4.1.3 needs further protection
+  for item returns and body changes. [Forge review](docs/reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md).
+
 - **The Arena session keeps the server logs of earlier sessions.** Every START ARENA rebuilt the private server tree and
   deleted the previous session's server log and server-mod logs with it (such as APBS's `pmc_generation.json`), so a
   problem seen in a match could no longer be traced once the next session had started. The session helper now moves

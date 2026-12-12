@@ -23,7 +23,7 @@ internal static class DynamicMapsCorpseMarkers
 {
     internal const string PluginGuid = "com.mpstark.dynamicmaps";
     private static readonly Version MinimumVersion = new Version(1, 2, 1, 0);
-    private static readonly Version ReviewedVersion = new Version(1, 3, 0, 0);
+    private static readonly Version ReviewedVersion = new Version(1, 3, 1, 0);
     private static readonly Harmony Patches = new Harmony(Plugin.PluginGuid + ".DynamicMapsCorpseMarkers");
     private static readonly List<WeakReference<object>> Providers = new List<WeakReference<object>>();
     private static FieldInfo _playerCorpse, _markers;
@@ -81,7 +81,8 @@ internal static class DynamicMapsCorpseMarkers
         if (_reportedNewerVersion) return;
         _reportedNewerVersion = true;
         Plugin.ModLogger.LogWarning("Arena DynamicMaps " + version
-            + " is newer than the tested 1.3.0; corpse marker cleanup is enabled with its API checks, but compatibility is unverified.");
+            + " is newer than the reviewed " + ReviewedVersion.ToString(3)
+            + "; corpse marker cleanup is enabled with its API checks, but compatibility is unverified.");
     }
 
     private static MethodInfo ExactMethod(Type type, string name)

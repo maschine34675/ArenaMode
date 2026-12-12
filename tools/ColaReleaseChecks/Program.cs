@@ -11,16 +11,27 @@ string release = args.Length == 1 ? Path.GetFullPath(args[0]) : Path.Combine(rep
 int checks = 0;
 void Check(bool condition, string message) { if (!condition) throw new Exception("FAIL ColaReleaseChecks: " + message); checks++; }
 bool latest = Directory.Exists(Path.Combine(release, "BepInEx"));
-AssemblyDefinition Read(string name, string hash)
+// 4.0.2 retained the 4.0.0 progression catalog. Pin each client/server pair
+// together so a mixed installation cannot pass as a reviewed release.
+string clientPath = Path.Combine(release, latest ? "BepInEx/plugins/TarkovaCola/TarkovaCola.Client.dll" : "TarkovaCola.Client.dll");
+string serverPath = Path.Combine(release, latest ? "SPT_Runtime/user/mods/TarkovaCola/TarkovaCola.Server.dll" : "TarkovaCola.Server.dll");
+string Digest(string path)
 {
-    string path = latest ? Path.Combine(release, name.Contains("Client", StringComparison.Ordinal)
-        ? "BepInEx/plugins/TarkovaCola/TarkovaCola.Client.dll" : "SPT_Runtime/user/mods/TarkovaCola/TarkovaCola.Server.dll") : Path.Combine(release, name);
-    Check(File.Exists(path), "reviewed release DLL is available: " + name);
-    Check(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).Equals(hash, StringComparison.OrdinalIgnoreCase), "exact released DLL: " + name);
-    return AssemblyDefinition.ReadAssembly(path);
+    Check(File.Exists(path), "reviewed release DLL is available: " + path);
+    return Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
 }
-using var client = Read("TarkovaCola.Client.dll", latest ? "0642739761e954b7e893d3a84cde350c8305f8b246dc0d43c16679157b12ba0d" : "cf36bc95d165bf771bdad8e03c02f89ccd6d80f76bf75220000f40c1bb748a4c");
-using var server = Read("TarkovaCola.Server.dll", latest ? "875b01b23cd9ec42a17d5fbdb6b3f9f0c1a0e92959b01782e231a131b25c511f" : "6f293522adf19a8f91dc0bb336855e93aba5c44d2982af5c15fa90a56b0369b3");
+string releaseVersion = (latest, Digest(clientPath), Digest(serverPath)) switch
+{
+    (true, "1c3ac5fc76ad6a0429b9a05dd0c7b812ed19f6bf148bbc56fe9c9dd8c0bf1ab1",
+           "154b0d621dec00b0943431a0d69abf3384af40a4d8c17d13c7fffa8d66043261") => "4.0.2",
+    (true, "0642739761e954b7e893d3a84cde350c8305f8b246dc0d43c16679157b12ba0d",
+           "875b01b23cd9ec42a17d5fbdb6b3f9f0c1a0e92959b01782e231a131b25c511f") => "4.0.0",
+    (false, "cf36bc95d165bf771bdad8e03c02f89ccd6d80f76bf75220000f40c1bb748a4c",
+            "6f293522adf19a8f91dc0bb336855e93aba5c44d2982af5c15fa90a56b0369b3") => "3.0.1",
+    _ => throw new Exception("FAIL ColaReleaseChecks: unreviewed client/server pair")
+};
+using var client = AssemblyDefinition.ReadAssembly(clientPath);
+using var server = AssemblyDefinition.ReadAssembly(serverPath);
 TypeDefinition Client(string name) => client.MainModule.GetType("TarkovaCola.Client." + name) ?? throw new Exception("Missing " + name);
 void Method(TypeDefinition type, string name, string result, bool isStatic, params string[] args)
 {
@@ -29,7 +40,8 @@ void Method(TypeDefinition type, string name, string result, bool isStatic, para
 }
 var plugin = Client("Plugin").CustomAttributes.Single(a => a.AttributeType.FullName == "BepInEx.BepInPlugin");
 Check((string)plugin.ConstructorArguments[0].Value == TarkovaColaPolicy.PluginGuid, "released plugin GUID");
-Check((string)plugin.ConstructorArguments[2].Value == (latest ? TarkovaColaPolicy.ReviewedVersion : "3.0.1"), "released plugin version");
+Check((string)plugin.ConstructorArguments[2].Value == releaseVersion, "released plugin version");
+Check(TarkovaColaPolicy.ReviewedVersion == "4.0.2", "latest reviewed Cola patch");
 foreach (string name in new[] { "Tick", "Save", "ApplyBottles" }) Method(Client("PitPerks"), name, "System.Void", true);
 foreach (string name in new[] { "Equip", "Unequip" }) Method(Client("PitPerks"), name, "System.Void", false, "System.String");
 Method(Client("PitPerks"), "OnDeath", "System.Void", true, "EFT.Player");
@@ -160,4 +172,4 @@ if (latest)
         Method(Client(name), "Reset", "System.Void", true);
 }
 ArenaMode.Compat.ArenaTarkovaColaCompat.CheckOfferings(Check);
-Console.WriteLine($"PASS ColaReleaseChecks ({checks} assertions; official {(latest ? "4.0.0" : "3.0.1")} metadata/IL, source wiring and extracted lifecycle; no native gameplay)");
+Console.WriteLine($"PASS ColaReleaseChecks ({checks} assertions; official {releaseVersion} metadata/IL, source wiring and extracted lifecycle; no native gameplay)");

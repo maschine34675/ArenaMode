@@ -76,7 +76,7 @@ warning, and a mod that exists on one side only simply is not installed on the o
 
 | Group | Unit (GUID) | Client | Server |
 |---|---|---|---|
-| mod | Tarkova Cola (`com.tarkovacola.server`) | 4.0.0 | 4.0.0 |
+| mod | Tarkova Cola (`com.tarkovacola.server`) | 4.0.2 | 4.0.2 |
 | mod | SAIN (`me.sol.sain`) | 4.5.1 | 4.5.1 |
 | mod | APBS (`com.acidphantasm.progressivebotsystem`) | - | 2.4.1 |
 | mod | ABPS (`com.acidphantasm.botplacementsystem`) | 2.1.0 | 2.1.0 |
@@ -95,7 +95,7 @@ warning, and a mod that exists on one side only simply is not installed on the o
 | mod | SurroundAudio (`com.maschine.SurroundAudio`) | 1.0.0 | - |
 | mod | UnloadAllMagazines (`com.maschine.UnloadAllMagazines`) | 2.2.1 | - |
 | mod | PitFireTeam (`xyz.pit.fireteam`) | 1.1.2 | 1.1.2 |
-| mod | DynamicMaps (`com.mpstark.dynamicmaps`) | 1.3.0 | 1.3.0 |
+| mod | DynamicMaps (`com.mpstark.dynamicmaps`) | 1.3.1 | 1.3.1 |
 | mod | UIFixes (`com.tyfon.uifixes`) | 6.0.4 | 6.0.4 |
 | mod | WTT-CommonLib (`com.wtt.commonlib`) | 3.0.8 | 3.0.8 |
 | mod | WTT-ContentBackport (`com.wtt.contentbackport`) | 2.0.7 | 2.0.7 |
@@ -107,7 +107,8 @@ warning, and a mod that exists on one side only simply is not installed on the o
 | mod | ContinuousHealing (`com.lacyway.ch`) | 1.6.3 | - |
 | mod | Continuous Load Ammo (`com.ozen.continuousloadammo`) | 1.2.0 | - |
 | mod | Recoil Rework Legacy (`com.pein.camerarecoilmod`) | 2.0.0 | - |
-| mod | Fontaine FOV Fix (`com.fontaine.fovfix`) | 4.1.0 | - |
+| mod | Fontaine FOV Fix (`com.fontaine.fovfix`) | 5.0.1 | - |
+| mod | SPT Realism Common Lib (`com.fontaine.spt-realism-common-lib`) | 0.1.0 | - |
 | mod | Manimal Ammo Loading Animations (`com.manimal.loadammoanim`) | 2.0.0 | 2.0.0 |
 | mod | Increase Look Direction (`com.flir.increaselookdirection`) | 1.3.0 | - |
 | mod | Auto Shoulder Swap (`hazelify.StanceSync`) | 1.1.1 | - |
@@ -117,7 +118,7 @@ warning, and a mod that exists on one side only simply is not installed on the o
 | mod | Magazine Check Interrupt (`com.ozen.magcheckinterrupt`) | 1.1.1 | - |
 | mod | Accurate Circular Radar (`com.leonana69.radar`) | 1.3.4 | - |
 | mod | Simple Crosshair (`com.mpstark.SimpleCrosshair`) | 1.4.0 | - |
-| mod | Better BepInEx (`com.mybutthasarash.betterbepinex`) | 1.0.4 | - |
+| mod | Better BepInEx (`com.mybutthasarash.betterbepinex`) | 1.0.9 | - |
 | mod | Use Items Anywhere (`com.cj.useFromAnywhere`) | 2.1.6 | - |
 | mod | ImpactCue-UI-MOD (`com.dizzlow.impactcue`) | 2.0.3 | - |
 | mod | ImpactCue Web Config (`com.dizzlow.impactcue.webconfig`) | - | 2.0.3 |
@@ -126,26 +127,27 @@ warning, and a mod that exists on one side only simply is not installed on the o
 | mod | Fast Grenade Throw (`com.vultify.fastgrenadethrow`) | 2.0.0 | - |
 | mod | VisualAssist (`com.janky.visualassist`) | 1.2.0 | - |
 | mod | Manimal's Quick Cancel (`com.manimal.quickcancel`) | 2.0.0 | - |
-| mod | HUD Breakout (`com.deadwolf.hudbreakout`) | 1.4.1 | - |
+| mod | HUD Breakout (`com.deadwolf.hudbreakout`) | 1.4.2 | - |
 | mod | Picture in Picture Disabler (`com.fiodor.pipdisabler`) | 2.1.0 | - |
 | mod | Freecam (`com.terkoiz.freecam`) | 1.4.8 | - |
 | mod | DoorDash (`com.tarkin.doordash`) | 1.2.0 | - |
-| mod | Anvil-WebOverlay (`com.anvil.weboverlay`) | 1.12.0 | - |
+| mod | Anvil-WebOverlay (`com.anvil.weboverlay`) | 1.14.0 | - |
 | mod | ArmorClassIcon (`com.slpf.armorclassicon`) | 1.1.1 | - |
 | mod | Caliber Under Ammo Name (`com.slpf.caliberundername`) | 1.2.0 | - |
 | mod | Compatibility Highlighter (`com.awnova.compatibilityhighlighter`) | 1.3.2 | - |
 | mod | Trader Modding and Improved Weapon Building (`com.choochoo.tradermodding`) | 2.1.2 | 2.1.2 |
 | mod | BetterAmmoLoadingList (`katrin0522.betterammoloadinglist`) | 1.1.1 | - |
-| mod | BrighterInteriors (`7Bpencil.BrighterInteriors`) | 1.1.1 | - |
+| mod | BrighterInteriors (`7Bpencil.BrighterInteriors`) | 1.1.2 | - |
 | mod | DevBalaclavaFix (`com.acidphantasm.devbalaclavafix`) | 1.2.0 | - |
 | mod | HealingAutoCancel (`HealingAutoCancel`) | 1.1.0 | - |
 | mod | SmajlecLights (`com.smajlec.lights`) | 1.3.0 | - |
 | tool | UiBridge (`com.maschine.UiBridge`), ModProfiler (`com.maschine.ModProfiler`), LogTools (`com.maschine.LogTools`), ConsoleToMonitor (`com.maschine.ConsoleToMonitor`) | any | - |
 
-The [2026-11-21 Forge audit](reports/2026-11/WHITELIST-FORGE-AUDIT-20261121.md)
-records all default entries, current publications, runtime/package distinctions and
-the newer Cola/FOV releases that still require adaptation. The review above is
-not a claim that every listed release received a new native playtest.
+The filename-only patcher entries are `WTT-ContentBackportPatcher.dll` and
+`maschine-LogTools.dll`. The [2026-12-12 Forge audit](reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md)
+records all 71 entries, the distinction between package and runtime versions and the
+outstanding issues with PitFireTeam 1.1.3–1.1.4 and Tarkova Cola 4.1.3. The audit
+used release binaries and offline checks. Version differences remain advisory.
 
 Continuous Load Ammo and Recoil Rework Legacy were added after the shared-Core
 GPU checks on 2026-10-23; ContinuousHealing was already listed. Recoil's server

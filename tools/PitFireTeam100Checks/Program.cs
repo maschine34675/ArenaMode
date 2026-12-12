@@ -35,11 +35,9 @@ Assembly pft = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(ser
 int checks = 0;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); checks++; }
 Version version = pft.GetName().Version!;
-Check(version == new Version(1, 0, 0, 0) || version == new Version(1, 1, 1, 0) || version == new Version(1, 1, 2, 0),
-    "The fixture must be an exact reviewed modern release.");
+await ClientContractChecks.Verify(Path.Combine(release, "BepInEx/plugins/pitFireTeam/pitFireTeam.dll"), version, Check);
 PitFireTeamDynamicPersistencePatches.TryEnable();
 Check(PitFireTeamDynamicPersistencePatches.ProtectionReady, PitFireTeamDynamicPersistencePatches.IncompatibilityReason);
-await ClientContractChecks.Verify(Path.Combine(release, "BepInEx/plugins/pitFireTeam/pitFireTeam.dll"), Check);
 if (version >= ArenaMode.Shared.PitFireTeamVersions.ExplicitRosterVersion)
     VerifyCompanionProtection(pft, Check);
 OperationGateChecks.Verify(Check);

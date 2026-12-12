@@ -257,8 +257,11 @@ onward. SAIN 4.5.1+, APBS 2.4.1+ and DynamicMaps 1.2.1+ likewise attempt their
 existing APIs and warn once for newer unreviewed versions. This is not a promise
 of future compatibility. See docs/reviews/OPTIONAL-MOD-VERSIONS-20261019.md.
 For PFT 1.0's LiteDB storage, queued karma/insurance reports and mode semaphore,
-read docs/reviews/PITFIRETEAM-1.0.0-20261024.md. The shipped policy now reviews 1.0.0;
-the adapter's reviewed baselines are 0.10.0, 0.10.3 and 1.0.0. Do not raise
+read docs/reviews/PITFIRETEAM-1.0.0-20261024.md. The shipped policy reviews 1.1.2.
+The adapter's reviewed baselines are 0.10.0, 0.10.3, 1.0.0, 1.1.1 and 1.1.2.
+The [December review](reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md)
+shows why the activation method's presence alone is insufficient in 1.1.3 and 1.1.4.
+Do not raise
 MinimumForwardVersion: 0.10.3 still owns admission and mandatory proficiency
 protection, and other unreviewed builds still warn. Preserve external persistence protection
 for solo Arena with PFT installed, separately from team roster/kit semantics;

@@ -1,7 +1,7 @@
 # Dependencies, integrations and distribution
 
-Updated 2026-11-22 for ArenaMode 0.7.0. This overview describes the reviewed ArenaMode source revision,
-not the latest release of each third-party mod. Newer versions are attempted
+Whitelist reviewed 2026-12-12 on the development branch after ArenaMode 0.7.0.
+The versions below identify the builds reviewed for each integration. Newer versions are attempted
 with a warning and the same mandatory API checks. This is not a blanket
 compatibility guarantee. Loading together does not establish compatibility
 for every feature.
@@ -73,23 +73,28 @@ SurroundAudio, UnloadAllMagazines), PitFireTeam, DynamicMaps, UIFixes, WTT-Commo
 (and its patcher), WTT-Armory 2.0.5 (the package is labelled 3.0.0), BEAQO 1.1.0 (Sankese's map pack; source review only,
 see [BEAQO-11-REVIEW-20261130](reports/2026-11/BEAQO-11-REVIEW-20261130.md)), HiredOpsMapPort 0.1.0 (this author's
 Hired Ops map port, an unreleased prototype; admitted without a test, its maps are not Arena maps), SVM, give-ui, ContinuousHealing, Continuous Load Ammo, Recoil Rework Legacy,
-Freecam, DoorDash, Anvil-WebOverlay, ArmorClassIcon,
+Freecam, DoorDash, Anvil-WebOverlay 1.14.0, ArmorClassIcon,
 Caliber Under Ammo Name, Compatibility Highlighter, Trader Modding and Improved Weapon Building,
-BetterAmmoLoadingList, BrighterInteriors, DevBalaclavaFix, HealingAutoCancel and SmajlecLights, plus
+BetterAmmoLoadingList, BrighterInteriors 1.1.2, DevBalaclavaFix, HealingAutoCancel and SmajlecLights, plus
 Fontaine FOV Fix 5.0.1, SPT Realism Common Lib 0.1.0, Manimal Ammo Loading Animations, Increase Look Direction,
 Auto Shoulder Swap, Dynamic External Resolution Patch, Player Encumbrance Bar,
 Bot Callsigns Reloaded,
 Magazine Check Interrupt, Tarkova Cola, Accurate Circular Radar, Simple Crosshair
 and Better BepInEx, plus Use Items Anywhere,
 ImpactCue (client and Web Config server), Enemy Markers, Fast Grenade Throw 2.0.0,
-Manimal's Quick Cancel 2.0.0, HUD Breakout 1.4.1, PiP Disabler 2.1.0 and VisualAssist 1.2.0, plus the diagnostic tools
-UiBridge, ModProfiler, LogTools and ConsoleToMonitor (each with the version it was reviewed with; a
-differing recognized version remains advisory in direct play and new private
-sessions). Versions are still attempted, including UIFixes; actual identity,
+Manimal's Quick Cancel 2.0.0, HUD Breakout 1.4.2, PiP Disabler 2.1.0 and VisualAssist 1.2.0, plus the diagnostic tools
+UiBridge, ModProfiler, LogTools and ConsoleToMonitor. These tools have no version pin.
+For versioned mods, a differing recognized version remains advisory in direct play and new private
+sessions. Versions are still attempted, including UIFixes. Actual identity,
 dependency and protection/API requirements remain mandatory. The list records
 ArenaMapPort 1.0.0 (0.7.0 still works without Fort and Skybridge, 0.6.0 also without Block, 0.5.0 also without Chop Shop and the added Bot spawn rows, 0.4.0 also
 without Iceberg and the crowd reactions, 0.3.0 also without score monitors, each with a version advisory),
-PitFireTeam 1.1.2, Tarkova Cola 4.0.0, DynamicMaps 1.3.0 and Redeploy 1.1.4 on both sides. User policy is preserved.
+PitFireTeam 1.1.2, Tarkova Cola 4.0.2, DynamicMaps 1.3.1 and Redeploy 1.1.4 on both sides. User policy is preserved.
+The [2026-12-12 Forge audit](reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md)
+found two outstanding issues. PitFireTeam 1.1.3 and 1.1.4 bypass Arena's placement and activation
+hooks for saved companions. Stay on 1.1.2 for squad play. Tarkova Cola 4.1.3 adds a server item return
+outside the current protection adapter and new transient state on the client. Avoid 4.1.3 in Arena
+until those paths have been covered. Neither finding adds a deny rule.
 The [2026-11-21 Forge audit](reports/2026-11/WHITELIST-FORGE-AUDIT-20261121.md)
 refreshed seven reviewed versions from release binaries and source changes. Its deferred
 Cola 4.0.0 and FOV Fix 5.0.1 integrations are implemented in ArenaMode 0.7.0, including
@@ -132,7 +137,7 @@ and is therefore also admitted if installed, but was not part of those checks. S
 | ArenaMapPort SpectatorCrowd contract (client) | Contract version 1, optional, bound by exact signatures in two independent parts: the murmur intensity (`SetExcitement`, published in 0.4.0) and the crowd reactions (`ReactionKinds`, `ClaimReactions`, `React`, `ReleaseReactions`; phase A of ArenaMapPort's plan, published in ArenaMapPort 0.5.0 on 2026-11-07 together with the roar layer; kinds 1 to 5, mask 62, Lull 6 and PurifiedTeam 7 reserved; owners up to 64 characters, ArenaMode's 40 pass unchanged) | F12 Audio `CrowdReactions`. With 0.4.0 only the murmur follows the match; 0.5.0 plays the reactions and the roar. Absent members are an older ArenaMapPort (silent), changed members switch their part off with one warning. A refused `React` (also MapPort's withdrawal of the kinds mid-match through its developer key `Spectators/Reactions`) ends the reactions for that match; the next match claims anew. Nothing in a match depends on it. ArenaMapPort's roar layer (`e3e4290`, 2026-11-07: each played reaction roars one of Arena's Cheer beds for Approve, Start and Finish or an Angry bed for Disapprove from every stand, the other kind cut in 0.5 s; contract unchanged) is why ArenaMode sends one mood per flush and holds a 1 s mood window. Offline check against the installed client: the real-surface stage of `tools/CrowdReactionChecks`, which fails without a phase A client and reports whether the roar layer is present. See [the contract](reviews/CROWD-REACTIONS-20261102.md). |
 | Pack A Punch (server, GUID `com.kennerz.paphideoutmodule`) | 2.x; reviewed against its 2.x source. The save proof is version-independent, the side-file carry is for major version 2 only | Entry, return and the raid end work when PaP strips its data out of the profile write: Arena captures SPT's write and proves the readback through it, and keeps a fresh PaP side file fresh across its startup profile writes. Without PaP nothing changes. PaP is left out of the private Arena session by default. Limits and recovery: [PACK-A-PUNCH-COMPAT.md](PACK-A-PUNCH-COMPAT.md). |
 | Killcam | Current integration target: 1.0.0; API checks rather than a fixed version allowlist | Actual killcam replays; DeathReplay must be enabled. The former KillcamReplay plugin is not accepted. Arena's subsequent team-spectating mode is separate Arena code. |
-| DynamicMaps | 1.2.1 or newer; reviewed at 1.3.0, later versions warn | Minimaps and corpse-marker cleanup. Core 1.0.26 also refreshes active quest/key subscriptions after body replacement. Arena's static map previews work without DynamicMaps. |
+| DynamicMaps | 1.2.1 or newer, reviewed at 1.3.1, later versions warn | Minimaps and corpse-marker cleanup. Core 1.0.26 also refreshes active quest/key subscriptions after body replacement. Arena's static map previews work without DynamicMaps. |
 | Waypoints | No direct Arena dependency; coexistence observed with 1.9.0 | Independent navigation/spawn-display features; do not list it as mandatory for Arena merely because it is part of a common AI-mod setup. |
 
 Optional mods retain their own prerequisites. Third-party SAIN/APBS/PFT/BigBrain
@@ -229,7 +234,7 @@ native observations below predate that migration; see
   See [four-candidate review and verification boundaries](reports/2026-10/FOUR-MOD-COMPAT-20261025.md)
   for both additions and the initial exclusions. The subsequent Fast Grenade
   Throw and Tarkova Cola integrations are described below.
-- **Tarkova Cola 2.2.1+, development review 4.0.0:** client and server admission
+- **Tarkova Cola 2.2.1+, development review 4.0.2.** Client and server admission
   require checked lifecycle, storage and achievement-catalog contracts. Arena
   protects ordinary progression and restores foreign state after play. Completed
   Zombie matches can transfer research and earned achievements through the existing
@@ -294,8 +299,9 @@ native observations below predate that migration; see
   old body's pending medical controllers and rejects their late callbacks.
   Actual cancellation and firearm recovery after replacement passed; the rare
   pending-drop/death race is covered offline, not established by that native run.
-- **HUD Breakout:** the whitelist now reviews 1.4.1 after source/binary inspection;
-  no new body adapter was identified. The native health, ammunition and grenade
+- **HUD Breakout 1.4.2.** The review covers the main plugin only. On standalone SPT
+  omit the separate `HudBreakout-FikaPatch.dll` from the ZIP. It requires Fika and can
+  trigger a missing dependency error at startup. The native health, ammunition and grenade
   checks with two Arena respawns remain evidence for 1.2.0 only. Its grenade count uses rig/pockets
   rather than Arena's expanded backpack reach, and its spectator HUD describes
   the local player. Shield, assist, damage-number and killfeed semantics remain
@@ -316,11 +322,11 @@ native observations below predate that migration; see
 - **Amand's Sense Updated 3.1.0:** Core 1.0.22 preserves Sense
   markers and the current inventory across a body replacement. The mod remains
   outside the default Arena whitelist. [Test and scope](reports/2026-11/GPU-AMANDS-20261108.md)
-- **Better BepInEx 1.0.4:** normal client mod, not a BepInEx core replacement.
+- **Better BepInEx 1.0.9** runs as a client plugin.
   Its existing ConfigurationManager dependency must remain installed. Other
   mods' stock F12-window patches may be removed by Better BepInEx itself.
-  The 1.0.4 source review covers menu/input fixes; the earlier
-  [native test scope](reviews/HUD-MOD-COMPAT-20261025.md) remains for 1.0.0.
+  The 1.0.9 review covers menu layout, default values and key binding.
+  The [native test](reviews/HUD-MOD-COMPAT-20261025.md) covered 1.0.0.
 - **AutoCorpseSearch:** Arena's search yields when the standalone mod is loaded.
 - **NotificationFilter:** Arena also suppresses replacement quest popups without
   changing the mod's global configuration.

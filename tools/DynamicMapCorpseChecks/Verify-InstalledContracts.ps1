@@ -1,8 +1,8 @@
 #requires -Version 7.0
-param([string]$SptPath = 'D:\SPT41')
+param([string]$SptPath = 'D:\SPT41', [string]$MapPath = '')
 $ErrorActionPreference = 'Stop'
 Add-Type -Path (Join-Path $SptPath 'BepInEx/core/Mono.Cecil.dll')
-$mapPath = Join-Path $SptPath 'BepInEx/plugins/mpstark-dynamicmaps/DynamicMaps.dll'
+if (!$MapPath) { $MapPath = Join-Path $SptPath 'BepInEx/plugins/mpstark-dynamicmaps/DynamicMaps.dll' }
 $mapAssembly = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($mapPath)
 $gameAssembly = [Mono.Cecil.AssemblyDefinition]::ReadAssembly((Join-Path $SptPath 'EscapeFromTarkov_Data/Managed/Assembly-CSharp.dll'))
 function Assert-Calls($Type, [string]$Method, [string[]]$Calls) {
@@ -14,7 +14,7 @@ function Assert-Calls($Type, [string]$Method, [string[]]$Calls) {
 try {
     $identity = @($mapAssembly.MainModule.GetType('DynamicMaps.Plugin').CustomAttributes | Where-Object { $_.AttributeType.FullName -eq 'BepInEx.BepInPlugin' })
     if ($identity.Count -ne 1 -or $identity[0].ConstructorArguments[0].Value -ne 'com.mpstark.dynamicmaps' -or
-        $identity[0].ConstructorArguments[2].Value -notin @('1.2.1', '1.3.0')) { throw 'DynamicMaps installed identity/version differs from reviewed 1.2.1 / 1.3.0.' }
+        $identity[0].ConstructorArguments[2].Value -notin @('1.2.1', '1.3.0', '1.3.1')) { throw 'DynamicMaps identity/version differs from reviewed 1.2.1 / 1.3.0 / 1.3.1.' }
     $provider = $mapAssembly.MainModule.GetType('DynamicMaps.DynamicMarkers.CorpseMarkerProvider')
     $markers = @($provider.Fields | Where-Object Name -eq '_corpseMarkers')
     if ($markers.Count -ne 1 -or !$markers[0].IsPrivate -or $markers[0].IsStatic -or

@@ -12,6 +12,13 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-12. [Forge review of the 71 whitelist entries](reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md).**
+  Six rows updated in source. No installation or native run. Keep PitFireTeam at 1.1.2 for squads.
+  From 1.1.3 the saved-companion paths bypass `ActivateBotAtPosition`. Check placement and round
+  activation before moving the review. Tarkova Cola 4.0.2 uses the 4.0.0 catalog. Before reviewing
+  4.1.3, cover the new server-side item return, review transient APEX state in Redeploy.Core and
+  isolate profile copies for its startup migration. Version differences remain advisory.
+
 - **Development, 2026-12-12 (evening): nine registered wrappers stop rerunning other registered steps; the PFT faults
   are one step. Merged into `master` (`19c21882`) and pushed, nothing installed.**
   The owner chose "A+B" of the proposal: A the four `*TeamBoxChecks`, B the five map wrappers plus registering
