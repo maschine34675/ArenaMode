@@ -1221,6 +1221,93 @@ public sealed class ArenaSessionHelperTests
         Assert.Empty(result.LogPathRewrites);
     }
 
+    // ------------------------------------------------------------------ log archive (2026-12-12)
+    // The detailed cases and their mutants are in tools/ArenaSessionLogArchiveChecks; these pin the seam in Build.
+
+    [SkippableFact]
+    public void TheNextEnterArchivesTheLogsOfTheLastSessionBeforeTheTreeIsRebuilt()
+    {
+        SkipUnlessWindows();
+        using var area = new TempArea();
+        var runtime = new FakeRuntime(area);
+        string root = area.At("session");
+        // The first tree's marker is real time: what the test writes next is newer, as the arena server's logs would be.
+        HelperServerTree.Build(runtime.Request(), 6970, root, "0.1.3", DateTime.UtcNow.AddMinutes(-10), area.Log.Add);
+        string tree = HelperServerTree.GetTreePath(root);
+        area.Write(Path.Combine(tree, "user", "logs", "spt", "arena-spt-HOST-20261211.log"), "the match");
+        area.Write(Path.Combine(tree, "user", "mods", "Solarint-SAIN-ServerMod", "logs", "sain.json"), "sain record");
+        area.Log.Clear();
+
+        // Real time again: the archive leaves out files older than the old marker only while that marker is not ahead of now.
+        DateTime second = DateTime.UtcNow;
+        var result = HelperServerTree.Build(runtime.Request(), 6970, root, "0.1.3", second, area.Log.Add);
+
+        string archive = Path.Combine(root, "logs", second.ToString(HelperSessionLogArchive.StampFormat, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(archive, result.LogArchive.ArchivePath);
+        Assert.Equal(2, result.LogArchive.FilesArchived);
+        Assert.Equal("the match", File.ReadAllText(Path.Combine(archive, "user", "logs", "spt", "arena-spt-HOST-20261211.log")));
+        Assert.Equal("sain record", File.ReadAllText(Path.Combine(archive, "user", "mods", "Solarint-SAIN-ServerMod", "logs", "sain.json")));
+        Assert.False(Directory.Exists(Path.Combine(archive, "user", "profiles")));
+        Assert.False(File.Exists(Path.Combine(tree, "user", "logs", "spt", "arena-spt-HOST-20261211.log")));
+        Assert.True(File.Exists(HelperServerTree.GetMarkerPath(root)));
+        Assert.Contains(area.Log, line => line.StartsWith("log archive: 2 log file(s) of the previous Arena session", StringComparison.Ordinal));
+    }
+
+    [SkippableFact]
+    public void AFreshSessionRootGetsNoLogArchive()
+    {
+        SkipUnlessWindows();
+        using var area = new TempArea();
+        var runtime = new FakeRuntime(area);
+        string root = area.At("session");
+
+        var result = HelperServerTree.Build(runtime.Request(), 6970, root, "0.1.3", DateTime.UtcNow, area.Log.Add);
+
+        Assert.Null(result.LogArchive.ArchivePath);
+        Assert.False(result.LogArchive.Incomplete);
+        Assert.False(Directory.Exists(Path.Combine(root, "logs")));
+        Assert.DoesNotContain(area.Log, line => line.StartsWith("log archive", StringComparison.Ordinal));
+    }
+
+    [SkippableFact]
+    public void ALogArchiveThatCannotBeWrittenNeverStopsTheEnter()
+    {
+        SkipUnlessWindows();
+        using var area = new TempArea();
+        var runtime = new FakeRuntime(area);
+        string root = area.At("session");
+        HelperServerTree.Build(runtime.Request(), 6970, root, "0.1.3", DateTime.UtcNow.AddMinutes(-5), area.Log.Add);
+        area.Write(Path.Combine(HelperServerTree.GetTreePath(root), "user", "logs", "spt", "arena.log"), "the match");
+        area.Write(Path.Combine(root, "logs"), "a plain file where the archive folder goes");
+        area.Log.Clear();
+
+        var result = HelperServerTree.Build(runtime.Request(), 6970, root, "0.1.3", DateTime.UtcNow, area.Log.Add);
+
+        Assert.NotEmpty(result.LogArchive.Problems);
+        Assert.Equal(0, result.LogArchive.FilesArchived);
+        Assert.True(File.Exists(HelperServerTree.GetMarkerPath(root)));
+        Assert.Equal("a plain file where the archive folder goes", File.ReadAllText(Path.Combine(root, "logs")));
+        Assert.Contains(area.Log, line => line.StartsWith("log archive incomplete (the session is built anyway", StringComparison.Ordinal));
+    }
+
+    [SkippableFact]
+    public void ARefusedRebuildMovesNoLogs()
+    {
+        SkipUnlessWindows();
+        using var area = new TempArea();
+        var runtime = new FakeRuntime(area);
+        string root = area.At("session");
+        HelperServerTree.Build(runtime.Request(), 6970, root, "0.1.3", DateTime.UtcNow.AddMinutes(-5), area.Log.Add);
+        string tree = HelperServerTree.GetTreePath(root);
+        area.Write(Path.Combine(tree, "user", "logs", "spt", "arena.log"), "the match");
+        area.Write(Path.Combine(tree, "user", HelperRewardTransfer.OutboxFolderName, new string('b', 32) + ".json"), "{\"receipt\":1}");
+
+        Assert.Throws<HelperException>(() => HelperServerTree.Build(runtime.Request(), 6970, root, "0.1.3", DateTime.UtcNow, area.Log.Add));
+
+        Assert.Equal("the match", File.ReadAllText(Path.Combine(tree, "user", "logs", "spt", "arena.log")));
+        Assert.False(Directory.Exists(Path.Combine(root, "logs")));
+    }
+
     // ------------------------------------------------------------------ backup.json (review 2026-10-23)
 
     private const string SptBackupJson = """

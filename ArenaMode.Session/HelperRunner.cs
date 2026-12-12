@@ -178,7 +178,7 @@ namespace ArenaMode.SessionHelper
                     if (RequestStillStands != null && !RequestStillStands()) throw new HelperException("The Arena entry request was withdrawn.");
                     offline.StopNormal(normal, Info, Path.Combine(_runtimeRoot, ArenaSessionContract.HelperLogFileName));
                 }
-                HelperTreeResult tree = HelperServerTree.Build(request, port, _runtimeRoot, _version, created, Info, offline, _log.Debug);
+                HelperTreeResult tree = HelperServerTree.Build(request, port, _runtimeRoot, _version, created, Info, offline, _log.Debug, _log.Warn);
                 _log.Info("server tree ready at " + tree.TreePath + ": " + tree.Junctions.Count + " junctions, " + tree.Mods.Count + " server mods, "
                     + "server prepatch folders (user\\patchers): " + tree.Patchers.Count + (tree.Patchers.Count == 0 ? string.Empty : " (" + string.Join(", ", tree.Patchers.ToArray()) + ")")
                     + ", " + tree.FilesCopied + " files copied, server binaries " + tree.ServerFilesCopied + " copied and " + tree.ServerFilesUnchanged + " unchanged");

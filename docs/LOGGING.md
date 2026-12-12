@@ -110,6 +110,16 @@ it for a helper run, launch with `ARENAMODE_SESSION_DEBUG=1` in its environment;
 the watchdog inherits that setting. This does not change copy/delete safety,
 profile handling or the game's separate DeveloperMode setting.
 
+The arena server of a session logs below its own tree
+(`%LOCALAPPDATA%\maschine-ArenaMode\session\server\user\logs\spt\arena-spt-*.log`, and server mods such as
+APBS in `...\server\user\mods\<mod>\logs\`), which the next `enter` rebuilds. Before it does, the helper
+moves those files to `%LOCALAPPDATA%\maschine-ArenaMode\session\logs\<UTC stamp>\` (paths below the tree
+kept; the newest 10 sessions and 100 MB at most, 32 MB per file; unchanged copies of the installation's
+mod logs left out) and says so in one Info line of
+`helper.log`; an incomplete archive is a Warning and never stops the session. So the logs of the last
+session are still in the tree, those of the sessions before it in the archive. Details:
+[ARENA-SESSION-20261021.md](ARENA-SESSION-20261021.md), section 6, step 3, "Log archive".
+
 Every dialog of the helper has the same shape: what happened in plain words;
 whether the profile was changed, claimed ("Your profile was not changed.") only for
 a refusal the normal server said it can continue from or a failure before that

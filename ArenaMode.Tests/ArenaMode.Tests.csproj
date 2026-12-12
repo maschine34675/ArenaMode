@@ -90,6 +90,7 @@
   <ItemGroup>
     <Compile Include="..\ArenaMode.Session\SessionLogic.cs" Link="SessionHelper\SessionLogic.cs" />
     <Compile Include="..\ArenaMode.Session\SessionFileSystem.cs" Link="SessionHelper\SessionFileSystem.cs" />
+    <Compile Include="..\ArenaMode.Session\SessionLogArchive.cs" Link="SessionHelper\SessionLogArchive.cs" />
     <Compile Include="..\ArenaMode.Session\RewardTransfer.cs" Link="SessionHelper\RewardTransfer.cs" />
     <Compile Include="..\ArenaMode.Session\RewardControlTransfer.cs" Link="SessionHelper\RewardControlTransfer.cs" />
     <Compile Include="..\ArenaMode.Session\RewardReturn.cs" Link="SessionHelper\RewardReturn.cs" />

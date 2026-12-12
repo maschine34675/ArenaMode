@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Offline checks of the Arena session helper's log archive (docs/ARENA-SESSION-20261021.md, section 6, step 3,
+    "Log archive"). Links the helper's file-system sources unchanged; Verify.ps1 swaps one of the two sources named
+    by a property below for a mutated copy. Never built or run against a game installation: Verify.ps1 passes the
+    no-deploy properties, and the program works only in its own folder below %TEMP%.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LogArchiveSource Condition="'$(LogArchiveSource)' == ''">../../ArenaMode.Session/SessionLogArchive.cs</LogArchiveSource>
+    <FileSystemSource Condition="'$(FileSystemSource)' == ''">../../ArenaMode.Session/SessionFileSystem.cs</FileSystemSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(LogArchiveSource)" Link="Production/SessionLogArchive.cs" />
+    <Compile Include="$(FileSystemSource)" Link="Production/SessionFileSystem.cs" />
+    <Compile Include="../../ArenaMode.Session/SessionLogic.cs" Link="Production/SessionLogic.cs" />
+    <Compile Include="../../ArenaMode.Session/RewardTransfer.cs" Link="Production/RewardTransfer.cs" />
+    <Compile Include="../../ArenaMode.Session/RewardControlTransfer.cs" Link="Production/RewardControlTransfer.cs" />
+    <Compile Include="../../ArenaMode.Session/RewardReturn.cs" Link="Production/RewardReturn.cs" />
+    <Compile Include="../../ArenaMode.Session/HelperOfflineSession.cs" Link="Production/HelperOfflineSession.cs" />
+    <Compile Include="../../ArenaMode.Session/HelperProcesses.cs" Link="Production/HelperProcesses.cs" />
+    <Compile Include="../../ArenaMode.Shared/Session/ArenaMiniJson.cs" Link="Production/ArenaMiniJson.cs" />
+    <Compile Include="../../ArenaMode.Shared/Session/ArenaWhitelistPolicy.cs" Link="Production/ArenaWhitelistPolicy.cs" />
+    <Compile Include="../../ArenaMode.Shared/Session/ArenaWhitelistDecision.cs" Link="Production/ArenaWhitelistDecision.cs" />
+    <Compile Include="../../ArenaMode.Shared/Session/ArenaSessionContract.cs" Link="Production/ArenaSessionContract.cs" />
+  </ItemGroup>
+</Project>
