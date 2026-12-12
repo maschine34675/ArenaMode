@@ -865,9 +865,9 @@ Parallel steps and mutants (`-Parallel`, `tools/ArenaVerificationWorkers.ps1`, `
   same shape. Measured on the same 2026-12-12 selection (`-ChangedSince 5b656aa3 -NoCache`, six workers): the four
   `*TeamBoxChecks` 261 to 288 s instead of 785 to 797 s, EquatorMapChecks 85 s instead of 214 to 288 s, the PFT
   integration 56 s instead of about 262 s; the filtered runs take 1 s of test time (633 to 676, 624 and 192 tests).
-  All steps together about 8 900 s instead of 11 480 to 11 736 s, the pass 24.6 min instead of 33.6 to 34.8 min (six
-  steps of it failed early on fixtures the fresh worktree lacked and are counted at their usual length in the sum, not
-  in the wall time). The runner's own step was not faster (270 s; 257 to 392 s in the passes before). Scripts that are not steps still run the whole suite (ApbsCompatibilityChecks, Bowl- and
+  All steps together about 9 000 s instead of 11 480 to 11 736 s, the pass 24.6 min instead of 33.6 to 34.8 min (six
+  steps of it failed early on fixtures the fresh worktree lacked; the sum counts them at their length in the rerun,
+  1 110 s, the wall time does not). The runner's own step was not faster (270 s; 257 to 392 s in the passes before). Scripts that are not steps still run the whole suite (ApbsCompatibilityChecks, Bowl- and
   ChopShopTeamBoxChecks, CustomsContourChecks:Integration, CustomsAreaRefreshChecks/Verify-Server.ps1, the
   `*-Regression(s).ps1` of ArenaPickup-, Assist- and ArenaLightingChecks, TdmMatchChecks/Run-Regressions.ps1,
   TeamDeathmatchChecks/Verify-ExistingModes.ps1, WeaponLaserIntegrationChecks, `Verify-EntryRestartHardening.ps1`,
