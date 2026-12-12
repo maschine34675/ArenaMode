@@ -133,8 +133,8 @@ versions that differ are still attempted in direct play and new private sessions
 the tooltip/log advisory does not exclude them. Identity, dependencies, deny
 rules and mandatory protection/API checks still apply.
 
-For squad play, use **PitFireTeam 1.1.2**. Versions 1.1.3 and 1.1.4 bypass Arena's
-companion spawn hooks. For **Tarkova Cola**, stay on **4.0.2** or an earlier reviewed
+For squad play, use **PitFireTeam 1.1.4** on both client and server. Arena also supports
+the earlier spawn flow through 1.1.2. For **Tarkova Cola**, stay on **4.0.2** or an earlier reviewed
 build. Arena does not yet cover the new item return path in 4.1.3. On standalone SPT,
 use HUD Breakout 1.4.2 without its separate `HudBreakout-FikaPatch.dll`.
 [Version review and known issues](docs/reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md).

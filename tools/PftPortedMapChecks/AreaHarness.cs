@@ -106,6 +106,87 @@ static class AreaHarness
         object[] resetRaw={creator,profile,null};
         Check(!(bool)Method("CreatePrefix").Invoke(null,resetRaw),"reset still blocks same creator delayed raw call");
     }
+    static void SavedSpawns()
+    {
+        var harmony=new Harmony();
+        Method("ConfigureSavedFollowers").Invoke(null,[harmony,typeof(pitTeam.Patches.BotsControllerPatch),
+            typeof(pitTeam.Components.pitAIBossPlayer),typeof(BotCreatorClient).GetMethod("CreateBot")]);
+        Check(harmony.Prefix.Name=="SavedCreatePrefix","modern dispatch binds the creator callback");
+        void Prepare(bool runtime=true)
+        {
+            Fresh();
+            PitFireTeamRoundLifecycle.Settled=0;
+            PitFireTeamRoundLifecycle.Round=new();
+            PitFireTeamRoundLifecycle.Runtime=runtime?profile:null;
+            PitFireTeamCompat.RoundTransitionActive=runtime;
+            controller.BotSpawner._inSpawnProcess=3; // unrelated pending spawns
+        }
+        (bool proceed,object[] args) Dispatch(CancellationToken token=default)
+        {
+            object[] a={true,controller,creator,new BotCreationData(),profile,new PositionNote(new(),0,false),
+                new BotZone(),pitTeam.Modules.BossPlayers.Boss,token,null,null};
+            return ((bool)Method("SavedPrefix").Invoke(null,a),a);
+        }
+        (bool proceed,Action<BotOwner> arrive) Create(object[] a,CancellationTokenSource cts,PositionNote wrong=null)
+        {
+            Action<BotOwner> cb=_=>{native++;controller.BotSpawner._inSpawnProcess--;};
+            controller.BotSpawner._inSpawnProcess++;
+            object[] p={creator,profile,wrong??a[5],cb,cts.Token,null};
+            return ((bool)Method("SavedCreatePrefix").Invoke(null,p),(Action<BotOwner>)p[3]);
+        }
+        void Finish(object[] a)
+        {
+            object[] p={Task.CompletedTask,a[10]};
+            Method("SavedPostfix").Invoke(null,p);
+            ((Task)p[0]).GetAwaiter().GetResult();
+        }
+        foreach(bool runtime in new[]{false,true})
+        foreach(bool bounded in new[]{false,true})
+        {
+            Prepare(runtime);
+            if(!bounded) ArenaAreaRuntime.CurrentArea=null;
+            var (ok,a)=Dispatch();
+            Check(ok&&controller.BotSpawner._inSpawnProcess==3,"saved admission before native yield owns no charge");
+            Check(((PositionNote)a[5]).CorePointId==(bounded?77:0),"saved marker applied only in bounded space");
+            if(!runtime&&!bounded){Check(a[10]==null,"normal full-map initial spawn unchanged");continue;}
+            using var linked=CancellationTokenSource.CreateLinkedTokenSource((CancellationToken)a[8]);
+            var (go,arrive)=Create(a,linked);
+            Check(go&&a[10]!=null,"saved spawn reaches exact raw creator");
+            Check(PitFireTeamAreaSpawns.TryGetInitialSpawnToken(game,world,profile,out var token)==!runtime
+                && (runtime||token==linked.Token),"only first-round raw players use canonical cancellation guard");
+            Check(!PitFireTeamAreaSpawns.TryGetInitialSpawnToken(game,new GameWorld(),profile,out _),"foreign world ignored");
+            var body=Body();arrive(body);arrive(body);
+            Check(native==1&&PitFireTeamRoundLifecycle.Settled==0,"callback alone cannot settle registration");
+            Finish(a);
+            Check(PitFireTeamRoundLifecycle.Settled==(runtime?1:0)&&ArenaAreaRuntime.Disposals==(bounded?1:0)
+                &&controller.BotSpawner._inSpawnProcess==3,"saved completion has one placement and native settlement");
+        }
+        Prepare(false);PitFireTeamCompat.TeamArenaActive=false;
+        Check(Dispatch().args[10]==null&&ArenaAreaRuntime.Reservations==0,"ordinary PFT dispatch stays native");
+        Prepare(false);ArenaAreaRuntime.HavePoint=false;
+        Check(!Dispatch().proceed&&controller.BotSpawner._inSpawnProcess==3,"marker rejection does not debit an unrelated bot");
+        Prepare();var d=Dispatch().args;Finish(d);
+        Check(PitFireTeamRoundLifecycle.Rejected==1&&ArenaAreaRuntime.Disposals==1,"native early return cannot stand for a callback");
+        Prepare();d=Dispatch().args;using var aborted=new CancellationTokenSource();
+        Create(d,aborted).arrive(Body());aborted.Cancel();Finish(d);
+        Check(PitFireTeamRoundLifecycle.Settled==0&&PitFireTeamRoundLifecycle.Rejected==1,
+            "native swallowed registration error cannot settle the next round");
+        Prepare();d=Dispatch().args;PitFireTeamRoundLifecycle.Round.Cancel();
+        Check(((CancellationToken)d[8]).IsCancellationRequested,"round revocation reaches native spawn");Finish(d);
+        Prepare();using var upstream=new CancellationTokenSource();d=Dispatch(upstream.Token).args;upstream.Cancel();
+        Check(((CancellationToken)d[8]).IsCancellationRequested,"existing PFT cancellation retained");Finish(d);
+        Prepare(false);d=Dispatch().args;PitFireTeamAreaSpawns.Reset();
+        using var late=new CancellationTokenSource();
+        Check(!Create(d,late).proceed&&controller.BotSpawner._inSpawnProcess==4,"revoked yield cannot create or charge twice");
+        Finish(d);
+        Prepare();d=Dispatch().args;
+        Check(!Create(d,late,new PositionNote(new(),77,false)).proceed,"substituted position rejected");Finish(d);
+        Prepare();d=Dispatch().args;var arrival=Create(d,late).arrive;ArenaAreaRuntime.Accept=false;
+        var rejected=Body();arrival(rejected);Finish(d);
+        Check(native==0&&rejected.Retired==1&&controller.BotSpawner._inSpawnProcess==4,
+            "failed saved placement leaves counter ownership with PFT");
+    }
+
     public static int Run()
     {
         PitFireTeamAreaSpawns.Configure(typeof(AreaHarness).Assembly,new Harmony());
@@ -161,6 +242,7 @@ static class AreaHarness
         Fresh();profile.AccountId="foreign";(ok,args)=Begin();Check(ok&&ArenaAreaRuntime.Reservations==0,"unrelated profile untouched");
         Fresh();ArenaAreaRuntime.CurrentArea=null;(ok,args)=Begin();Check(ok&&ArenaAreaRuntime.Reservations==0,"full map untouched");
         RepeatedRaids();
+        SavedSpawns();
         Fresh();PitFireTeamAreaSpawns.Reset();
         Console.WriteLine($"PFT bounded native-hook harness: {assertions} assertions.");
         return assertions;

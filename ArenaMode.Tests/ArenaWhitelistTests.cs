@@ -378,7 +378,7 @@ public sealed class ArenaWhitelistTests
             ("com.maschine.StashFilter", "StashFilter", ArenaWhitelistTier.Mod, "1.1.0", null),
             ("com.maschine.SurroundAudio", "SurroundAudio", ArenaWhitelistTier.Mod, "1.0.0", null),
             ("com.maschine.UnloadAllMagazines", "UnloadAllMagazines", ArenaWhitelistTier.Mod, "2.2.1", null),
-            ("xyz.pit.fireteam", "PitFireTeam", ArenaWhitelistTier.Mod, "1.1.2", "1.1.2"),
+            ("xyz.pit.fireteam", "PitFireTeam", ArenaWhitelistTier.Mod, "1.1.4", "1.1.4"),
             ("com.mpstark.dynamicmaps", "DynamicMaps", ArenaWhitelistTier.Mod, "1.3.1", "1.3.1"),
             ("com.tyfon.uifixes", "UIFixes", ArenaWhitelistTier.Mod, "6.0.4", "6.0.4"),
             ("com.wtt.commonlib", "WTT-CommonLib", ArenaWhitelistTier.Mod, "3.0.8", "3.0.8"),
@@ -450,11 +450,13 @@ public sealed class ArenaWhitelistTests
     }
 
     [Theory]
-    [InlineData("xyz.pit.fireteam", "1.1.2", false)]
-    [InlineData("xyz.pit.fireteam", "1.1.2.0", false)]
+    [InlineData("xyz.pit.fireteam", "1.1.2", true)]
+    [InlineData("xyz.pit.fireteam", "1.1.2.0", true)]
     [InlineData("xyz.pit.fireteam", "1.1.2.1", true)]
     [InlineData("xyz.pit.fireteam", "1.1.3", true)]
-    [InlineData("xyz.pit.fireteam", "1.1.4", true)]
+    [InlineData("xyz.pit.fireteam", "1.1.4", false)]
+    [InlineData("xyz.pit.fireteam", "1.1.4.0", false)]
+    [InlineData("xyz.pit.fireteam", "1.1.5", true)]
     [InlineData("xyz.pit.fireteam", "1.1.1", true)]
     [InlineData("xyz.pit.fireteam", "1.0.0", true)]
     [InlineData("com.tarkovacola.server", "4.0.2", false)]

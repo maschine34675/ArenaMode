@@ -25,6 +25,7 @@ namespace Comfort.Common
 }
 namespace EFT
 {
+    public enum EPlayerSide { Usec }
     public enum GameStatus { Stopped, Running, Started, Stopping, SoftStopping }
     public class AbstractGame { }
     public interface IBotGame { BotsController BotsController {get;} }
@@ -48,6 +49,7 @@ public class BotCreatorClient
     public EFT.LocalGame _game;
     public Task CreateBot(EFT.Profile profile,PositionNote position,Action<EFT.BotOwner> callback,bool local,CancellationToken token)=>Task.CompletedTask;
 }
+public class BotCreationData {}
 public class BotZone {}
 public class BotsGroup {}
 public class PositionNote(UnityEngine.Vector3 position,int core,bool used)
@@ -90,6 +92,18 @@ namespace ArenaMode.Compat
     {
         public static EFT.Profile Runtime;
         public static int Rejected;
+        public static int Settled;
+        public static CancellationTokenSource Round;
+        public static bool BeginSavedFollower(BotsController controller,BotCreatorClient creator,BotCreationData data,
+            EFT.Profile p,object leader,out CancellationToken round)
+        {
+            round=ReferenceEquals(p,Runtime)?Round.Token:default;
+            return !round.IsCancellationRequested;
+        }
+        public static bool BindSavedFollower(EFT.Profile p,BotCreatorClient creator,ref Action<EFT.BotOwner> callback)
+            =>ReferenceEquals(p,Runtime)&&!Round.IsCancellationRequested;
+        public static void CompleteSavedFollower(EFT.Profile p,EFT.BotOwner body)
+        {if(ReferenceEquals(p,Runtime)&&ReferenceEquals(body.Profile,p))Settled++;}
         public static bool IsCurrentBoundedActivation(EFT.Profile p,BotCreatorClient c)=>ReferenceEquals(p,Runtime);
         public static bool RejectBoundedActivation(EFT.Profile p,EFT.BotOwner body,string reason)
         {
@@ -147,11 +161,15 @@ namespace pitTeam.Patches
         private AICorePoint GetClosestCorePoint(BotsController controller,UnityEngine.Vector3 position)=>throw new InvalidOperationException("native sentinel");
         private Task<bool> ActivateBotAtPosition(BotCreatorClient c,EFT.Profile p,PositionNote position,BotZone zone,
             bool group,Func<EFT.BotOwner,BotZone,BotsGroup> action,Action<EFT.BotOwner> callback,CancellationToken token)=>Task.FromResult(true);
+        private static Task SpawnSavedFollower(BotsController controller,BotCreatorClient creator,BotCreationData data,
+            EFT.Profile profile,PositionNote position,BotZone zone,pitTeam.Components.pitAIBossPlayer leader,
+            EFT.EPlayerSide side,bool nativeGroup,Func<EFT.BotOwner,BotZone,BotsGroup> getGroup,
+            Func<EFT.BotOwner,pitTeam.Components.BotFollowerPlayer> attach,CancellationToken cancellationToken)=>Task.CompletedTask;
     }
     public static class BotsEventsControllerSpawnPatch
     {public static int Calls; public static void SpawnFollowers()=>Calls++;}
 }
 namespace pitTeam.Components
-{public class pitAIBossPlayer {public EFT.Player realPlayer; public BotsController _botsController;}}
+{public class pitAIBossPlayer {public EFT.Player realPlayer; public BotsController _botsController;} public class BotFollowerPlayer {}}
 namespace pitTeam.Modules
 {public static class BossPlayers {public static pitTeam.Components.pitAIBossPlayer Boss;public static pitTeam.Components.pitAIBossPlayer GetBoss(string id)=>Boss;}}

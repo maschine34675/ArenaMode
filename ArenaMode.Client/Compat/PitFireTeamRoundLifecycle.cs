@@ -216,6 +216,7 @@ internal static class PitFireTeamRoundLifecycle
         public BotOwner Body { get; set; }
         public RawPlayerCreationState RawPlayerCreation { get; set; }
         public bool CallbackCompleted { get; set; }
+        public bool NativeOwnsCharge { get; set; }
         public int CounterSettled;
     }
 
@@ -1743,7 +1744,7 @@ internal static class PitFireTeamRoundLifecycle
             }
         }
 
-        // PFT increments immediately before each private activation call. Its
+        // Legacy PFT increments immediately before each private activation call. Its
         // detached BotCreator callback is the only normal decrement. Cancellation
         // can suppress that callback, so Arena settles only invocations whose
         // wrapped PFT callback has not already settled the same counter.
@@ -2822,6 +2823,15 @@ internal static class PitFireTeamRoundLifecycle
         if (string.IsNullOrWhiteSpace(profileId))
             return;
 
+        if (__result != null && PitFireTeamAreaSpawns.TryGetInitialSpawnToken(__instance, gw, profile, out var token))
+        {
+            __result = ObserveInitialSavedPlayer(__result, token, new RawPlayerCreationState
+            {
+                World = gw, Profile = profile, LocalBots = _localGameBotsField?.GetValue(__instance) as IDictionary
+            });
+            return;
+        }
+
         RawPlayerCreationState rawState;
         string problem = string.Empty;
         lock (StateLock)
@@ -3188,6 +3198,19 @@ internal static class PitFireTeamRoundLifecycle
         return true;
     }
 
+    // LocalGame may register a canonical companion after PFT aborted its spawn.
+    // EFT skips BotOwner creation on cancellation, so no callback can retire it.
+    private static async Task<LocalPlayer> ObserveInitialSavedPlayer(Task<LocalPlayer> task,
+        CancellationToken token, RawPlayerCreationState state)
+    {
+        var player = await task;
+        if (!token.IsCancellationRequested) return player;
+        if (player != null && !player.IsYourPlayer && player.AIData?.BotOwner == null
+            && ReferenceEquals(player.Profile, state.Profile) && ReferenceEquals(player.GameWorld, state.World))
+            RetireLeasedRawLocalPlayer(state, player, "initial saved follower cancelled before activation");
+        return null;
+    }
+
     private static void RetireLeasedRawLocalPlayer(
         RawPlayerCreationState state,
         LocalPlayer player,
@@ -3420,6 +3443,79 @@ internal static class PitFireTeamRoundLifecycle
         }
     }
 
+    // PFT 1.1.3+ enters this seam synchronously during release of our
+    // BotCreationData task, then yields BEFORE charging the spawner. Only
+    // remapped round identities belong to this lifecycle. Their lease token
+    // also distinguishes them from canonical (first round) companions.
+    internal static bool BeginSavedFollower(BotsController controller, BotCreatorClient creator,
+        BotCreationData data, Profile profile, object leader, out CancellationToken round)
+    {
+        round = default;
+        string id = profile?.ProfileId?.Trim();
+        lock (StateLock)
+        {
+            if (string.IsNullOrEmpty(id) || !HistoricalRuntimeProfileIds.Contains(id))
+                return true;
+            FollowerSpawnLease lease = _spawnLease;
+            if (lease == null || lease.Revoked || !lease.ProfilesById.TryGetValue(id, out Profile expected))
+                return false;
+
+            var released = lease.BotCreationInvocation?.Completion.Task;
+            if (!TryValidateBotCreationLeaseIdentityUnsafe(lease, out string reason)
+                || !ReferenceEquals(controller, lease.Controller) || !ReferenceEquals(leader, lease.Boss)
+                || !ReferenceEquals(creator, lease.Spawner._botCreator) || !ReferenceEquals(profile, expected)
+                || released?.Status != TaskStatus.RanToCompletion || !ReferenceEquals(data, released.Result)
+                || !lease.StartedProfileIds.Add(id))
+            {
+                FailUnsafe($"PFT saved follower {id} has a duplicate or invalid round binding: {reason}");
+                return false;
+            }
+
+            var invocation = new SpawnInvocationState
+            {
+                Lease = lease, ProfileId = id, Spawner = lease.Spawner, NativeOwnsCharge = true
+            };
+            lease.InvocationsByProfileId.Add(id, invocation);
+            HistoricalSpawnRecords[id].Invocation = new WeakReference<SpawnInvocationState>(invocation);
+            round = lease.Cancellation.Token;
+            return true;
+        }
+    }
+
+    internal static bool BindSavedFollower(Profile profile, BotCreatorClient creator, ref Action<BotOwner> callback)
+    {
+        lock (StateLock)
+        {
+            var lease = _spawnLease;
+            if (lease == null || !lease.InvocationsByProfileId.TryGetValue(profile.ProfileId, out var state)
+                || !state.NativeOwnsCharge || !ReferenceEquals(lease.ProfilesById[state.ProfileId], profile)
+                || !TryValidateSpawnLeaseUnsafe(lease, lease.PatchInstance, creator, out _))
+                return false;
+            var original = callback;
+            callback = owner => OnLeasedFollowerActivated(state, original, owner);
+            return true;
+        }
+    }
+
+    internal static void CompleteSavedFollower(Profile profile, BotOwner body)
+    {
+        lock (StateLock)
+        {
+            var lease = _spawnLease;
+            if (lease == null || lease.Revoked || !lease.InvocationsByProfileId.TryGetValue(profile.ProfileId, out var state)
+                || !state.NativeOwnsCharge || !ReferenceEquals(lease.ProfilesById[state.ProfileId], profile))
+                return;
+            if (!TryValidateBotCreationLeaseIdentityUnsafe(lease, out string reason)
+                || body == null || !ReferenceEquals(body, state.Body) || !ReferenceEquals(body.Profile, profile)
+                || !state.CallbackCompleted || Volatile.Read(ref state.CounterSettled) != 1)
+            {
+                FailUnsafe($"PFT saved follower {state.ProfileId} failed registration: {reason}");
+                return;
+            }
+            lease.SettledProfileIds.Add(state.ProfileId);
+        }
+    }
+
     private static void ActivateBotAtPositionPostfix(
         ref Task<bool> __result,
         SpawnInvocationState __state)
@@ -3500,6 +3596,8 @@ internal static class PitFireTeamRoundLifecycle
                     new[] { state.ProfileId },
                     state.Lease,
                     owner);
+                if (!ReferenceEquals(_spawnLease, state.Lease) || state.Lease.Revoked)
+                    return;
                 FailUnsafe(
                     "PFT delivered a runtime follower after its exact Arena lease became invalid: "
                     + (string.IsNullOrWhiteSpace(leaseProblem)
@@ -3520,6 +3618,9 @@ internal static class PitFireTeamRoundLifecycle
             }
             catch (Exception ex)
             {
+                // Saved spawns abort their own published actor and balance the
+                // counter in finally. Let PFT see the original callback error.
+                if (state.NativeOwnsCharge) throw;
                 int counterAfterFailure = state.Spawner._inSpawnProcess;
                 if (counterAfterFailure < counterBeforeCallback)
                     Interlocked.Exchange(ref state.CounterSettled, 1);
@@ -3543,6 +3644,8 @@ internal static class PitFireTeamRoundLifecycle
             }
             else
             {
+                if (state.NativeOwnsCharge)
+                    throw new InvalidOperationException("PFT saved follower callback left its spawn charge outstanding.");
                 // Exact PFT 0.10.0 normally decrements in ActivateBotCallback.
                 // If it returned without doing so, Arena owns the one settlement.
                 SettleSpawnCounterUnsafe(state);
@@ -3640,7 +3743,7 @@ internal static class PitFireTeamRoundLifecycle
 
     private static void SettleSpawnCounterUnsafe(SpawnInvocationState state)
     {
-        if (state == null
+        if (state == null || state.NativeOwnsCharge
             || Interlocked.Exchange(ref state.CounterSettled, 1) != 0
             || state.Spawner == null)
         {
@@ -4026,7 +4129,9 @@ internal static class PitFireTeamRoundLifecycle
         {
             foreach (var pair in lease.ObservedBodiesByProfileId)
             {
-                if (targets.Contains(pair.Key) && pair.Value != null)
+                if (targets.Contains(pair.Key) && pair.Value != null
+                    && pair.Value.BotState != EBotState.Disposed
+                    && string.Equals(pair.Value.ProfileId, pair.Key, StringComparison.OrdinalIgnoreCase))
                     bodies.Add(pair.Value);
             }
 
@@ -4098,6 +4203,7 @@ internal static class PitFireTeamRoundLifecycle
         {
             try
             {
+                if (bot == null || bot.BotState == EBotState.Disposed) continue;
                 RetireRevokedRuntimeBodyUnsafe(bot, lease);
             }
             catch (Exception ex)
@@ -4153,6 +4259,10 @@ internal static class PitFireTeamRoundLifecycle
         Player player = bot.GetPlayer;
         bool publishedBySpawner = controller?.Bots?.BotOwners?.Any(candidate =>
             ReferenceEquals(candidate, bot)) == true;
+        // ActivateBotCallback can have queued the owner for the next update.
+        // Do not return an actor to the pool while it is still queued.
+        if (controller?.Bots?._botsToAdd?.Remove(bot) == true)
+            publishedBySpawner = true;
 
         if (publishedBySpawner && bot.LeaveData != null)
         {

@@ -35,6 +35,21 @@ Assembly pft = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(ser
 int checks = 0;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); checks++; }
 Version version = pft.GetName().Version!;
+// Newer metadata inherits from SPT's web component. Read its initialized
+// identity without loading the web host into the persistence fixture.
+using (var server = Mono.Cecil.AssemblyDefinition.ReadAssembly(pft.Location))
+{
+    var constructor = server.MainModule.GetType("pitTeam.Server.PitFireTeamServerMetadata")
+        .Methods.Single(m => m.IsConstructor && !m.IsStatic && !m.HasParameters);
+    Mono.Cecil.Cil.Instruction Store(string property) => constructor.Body.Instructions.Single(i =>
+        i.OpCode.Code == Mono.Cecil.Cil.Code.Stfld && i.Operand is Mono.Cecil.FieldReference field
+        && field.Name == $"<{property}>k__BackingField");
+    var semanticVersion = Store("Version").Previous;
+    Check(Store("ModGuid").Previous.Operand as string == "xyz.pit.fireteam"
+        && semanticVersion.Operand is Mono.Cecil.MethodReference { DeclaringType.FullName: "SemanticVersioning.Version" }
+        && semanticVersion.Previous.Previous.Operand as string == version.ToString(3),
+        "Released PFT server metadata must identify the same GUID and assembly version.");
+}
 await ClientContractChecks.Verify(Path.Combine(release, "BepInEx/plugins/pitFireTeam/pitFireTeam.dll"), version, Check);
 PitFireTeamDynamicPersistencePatches.TryEnable();
 Check(PitFireTeamDynamicPersistencePatches.ProtectionReady, PitFireTeamDynamicPersistencePatches.IncompatibilityReason);
@@ -180,7 +195,7 @@ foreach (string mutation in new[] { "missing-create", "changed-create-result", "
     }
     context.Unload();
 }
-Console.WriteLine($"PFT_100_CONTRACTS_VERIFIED ({checks} assertions; exact release DLL, production-linked patches; no live profile or gameplay test)");
+Console.WriteLine($"PFT_100_CONTRACTS_VERIFIED ({checks} assertions; PFT {version}, production-linked patches; no live profile or gameplay test)");
 
 static void VerifyCompanionProtection(Assembly pft, Action<bool, string> check)
 {
@@ -201,7 +216,7 @@ static void VerifyCompanionProtection(Assembly pft, Action<bool, string> check)
     HashSet<string> Read() => (HashSet<string>)snapshot.Invoke(null, [id])!;
 
     register.Invoke(service, [id, companion, new HashSet<string> { "keep", "drop" }]);
-    check(Read().SetEquals(["keep", "drop"]), "Ordinary 1.1.2 companion registration remains active.");
+    check(Read().SetEquals(["keep", "drop"]), "Ordinary companion registration remains active.");
     ArenaContext.Sessions.Protection.BeginArmed(profile, TimeSpan.FromMinutes(1));
     ArenaContext.Sessions.State = ArenaSessionState.Armed;
     try

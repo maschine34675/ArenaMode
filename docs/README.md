@@ -18,6 +18,7 @@ Marks in the lists below: *(superseded)* means a newer document replaces this on
 
 ## Living references
 
+- [PitFireTeam 1.1.3 and 1.1.4 saved companions, placement and round transitions](reports/2026-12/PITFIRETEAM-114-20261212.md)
 - [Forge whitelist review of all 71 entries, including the PitFireTeam and Tarkova Cola issues](reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md)
 
 - [Cola 4 / FOV 5 / Common Lib body fixes: standalone and Arena native verification](reports/2026-11/COLA-FOV-NATIVE-20261122.md)

@@ -16,7 +16,7 @@ namespace ArenaMode.Compat;
 
 /// <summary>Defers native PFT startup until bounded navigation is ready and leases
 /// real connected markers for each authenticated companion, including later rounds.</summary>
-internal static class PitFireTeamAreaSpawns
+internal static partial class PitFireTeamAreaSpawns
 {
     private static MethodInfo _spawnFollowers, _getBoss;
     private static FieldInfo _controller, _bossPlayer, _bossController, _spawnedPlayers;
@@ -54,6 +54,7 @@ internal static class PitFireTeamAreaSpawns
         internal bool Runtime, Revoked, Completed, CounterSettled;
         internal BotOwner Body;
         internal BotOwner RetiredBody;
+        internal SavedDispatch Saved;
     }
 
     internal static void Configure(Assembly assembly, Harmony harmony)
@@ -82,14 +83,19 @@ internal static class PitFireTeamAreaSpawns
             throw new InvalidOperationException("PFT bounded companion spawn contract changed.");
         harmony.Patch(_spawnFollowers, prefix: new HarmonyMethod(typeof(PitFireTeamAreaSpawns),
             explicitRoster ? nameof(DeferAsyncPrefix) : nameof(DeferPrefix)));
+        var create = typeof(BotCreatorClient).GetMethod(nameof(BotCreatorClient.CreateBot),
+            new[] { typeof(Profile), typeof(PositionNote), typeof(Action<BotOwner>), typeof(bool), typeof(CancellationToken) });
+        if (create?.ReturnType != typeof(Task)) throw new MissingMethodException("BotCreatorClient.CreateBot contract changed.");
+        if (assembly.GetName().Version >= ArenaMode.Shared.PitFireTeamVersions.SavedFollowerVersion)
+        {
+            ConfigureSavedFollowers(harmony, patch, boss, create);
+            return;
+        }
         // The existing round lifecycle prefix validates/remaps runtime profiles
         // first. A rejected native call must not acquire a second placement lease.
         harmony.Patch(activate,
             prefix: new HarmonyMethod(typeof(PitFireTeamAreaSpawns), nameof(ActivatePrefix)) { priority = Priority.Last },
             postfix: new HarmonyMethod(typeof(PitFireTeamAreaSpawns), nameof(ActivatePostfix)) { priority = Priority.Last });
-        var create = typeof(BotCreatorClient).GetMethod(nameof(BotCreatorClient.CreateBot),
-            new[] { typeof(Profile), typeof(PositionNote), typeof(Action<BotOwner>), typeof(bool), typeof(CancellationToken) });
-        if (create?.ReturnType != typeof(Task)) throw new MissingMethodException("BotCreatorClient.CreateBot contract changed.");
         harmony.Patch(create, prefix: new HarmonyMethod(typeof(PitFireTeamAreaSpawns), nameof(CreatePrefix)));
     }
 
@@ -196,36 +202,16 @@ internal static class PitFireTeamAreaSpawns
         var state = new Arrival { Raid = raid, Profile = profile, Creator = botCreator,
             Spawner = raid.Controller.BotSpawner, Runtime = runtime };
         __state = state;
-        var ledger = CreatorLedgers.GetValue(botCreator, _ => new CreatorLedger());
-        string admissionProblem = OnActivate == null ? "native companion callback is missing"
-            : !runtime && !ledger.InitialIds.Add(profile.ProfileId) ? "companion identity was already dispatched by this raid's creator"
-            : !runtime && ledger.RawLeases.TryGetValue(profile, out _) ? "companion profile already has a raw creation lease for this raid's creator"
-            : null;
-        if (admissionProblem != null)
+        if (!Reserve(state, OnActivate != null, true, ref position, ref zone))
         {
-            Reject(state, null, admissionProblem);
             __result = Task.FromResult(false);
             return false;
         }
-        if (!ArenaAreaRuntime.TryReserveCompanionSpawn(out var pickedZone, out var point, out var placement))
-        {
-            Reject(state, null, "no distinct safe companion marker is available");
-            __result = Task.FromResult(false);
-            return false;
-        }
-        state.Placement = placement;
-        if (!runtime) ledger.RawLeases.Add(profile, state);
-        Arrivals.Add(state);
-        position = new PositionNote(point.Position, point.CorePointId, false);
-        zone = pickedZone;
         var original = OnActivate;
         OnActivate = owner =>
         {
             if (state.Completed && ReferenceEquals(state.Body, owner)) return;
-            if (state.Revoked || state.Completed || !Current(state.Raid) || owner == null
-                || !ReferenceEquals(owner.Profile, profile) || owner.GetPlayer == null
-                || !ReferenceEquals(owner.GetPlayer.GameWorld, state.Raid.World)
-                || !state.Placement.Accept(owner.GetPlayer))
+            if (!Accept(state, owner))
             { Reject(state, owner, "companion arrival lost its exact bounded placement lease"); return; }
             state.Body = owner;
             state.Completed = true;
@@ -247,6 +233,46 @@ internal static class PitFireTeamAreaSpawns
             }
             finally { state.Placement.Dispose(); Arrivals.Remove(state); }
         };
+        return true;
+    }
+
+    private static bool Reserve(Arrival state, bool hasCallback, bool bounded,
+        ref PositionNote position, ref BotZone zone)
+    {
+        var ledger = CreatorLedgers.GetValue(state.Creator, _ => new CreatorLedger());
+        var profile = state.Profile;
+        bool trackRaw = !state.Runtime || state.Saved != null;
+        string problem = !hasCallback ? "native companion callback is missing"
+            : !state.Runtime && !ledger.InitialIds.Add(profile.ProfileId) ? "companion identity was already dispatched by this raid's creator"
+            : trackRaw && ledger.RawLeases.TryGetValue(profile, out _) ? "companion profile already has a raw creation lease for this raid's creator"
+            : null;
+        if (problem != null)
+        {
+            Reject(state, null, problem);
+            return false;
+        }
+        if (bounded)
+        {
+            if (!ArenaAreaRuntime.TryReserveCompanionSpawn(out var pickedZone, out var point, out var placement))
+            {
+                Reject(state, null, "no distinct safe companion marker is available");
+                return false;
+            }
+            state.Placement = placement;
+            position = new PositionNote(point.Position, point.CorePointId, false);
+            zone = pickedZone;
+        }
+        if (trackRaw) ledger.RawLeases.Add(profile, state);
+        Arrivals.Add(state);
+        return true;
+    }
+
+    private static bool Accept(Arrival state, BotOwner owner)
+    {
+        if (state.Revoked || state.Completed || !Current(state.Raid) || owner == null
+            || !ReferenceEquals(owner.Profile, state.Profile) || owner.GetPlayer == null
+            || !ReferenceEquals(owner.GetPlayer.GameWorld, state.Raid.World)
+            || (state.Placement != null && !state.Placement.Accept(owner.GetPlayer))) return false;
         return true;
     }
 
@@ -283,6 +309,7 @@ internal static class PitFireTeamAreaSpawns
     {
         bool first = !state.Revoked;
         state.Revoked = true;
+        if (first) state.Saved?.Cancellation?.Cancel();
         state.Placement?.Dispose(); Arrivals.Remove(state);
         bool exactBody = body != null && !ReferenceEquals(body, state.RetiredBody)
             && ReferenceEquals(body.Profile, state.Profile)
@@ -291,14 +318,14 @@ internal static class PitFireTeamAreaSpawns
         if (exactBody) state.RetiredBody = body;
         if (state.Runtime)
             retiredByLifecycle = PitFireTeamRoundLifecycle.RejectBoundedActivation(state.Profile, exactBody ? body : null, reason);
-        else if (!state.CounterSettled)
+        else if (state.Saved == null && !state.CounterSettled)
         {
             state.CounterSettled = true;
             state.Spawner._inSpawnProcess = Math.Max(0, state.Spawner._inSpawnProcess - 1);
         }
         if (exactBody && !retiredByLifecycle)
             PitFireTeamRoundLifecycle.RetireBoundedFollower(body, state.Raid.Controller, state.Raid.World);
-        if (first) Plugin.ModLogger.LogWarning("Arena bounded PFT rejected follower " + state.Profile.ProfileId + ": " + reason);
+        if (first) Plugin.ModLogger.LogWarning("Arena PFT rejected follower " + state.Profile.ProfileId + ": " + reason);
     }
 
     internal static void Reset()

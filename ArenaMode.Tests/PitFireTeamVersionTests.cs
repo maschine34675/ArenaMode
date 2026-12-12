@@ -31,7 +31,11 @@ public class PitFireTeamVersionTests
     [InlineData("1.1.2", true, false)]
     [InlineData("1.1.2.0", true, false)]
     [InlineData("1.1.2.1", true, true)]
-    [InlineData("1.1.3", true, true)]
+    [InlineData("1.1.3", true, false)]
+    [InlineData("1.1.4", true, false)]
+    [InlineData("1.1.4.0", true, false)]
+    [InlineData("1.1.4.1", true, true)]
+    [InlineData("1.1.5", true, true)]
     [InlineData("15.3.2.4", true, true)]
     public void NumericAdmissionPreservesBaselinesAndWarnsOnlyForFutureBuilds(string text, bool admitted, bool warn)
     {

@@ -10,10 +10,13 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
 ## Unreleased
 
+- Support PitFireTeam 1.1.3 and 1.1.4 for squad play. Saved companions use Arena
+  spawn markers in bounded areas again. Later rounds wait for each companion's
+  native registration. Update the client and server whitelist to 1.1.4.
+
 - Update the reviewed versions for Dynamic Maps 1.3.1, Better BepInEx 1.0.9,
   HUD Breakout 1.4.2 (main plugin), WebOverlay 1.14.0, Brighter Interiors 1.1.2 and
-  Tarkova Cola 4.0.2. For squad play use PitFireTeam 1.1.2. The two newer PFT
-  builds bypass Arena's companion spawn hooks. Cola 4.1.3 needs further protection
+  Tarkova Cola 4.0.2. Cola 4.1.3 needs further protection
   for item returns and body changes. [Forge review](docs/reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md).
 
 - **The Arena session keeps the server logs of earlier sessions.** Every START ARENA rebuilt the private server tree and

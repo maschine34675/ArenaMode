@@ -5,11 +5,13 @@
     <AssemblyVersion>0.10.3.0</AssemblyVersion>
     <PortedSource Condition="'$(PortedSource)' == ''">../../ArenaMode.Client/Compat/PitFireTeamPortedMapSpawns.cs</PortedSource>
     <AreaSource Condition="'$(AreaSource)' == ''">../../ArenaMode.Client/Compat/PitFireTeamAreaSpawns.cs</AreaSource>
+    <SavedSource Condition="'$(SavedSource)' == ''">../../ArenaMode.Client/Compat/PitFireTeamAreaSpawns.SavedFollowers.cs</SavedSource>
     <DiscoverySource Condition="'$(DiscoverySource)' == ''">../../ArenaMode.Client/Compat/PitFireTeamCompat.Discovery.cs</DiscoverySource>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(PortedSource)" Link="Production/PitFireTeamPortedMapSpawns.cs" />
     <Compile Include="$(AreaSource)" Link="Production/PitFireTeamAreaSpawns.cs" />
+    <Compile Include="$(SavedSource)" Link="Production/PitFireTeamAreaSpawns.SavedFollowers.cs" />
     <Compile Include="$(DiscoverySource)" Link="Production/PitFireTeamCompat.Discovery.cs" />
     <Compile Include="../../ArenaMode.Shared/PitFireTeamVersions.cs" Link="Production/PitFireTeamVersions.cs" />
   </ItemGroup>

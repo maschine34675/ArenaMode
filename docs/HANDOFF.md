@@ -12,10 +12,16 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-12. [PitFireTeam 1.1.3 and 1.1.4](reports/2026-12/PITFIRETEAM-114-20261212.md).**
+  Saved companion placement and rebind passed Tactical on Customs and Zombies on
+  Factory with both releases in an isolated GPU-1 copy. The default whitelist
+  now targets 1.1.4. No regular deployment. The synchronized installation
+  still has 1.1.2 and the previous Arena binaries.
+
 - **Development, 2026-12-12. [Forge review of the 71 whitelist entries](reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md).**
-  Six rows updated in source. No installation or native run. Keep PitFireTeam at 1.1.2 for squads.
-  From 1.1.3 the saved-companion paths bypass `ActivateBotAtPosition`. Check placement and round
-  activation before moving the review. Tarkova Cola 4.0.2 uses the 4.0.0 catalog. Before reviewing
+  Six rows updated in source. No installation or native run in that audit. See the
+  [PitFireTeam 1.1.4 follow-up](reports/2026-12/PITFIRETEAM-114-20261212.md) for the new saved-companion path.
+  Tarkova Cola 4.0.2 uses the 4.0.0 catalog. Before reviewing
   4.1.3, cover the new server-side item return, review transient APEX state in Redeploy.Core and
   isolate profile copies for its startup migration. Version differences remain advisory.
 

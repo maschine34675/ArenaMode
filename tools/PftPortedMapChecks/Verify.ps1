@@ -5,6 +5,7 @@ if (!$OutputRoot) { $OutputRoot = Join-Path $repo ('artifacts/pft-ported-checks/
 New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
 $ported = Get-Content (Join-Path $repo 'ArenaMode.Client/Compat/PitFireTeamPortedMapSpawns.cs') -Raw
 $area = Get-Content (Join-Path $repo 'ArenaMode.Client/Compat/PitFireTeamAreaSpawns.cs') -Raw
+$saved = Get-Content (Join-Path $repo 'ArenaMode.Client/Compat/PitFireTeamAreaSpawns.SavedFollowers.cs') -Raw
 $discovery = Get-Content (Join-Path $repo 'ArenaMode.Client/Compat/PitFireTeamCompat.Discovery.cs') -Raw
 $faults = @(
     @('core-unauthenticated','PortedSource','!PitFireTeamCompat.TeamArenaActive ||','false ||'),
@@ -16,6 +17,11 @@ $faults = @(
     @('core-loading-phase','PortedSource','game.Status != GameStatus.Running','false'),
     @('core-version','PortedSource','!PitFireTeamVersions.IsSupportedPluginVersion(pluginVersion)','false'),
     @('area-no-defer','AreaSource','if (!ArenaAreaRuntime.ShouldBlockLoadingBotDispatch()) return true;','if (true) return true;'),
+    @('area-saved-double-debit','AreaSource','state.Saved == null && !state.CounterSettled','!state.CounterSettled'),
+    @('saved-swallowed-abort','SavedSource','saved.NativeToken.IsCancellationRequested','false'),
+    @('saved-foreign-position','SavedSource','!ReferenceEquals(bornInfo, saved.Position)','false'),
+    @('saved-no-round-cancellation','SavedSource','CreateLinkedTokenSource(round, cancellationToken)','CreateLinkedTokenSource(CancellationToken.None, cancellationToken)'),
+    @('saved-raw-foreign-world','SavedSource','!ReferenceEquals(state.Raid.World, world)','false'),
     @('area-ignore-ready','AreaSource','if (!ArenaAreaRuntime.IsReady) return;','if (false) return;'),
     @('area-drop-epoch','AreaSource','raid.Epoch == now.Epoch','true'),
     @('area-drop-arrival-check','AreaSource','!state.Placement.Accept(owner.GetPlayer)','false'),
@@ -38,18 +44,29 @@ $faults = @(
 $faults = @($faults | Where-Object { $_[0] -ne 'core-version' })
 foreach ($fault in $faults) {
     $name,$property,$before,$after = $fault
-    $source = if ($property -eq 'PortedSource') { $ported } elseif ($property -eq 'DiscoverySource') { $discovery } else { $area }
+    $source = switch ($property) {
+        'PortedSource' { $ported }
+        'DiscoverySource' { $discovery }
+        'SavedSource' { $saved }
+        'AreaSource' { $area }
+    }
     if (!$source.Contains($before)) { throw "Fault anchor missing: $name" }
     $file = Join-Path $OutputRoot ($name + '.cs')
     $mutant = $source.Replace($before,$after)
     # Static ledger fields need static access too; otherwise these faults would
     # be rejected by the compiler rather than the repeated-raid assertions.
     if ($name -eq 'area-global-initial-identities') { $mutant = $mutant.Replace('ledger.InitialIds','CreatorLedger.InitialIds') }
-    if ($name -eq 'area-global-raw-profile-keys') { $mutant = $mutant.Replace('ledger.RawLeases','CreatorLedger.RawLeases') }
+    $extra = @()
+    if ($name -eq 'area-global-raw-profile-keys') {
+        $mutant = $mutant.Replace('ledger.RawLeases','CreatorLedger.RawLeases')
+        $savedFile = Join-Path $OutputRoot ($name + '.SavedFollowers.cs')
+        [IO.File]::WriteAllText($savedFile, $saved.Replace('ledger.RawLeases','CreatorLedger.RawLeases'))
+        $extra = @("-p:SavedSource=$savedFile")
+    }
     [IO.File]::WriteAllText($file, $mutant)
     $log = Join-Path $OutputRoot ($name + '.log')
     $ErrorActionPreference = 'Continue'
-    & dotnet run --project (Join-Path $PSScriptRoot 'PftPortedMapChecks.csproj') -c Release "-p:$property=$file" *> $log
+    & dotnet run --project (Join-Path $PSScriptRoot 'PftPortedMapChecks.csproj') -c Release "-p:$property=$file" @extra *> $log
     $faultExit = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($faultExit -eq 0) { throw "Fault survived: $name" }

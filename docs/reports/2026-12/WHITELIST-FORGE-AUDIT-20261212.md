@@ -23,6 +23,9 @@ The independent identity, API and profile checks still apply.
 
 ### PitFireTeam
 
+Update after this audit: the [saved follower integration](PITFIRETEAM-114-20261212.md)
+supersedes the recommendation below. The new policy targets 1.1.4.
+
 Keep 1.1.2 for squads. In [1.1.3](https://github.com/pitAlex/SPT-PitFireTeam/releases/tag/1.1.3)
 and [1.1.4](https://github.com/pitAlex/SPT-PitFireTeam/releases/tag/1.1.4),
 `SpawnBossFollower` and `SpawnGroupBots` both call `SpawnSavedFollower`, which

@@ -94,7 +94,7 @@ warning, and a mod that exists on one side only simply is not installed on the o
 | mod | StashFilter (`com.maschine.StashFilter`) | 1.1.0 | - |
 | mod | SurroundAudio (`com.maschine.SurroundAudio`) | 1.0.0 | - |
 | mod | UnloadAllMagazines (`com.maschine.UnloadAllMagazines`) | 2.2.1 | - |
-| mod | PitFireTeam (`xyz.pit.fireteam`) | 1.1.2 | 1.1.2 |
+| mod | PitFireTeam (`xyz.pit.fireteam`) | 1.1.4 | 1.1.4 |
 | mod | DynamicMaps (`com.mpstark.dynamicmaps`) | 1.3.1 | 1.3.1 |
 | mod | UIFixes (`com.tyfon.uifixes`) | 6.0.4 | 6.0.4 |
 | mod | WTT-CommonLib (`com.wtt.commonlib`) | 3.0.8 | 3.0.8 |
@@ -146,8 +146,8 @@ warning, and a mod that exists on one side only simply is not installed on the o
 The filename-only patcher entries are `WTT-ContentBackportPatcher.dll` and
 `maschine-LogTools.dll`. The [2026-12-12 Forge audit](reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md)
 records all 71 entries, the distinction between package and runtime versions and the
-outstanding issues with PitFireTeam 1.1.3–1.1.4 and Tarkova Cola 4.1.3. The audit
-used release binaries and offline checks. Version differences remain advisory.
+outstanding issue with Tarkova Cola 4.1.3. The [PitFireTeam follow-up](reports/2026-12/PITFIRETEAM-114-20261212.md)
+covers saved companions on 1.1.3 and 1.1.4. Version differences remain advisory.
 
 Continuous Load Ammo and Recoil Rework Legacy were added after the shared-Core
 GPU checks on 2026-10-23; ContinuousHealing was already listed. Recoil's server
