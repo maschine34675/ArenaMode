@@ -719,6 +719,44 @@ beside the request (`request.json.accepted` for `request.json`):
    Before anything is built, the tree root is cleaned: the marker first (a half-cleaned tree must not
    look finished), then everything except the plain files that are server binaries of the runtime being
    copied (folders and links, a stale binary, last session's leftovers).
+
+   Log archive (2026-12-12; `HelperSessionLogArchive` in `SessionLogArchive.cs`). `leave` keeps the tree, so the logs of
+   a session used to live exactly until the next `enter` deleted them with the tree (on 2026-12-11 a bot whose weapon
+   had no magazine could not be traced because the server log and the APBS record of that match were gone). So right
+   before the tree root is cleaned, and only after the closure and reward guards have accepted the rebuild (a refused
+   rebuild moves nothing), the helper moves the log files of the old tree to `<root>\logs\<UTC stamp>\`
+   (`20261211T183005Z`, the time of the `enter` that archives them; `-2`, `-3` ... within one second), beside `server`
+   and outside the tree it rebuilds, keeping their paths below the tree. Taken are exactly `user\logs\**` (the arena
+   server's file loggers, `arena-spt-*` and `arena-requests-*`) and `user\mods\<mod>\logs\**` of every mod copy (APBS
+   keeps `pmc_generation.json` there); nothing else of the tree is read except the marker's `createdUtc`, so the profile
+   copy (`user\profiles`) and the reward records are never touched and the marker is never changed. A mod's `logs`
+   folder in the tree starts as the build's copy of the installation's folder, timestamps kept, so a file last written
+   before the old tree's session began (the marker's `createdUtc`: whole seconds, or for an offline session
+   `HelperOfflineSession.MarkerTime`, the round-trip form) is such an unchanged copy, not something the arena server
+   wrote, and is left out (it is deleted with the tree; the installation keeps the original). A file the normal server
+   wrote while it was being stopped for that `enter` is later and is archived. Without a readable marker, or with one
+   later than now (the clock was set back), nothing is left out, so a real log is never dropped for a copy. Plain files
+   only: a link (a junction, a folder or file symbolic link, a mod folder that is a link) is reported and neither
+   entered nor moved, and every move goes through a `HelperSandbox` bound to the session root (`MoveFile`: a plain file,
+   both paths checked like every write, nothing overwritten). Bounds (`HelperLogArchiveLimits.Default`): a file above 32
+   MB stays behind (SPT's shipped logger rolls at 10 MB and 25 MB); one archive takes at most 100 MB, newest files
+   first, so a cut leaves older files behind (a smaller, older file that still fits is taken); then the archive folder
+   keeps the new archive and the newest older ones while there are at most 10 and they hold at most 100 MB together;
+   once one does not fit, it and every older one are removed, so what is kept is always the newest run of sessions
+   (folders whose name is not such a stamp are left alone; a stamp later than the `enter`, made while the clock was
+   ahead, counts as the oldest; an old archive whose size cannot be read is kept and counted, at no size). An archive
+   that took nothing is removed again. Best effort, never a reason for the build to fail or wait: the files are moved (a
+   rename on one volume, whatever the size); a file, folder or old archive that cannot be listed, moved or removed
+   (locked, unreadable, gone, a path too long) is reported and skipped while the rest goes on, and a locked file is not
+   retried; after 2 s the step looks at no further entry, takes no further file and removes no further old archive (a
+   single move or delete the file system holds up is not cut short), leaving the rest to the rebuild and the pruning to
+   the next `enter`; `Archive` never throws. What it left behind is deleted with the old tree as before. `helper.log`:
+   one Info line `log archive: N log file(s) of the previous Arena session (X MB) moved to <path>` (with the number of
+   unchanged installation copies left out and of older archives removed), and one Warning `log archive incomplete (the
+   session is built anyway; what was left behind is deleted with the old tree): ...` that names what stopped it and up
+   to ten items left behind. The logs of the last session stay in the tree until the next `enter`; the archive holds the
+   sessions before it. Tests: `ArenaSessionHelperTests` ("log archive") and `tools/ArenaSessionLogArchiveChecks` (with
+   mutants).
 4. Start `<root>\server\SPT.Server.exe` (the tree's own copy, never the installation's) with
    `WorkingDirectory = <root>\server` (the server resolves data and mods relative to the working
    directory and its DLLs relative to the exe), its own console window, an environment without
@@ -1546,3 +1584,9 @@ Sections 5 to 8 above describe the implementation, not the first draft. What cha
   present flag left as it is, or a missing flag not appended, eight of the new and extended cases fail. An adversarial
   review (three lenses, two skeptics per finding) confirmed missing tests for several core config files and for a
   runtime without one, and listed wording and scanner details; all addressed.
+- Section 6, step 3 (2026-12-12, after a bot weapon without a magazine could not be traced on 2026-12-11): the log
+  archive. Before the rebuild cleans the tree, the old tree's `user\logs\**` and `user\mods\<mod>\logs\**` move to
+  `<root>\logs\<UTC stamp>\` (unchanged copies of the installation's mod logs left out), bounded and best effort (the
+  step's "Log archive" paragraph). Until then a `leave`
+  kept the logs only until the next `enter` deleted them, and the normal server's logs are no substitute (the arena
+  server writes its own, below the tree).

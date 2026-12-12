@@ -10,6 +10,14 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
 ## Unreleased
 
+- **The Arena session keeps the server logs of earlier sessions.** Every START ARENA rebuilt the private server tree and
+  deleted the previous session's server log and server-mod logs with it (such as APBS's `pmc_generation.json`), so a
+  problem seen in a match could no longer be traced once the next session had started. The session helper now moves
+  them first to `%LOCALAPPDATA%\maschine-ArenaMode\session\logs\<UTC time>\` and keeps the newest 10 sessions, at most
+  100 MB together (a single file above 32 MB is not kept; unchanged copies of the installation's own mod logs are
+  left out). Best effort: the archive never stops or holds up the start of a session, and nothing of the profile is
+  touched. [Details](docs/ARENA-SESSION-20261021.md) (section 6, step 3,
+  "Log archive").
 - Team Deathmatch and Domination now check **match start every 0.25 s instead of once a second**: the countdown starts
   at the next quarter second once both teams are complete and active, the countdown end releases the spawn gates (and
   polls their opening) at the next quarter second, and the match goes live as soon as the gates are open. Refilling,

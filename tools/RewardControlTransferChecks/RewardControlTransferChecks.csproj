@@ -14,6 +14,7 @@
     <Compile Include="../../ArenaMode.Session/HelperProcesses.cs" Link="Production/HelperProcesses.cs" />
     <Compile Include="../../ArenaMode.Session/SessionLogic.cs" Link="Production/SessionLogic.cs" />
     <Compile Include="../../ArenaMode.Session/SessionFileSystem.cs" Link="Production/SessionFileSystem.cs" />
+    <Compile Include="../../ArenaMode.Session/SessionLogArchive.cs" Link="Production/SessionLogArchive.cs" />
     <Compile Include="../../ArenaMode.Shared/Session/ArenaMiniJson.cs" Link="Production/ArenaMiniJson.cs" />
     <Compile Include="../../ArenaMode.Shared/Session/ArenaWhitelistPolicy.cs" Link="Production/ArenaWhitelistPolicy.cs" />
     <Compile Include="../../ArenaMode.Shared/Session/ArenaWhitelistDecision.cs" Link="Production/ArenaWhitelistDecision.cs" />

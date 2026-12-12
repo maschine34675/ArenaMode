@@ -975,8 +975,10 @@ Traps met while building it:
   the likely source of the SAIN exceptions above, and it is made on the server before any bundle loads, by neither
   ArenaMode's code nor the bundle limit. Naming the bot needs the server side, and the Arena server tree
   (`%LOCALAPPDATA%\maschine-ArenaMode\session\server`) is rebuilt on every enter: copy `user\logs\spt\arena-spt-*.log`
-  and `user\mods\acidphantasm-progressivebotsystem\logs\pmc_generation.json` from it before the next enter. [Review,
-  D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+  and `user\mods\acidphantasm-progressivebotsystem\logs\pmc_generation.json` from it before the next enter. A helper
+  with the log archive (2026-12-12, `feature/session-log-archive`) moves both to `...\session\logs\<UTC stamp>\` on the
+  next enter, paths below the tree kept (the newest 10 sessions, 100 MB); one without it still deletes them. [Review,
+  D](reviews/TDM-ASSEMBLY-SPEED-20261129.md), [log archive](ARENA-SESSION-20261021.md) (section 6, step 3).
 - **The scheduler's slow-frame count is 6, not 0 (2026-12-11).** The decompile shows `SlowFrames { get; set; }` without
   a value; the constructor's IL sets `_slowFrames = 6` and `_frameTicks = 160000`. Over budget and without force mode
   the scheduler therefore makes one pass every fourth frame, not one per frame. Read constructor defaults from the IL

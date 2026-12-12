@@ -517,6 +517,33 @@ namespace ArenaMode.SessionHelper
         /// <summary>Number of bundle-only folders <see cref="CopyModDirectory"/> linked instead of copying.</summary>
         public int BundleFoldersLinked { get; private set; }
 
+        /// <summary>Number of files <see cref="MoveFile"/> moved so far.</summary>
+        public int FilesMoved { get; private set; }
+
+        /// <summary>
+        /// Moves a plain file to another place below the root; on one volume that is a rename, whatever the size (the log
+        /// archive, <see cref="HelperSessionLogArchive"/>). Both paths are checked like every write (<see cref="RequireClean"/>).
+        /// The source must be a plain file: a link (to a file or a folder), a folder and a missing path are refused, never
+        /// followed. The destination must not exist: nothing is overwritten, so a link planted there is never written through
+        /// (the move fails instead). A locked file is retried like a copy (<see cref="RetryAttempts"/>).
+        /// </summary>
+        public void MoveFile(string source, string destination)
+        {
+            string from = RequireClean(source);
+            string to = RequireClean(destination);
+            FileAttributes attributes;
+            if (!HelperFileSystem.TryGetAttributes(from, out attributes) || (attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+            {
+                throw new HelperException("refusing to move '" + from + "': it is not a plain file");
+            }
+
+            if (HelperFileSystem.PathExists(to)) throw new HelperException("refusing to move '" + from + "' onto '" + to + "': the destination exists");
+            string parent = HelperPathSafety.GetParent(to);
+            if (parent != null && !Directory.Exists(parent)) Directory.CreateDirectory(parent);
+            Retry("move " + from, delegate { File.Move(from, to); });
+            FilesMoved++;
+        }
+
         public void CreateJunction(string junctionPath, string targetDirectory)
         {
             string link = RequireClean(junctionPath);
@@ -881,6 +908,12 @@ namespace ArenaMode.SessionHelper
         /// empty when no such file exists or both flags were already on. The runner logs one Info line for them.
         /// </summary>
         public List<string> ProfileCleanupChanges { get; private set; }
+
+        /// <summary>
+        /// What the log archive took from the old tree before it was cleaned (<see cref="HelperSessionLogArchive"/>); never
+        /// null after a build. Build has already logged it (one Info line, and one Warning when it is incomplete).
+        /// </summary>
+        public HelperLogArchiveResult LogArchive { get; set; }
     }
 
     /// <summary>Builds the disposable server tree <c>&lt;runtime root&gt;\server</c> of an Arena session.</summary>
@@ -902,7 +935,8 @@ namespace ArenaMode.SessionHelper
         }
 
         /// <summary>
-        /// Empties the old tree (junctions as links) and materialises a new one for an
+        /// Moves the old tree's logs to the log archive (<see cref="HelperSessionLogArchive"/>, best effort), empties the old
+        /// tree (junctions as links) and materialises a new one for an
         /// <c>enter</c> request: the server binaries (every top-level file of the runtime that
         /// <see cref="HelperServerBinaries"/> selects, so that <c>SPT.Server.exe</c> runs from the tree
         /// and <c>AppContext.BaseDirectory</c> points into it), the patched <c>sptLogger.json</c>,
@@ -922,7 +956,7 @@ namespace ArenaMode.SessionHelper
         }
 
         internal static HelperTreeResult Build(HelperRequest request, int arenaPort, string runtimeRoot, string helperVersion,
-            DateTime nowUtc, Action<string> log, HelperOfflineSession.Entry offline, Action<string> detail = null)
+            DateTime nowUtc, Action<string> log, HelperOfflineSession.Entry offline, Action<string> detail = null, Action<string> warn = null)
         {
             if (request == null) throw new ArgumentNullException("request");
             if (!request.IsEnter) throw new HelperException("only an 'enter' request builds the server tree");
@@ -968,6 +1002,12 @@ namespace ArenaMode.SessionHelper
             // The caller runtime lets a kept tree of a moved installation be judged by its own records (see RecordsRoot).
             if (!HelperOfflineSession.RequireClosedBeforeRebuild(root, source))
                 HelperRewardTransfer.RequireDrainedBeforeRebuild(root);
+
+            // The log archive (section 6, step 3): the old tree's server and server-mod logs move to <root>\logs\<stamp>
+            // before PrepareTree deletes them. Only after the guards above, which refuse a rebuild that would delete
+            // anything unsettled. Best effort: Archive never throws and gives up rather than wait, so the build goes on.
+            result.LogArchive = HelperSessionLogArchive.Archive(root, nowUtc, HelperLogArchiveLimits.Default, detail);
+            ReportLogArchive(result.LogArchive, log, warn ?? log);
             PrepareTree(box, tree, binaries);
 
             // The server binaries: the files the exe, its dll and deps.json need, beside the exe.
@@ -1199,6 +1239,45 @@ namespace ArenaMode.SessionHelper
             }
 
             box.CreateDirectory(tree);
+        }
+
+        /// <summary>
+        /// One Info line when files were archived, one Warning when something was left behind or went wrong. Never throws:
+        /// the report of a best-effort step must not stop the build either.
+        /// </summary>
+        internal static void ReportLogArchive(HelperLogArchiveResult archive, Action<string> info, Action<string> warn)
+        {
+            try
+            {
+                if (archive == null) return;
+                if (archive.FilesArchived > 0 && info != null)
+                {
+                    info("log archive: " + archive.FilesArchived + " log file(s) of the previous Arena session ("
+                        + HelperSessionLogArchive.Megabytes(archive.BytesArchived) + ") moved to " + archive.ArchivePath
+                        + (archive.CopiesLeftOut > 0 ? "; " + archive.CopiesLeftOut + " unchanged copy(ies) of the installation's mod logs left out" : string.Empty)
+                        + (archive.ArchivesRemoved > 0 ? "; " + archive.ArchivesRemoved + " older archive(s) removed" : string.Empty));
+                }
+
+                if (archive.Incomplete && warn != null)
+                {
+                    const int Shown = 10;
+                    var parts = new List<string>();
+                    if (archive.Problems.Count > 0) parts.Add("stopped early: " + string.Join("; ", archive.Problems.ToArray()));
+                    if (archive.Skipped.Count > 0)
+                    {
+                        var shown = archive.Skipped.GetRange(0, Math.Min(Shown, archive.Skipped.Count));
+                        parts.Add("left behind: " + string.Join("; ", shown.ToArray())
+                            + (archive.Skipped.Count > Shown ? "; and " + (archive.Skipped.Count - Shown) + " more" : string.Empty));
+                    }
+
+                    warn("log archive incomplete (the session is built anyway; what was left behind is deleted with the old tree): "
+                        + string.Join(" | ", parts.ToArray()));
+                }
+            }
+            catch (Exception)
+            {
+                // A log line is not worth a failed session.
+            }
         }
 
         private static void CopyIfExists(HelperSandbox box, string source, string destination)

@@ -34,6 +34,7 @@ ArenaPickupViewChecks
 ArenaPostRaidChecks
 ArenaSessionClientChecks
 ArenaSessionHelperNet472Checks
+ArenaSessionLogArchiveChecks
 ArenaSessionVersionChecks
 ArenaStartErrorChecks
 ArenaTracerChecks
