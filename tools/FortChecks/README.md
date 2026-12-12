@@ -9,7 +9,8 @@ classes (`FortMapTests`, `FortTeamSpawnTests`, and the neighbour classes the Blo
 names, the other new map included) and the PFT compiled faults; it fails loudly when the installed MapPort
 build ships no `arena_prison`. The location id is MapPort's, the player-facing name is Fort (the owner's own
 name; MapPort records the author's "Namen passen" of 2026-11-29). The sibling `tools/FortTeamBoxChecks` runs
-the whole suite and the team-box oracles (the installed Player rows inside their boxes, no Bot
+the team-box xunit classes (every `*TeamSpawnTests`, `FortMapTests`, `MapModeAccessTests`; until 2026-12-12 the
+whole suite, which the runner's own step runs once per pass) and the team-box oracles (the installed Player rows inside their boxes, no Bot
 row inside one, the donor row exact); both are registered in `tools/verification-steps.txt`, as `BlockChecks` and
 `BlockTeamBoxChecks` are.
 

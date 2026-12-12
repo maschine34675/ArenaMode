@@ -89,9 +89,16 @@ Write-Output "SKYBRIDGE_INSTALLED_DONOR arena_railwaystation-bot-core-04 (-0.9, 
 $previousDatabase = $env:SPT_DATABASE
 try {
     $env:SPT_DATABASE = Join-Path $SptRoot 'SPT_Runtime/SPT_Data/database'
+    # Only the team-box classes: the whole suite runs once per pass in the runner's own step, and every
+    # extra whole-suite host queues at the machine-wide test gate (the trap "The machine's process
+    # list is shared by every worker"). Every *TeamSpawnTests class runs, because a map's foreign-marker
+    # rows sit in its neighbours' classes; -RequireFamilies fails a renamed class instead of letting the
+    # filter quietly match less.
     Run-Dotnet 'unit' @('test', "$repo/ArenaMode.Tests/ArenaMode.Tests.csproj", '-c', 'Release', '--nologo',
+        '--filter', 'FullyQualifiedName~TeamSpawnTests|FullyQualifiedName~SkybridgeMapTests|FullyQualifiedName~MapModeAccessTests',
         '--logger', 'trx;LogFileName=skybridge-team-boxes.trx', '--results-directory', $output)
-    $run = Assert-ArenaTestRun -TrxPath (Join-Path $output 'skybridge-team-boxes.trx')
+    $run = Assert-ArenaTestRun -TrxPath (Join-Path $output 'skybridge-team-boxes.trx') `
+        -RequireFamilies @('SkybridgeTeamSpawnTests', 'SkybridgeMapTests', 'MapModeAccessTests')
     Write-Output "SKYBRIDGE_UNIT total=$($run.Total) passed=$($run.Passed) skipped=$($run.Skipped)"
     foreach ($harness in @('EquatorTeamSpawnChecks','SpawnGateChecks')) {
         $log = Join-Path $output ($harness + '.log')
