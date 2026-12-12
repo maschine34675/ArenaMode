@@ -10,14 +10,14 @@ using ArenaMode.Shared.Session;
 namespace ArenaMode.Tests;
 
 /// <summary>
-/// The offline session side of the helper. Some of these tests ask the helper questions it answers by scanning the
-/// machine's processes by name (is the private server gone, does a game run), and some start stand-in processes. Every
-/// test that stops the Arena server, returns to the normal session, enters, leaves, rebuilds over a discarded tree
-/// or starts a process carries <c>[MachineProcessGate]</c> (<see cref="MachineProcessGate"/>): other test hosts run
-/// the same tests at the same moment, and a stand-in of theirs that is just ending reads as "could be the private
-/// server". <c>MachineProcessGateTests</c> reads this file and refuses such a test without the gate. A stand-in game
-/// gets a file name of its own.
+/// The offline session side of the helper. Some of these tests ask the helper a question it answers by scanning the
+/// machine's processes by name (is the private server gone), and some start stand-in processes named like the SPT
+/// server. Other test hosts run the same tests at the same moment, and a stand-in of theirs that is just ending
+/// reads as "could be the private server". So every test of the class takes the machine-wide gate alone
+/// (<see cref="MachineProcessGate"/>): the whole class, so that a test added later cannot be forgotten. A stand-in
+/// game gets a file name of its own.
 /// </summary>
+[MachineProcessGate]
 public sealed class OfflineSessionHelperTests
 {
     private const string Profile = "aaaaaaaaaaaaaaaaaaaaaaaa";
@@ -272,7 +272,6 @@ public sealed class OfflineSessionHelperTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    [MachineProcessGate]
     public void DiscardedTreeCanBeRebuiltWithoutItsMarkerOrOldOutboxTransfer(bool missingMarker)
     {
         using var area = new Area(marker: !missingMarker);
@@ -295,7 +294,6 @@ public sealed class OfflineSessionHelperTests
     [InlineData("wrong-hash")]
     [InlineData("foreign-lease")]
     [InlineData("closure")]
-    [MachineProcessGate]
     public void DiscardedTreeRequiresExactDurableAbandonment(string broken)
     {
         using var area = new Area();
@@ -312,7 +310,6 @@ public sealed class OfflineSessionHelperTests
     [InlineData("json")]
     [InlineData("base64")]
     [InlineData("utf8")]
-    [MachineProcessGate]
     public void DiscardedTreeWithLostLeaseUsesTheExactIntactMarker(string damage)
     {
         using var area = new Area();
@@ -328,7 +325,6 @@ public sealed class OfflineSessionHelperTests
     }
 
     [Fact]
-    [MachineProcessGate]
     public void StoppedTreeWithLostMarkerCanReachNormalStartupThroughDirectStartCleanup()
     {
         using var area = new Area(marker: false);
@@ -433,7 +429,6 @@ public sealed class OfflineSessionHelperTests
     }
 
     [Fact]
-    [MachineProcessGate]
     public void NormalReturnUsesOriginalArgumentsAndRequiresCommittedImportAfterListening()
     {
         using var area = new Area();
@@ -482,7 +477,6 @@ public sealed class OfflineSessionHelperTests
     }
 
     [Fact]
-    [MachineProcessGate]
     public void ClosedSessionOfAnotherInstallationDoesNotBlock()
     {
         using var area = new Area();
@@ -498,7 +492,6 @@ public sealed class OfflineSessionHelperTests
     }
 
     [Fact]
-    [MachineProcessGate]
     public void UnclosedSessionOfAnotherInstallationStillRefusesTheRebuildWithTheAccurateMessage()
     {
         using var area = new Area();
@@ -544,7 +537,6 @@ public sealed class OfflineSessionHelperTests
     }
 
     [Fact]
-    [MachineProcessGate]
     public void ForeignSessionOfAVanishedInstallationIsRefusedWithAnExplanationNotAFileError()
     {
         using var area = new Area();
@@ -580,7 +572,6 @@ public sealed class OfflineSessionHelperTests
     private static string MovedSessionDirectory(string moved) => Path.Combine(moved, "user", "arena-rewards", "offline-sessions", Session);
 
     [Fact]
-    [MachineProcessGate]
     public void AMovedInstallationWithAFinishedSessionIsNotBlockedByTheFolderItLeft()
     {
         using var area = new Area();
@@ -594,7 +585,6 @@ public sealed class OfflineSessionHelperTests
     }
 
     [Fact]
-    [MachineProcessGate]
     public void AMovedInstallationWithADiscardedSessionIsNotBlockedEither()
     {
         using var area = new Area();
@@ -770,7 +760,6 @@ public sealed class OfflineSessionHelperTests
     }
 
     [SkippableFact]
-    [MachineProcessGate]
     public void LiveServerOfAnotherInstallationStillYieldsOtherInstallation()
     {
         Skip.IfNot(OperatingSystem.IsWindows(), "real process image");
@@ -812,7 +801,6 @@ public sealed class OfflineSessionHelperTests
     [SkippableTheory]
     [InlineData(false)]
     [InlineData(true)]
-    [MachineProcessGate]
     public void AnEnterRefusedBeforeTheNormalServerIsTouchedReopensTheNormalGameAndSaysWhy(bool ownRecordsWiped)
     {
         Skip.IfNot(OperatingSystem.IsWindows(), "real server stand-in");
@@ -941,7 +929,6 @@ public sealed class OfflineSessionHelperTests
     }
 
     [Fact]
-    [MachineProcessGate]
     public void ANormalServerThatPausedItsRecoveryIsKeptAndNamesItsReasonInsteadOfFailingTheReturn()
     {
         using var area = new Area();
@@ -971,7 +958,6 @@ public sealed class OfflineSessionHelperTests
 
     [Theory]
     [MemberData(nameof(NotesThatDoNotNameThisServer))]
-    [MachineProcessGate]
     public void ANoteThatDoesNotNameTheStartedServerNeverExcusesAnUnsettledSession(string kind)
     {
         using var area = new Area();
@@ -1011,7 +997,6 @@ public sealed class OfflineSessionHelperTests
     }
 
     [Fact]
-    [MachineProcessGate]
     public void ASettledSessionIsNeverReportedAsPausedEvenWithAMatchingNote()
     {
         using var area = new Area();
@@ -1045,7 +1030,6 @@ public sealed class OfflineSessionHelperTests
     // A real runner leave against a stand-in normal server that listens but did not settle the session: the server is neither
     // stopped nor started a second time, the game opens against it, and the one dialog names what happened and the reason code.
     [SkippableFact]
-    [MachineProcessGate]
     public void ALeaveWhoseNormalServerPausedItsRecoveryOpensTheGameOnceAndShowsOneDialog()
     {
         Skip.IfNot(OperatingSystem.IsWindows(), "real server stand-in");
@@ -1116,7 +1100,6 @@ public sealed class OfflineSessionHelperTests
     // The player entered while an earlier session is unsettled: the helper refuses before it stops anything, reopens the game
     // against the unchanged normal server (whose pointer belongs to the OLD session, not to this entry) and says why.
     [SkippableFact]
-    [MachineProcessGate]
     public void AnEnterWhileAnEarlierSessionIsUnsettledReopensTheNormalGameWithItsOwnTextAndCode()
     {
         Skip.IfNot(OperatingSystem.IsWindows(), "real server stand-in");

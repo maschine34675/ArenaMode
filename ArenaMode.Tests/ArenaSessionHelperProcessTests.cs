@@ -881,6 +881,28 @@ public sealed class ArenaSessionHelperProcessTests
         }
     }
 
+    /// <summary>
+    /// The rule the stand-in games of this class have names of their own for: the helper tells a running game by its
+    /// file name alone, on the whole machine.
+    /// </summary>
+    [SkippableFact]
+    public void NoGameIsStartedWhileAProcessOfTheGamesFileNameRunsWhateverItsFolder()
+    {
+        SkipUnlessWindows();
+        using var area = new Area();
+        var (game, process) = area.RunningGame();
+        string elsewhere = Path.Combine(area.At("another-installation"), Path.GetFileName(game.Exe));
+
+        var refused = Assert.Throws<HelperException>(() => HelperRunner.RequireNoRunningGame(elsewhere));
+        Assert.Equal("An EFT process is already running; no second game was started.", refused.Message);
+        Assert.Throws<HelperException>(() => HelperRunner.RequireNoRunningGame(game.Exe));
+        HelperRunner.RequireNoRunningGame(Path.Combine(game.Dir, MachineProcessGate.UniqueGameExeName())); // another name: no game
+
+        process.Kill();
+        Assert.True(process.WaitForExit(10000));
+        HelperRunner.RequireNoRunningGame(elsewhere);
+    }
+
     [SkippableTheory]
     [InlineData("enter")]
     [InlineData("leave")]

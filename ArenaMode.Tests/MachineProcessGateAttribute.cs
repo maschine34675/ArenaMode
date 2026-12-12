@@ -4,9 +4,9 @@ using Xunit.Sdk;
 namespace ArenaMode.Tests;
 
 /// <summary>
-/// Takes <see cref="MachineProcessGate"/> around every test of the class or the one test it stands on: alone when a
-/// scan of the machine's processes by name decides the outcome (the default), together with others when the test only
-/// keeps stand-ins alive. The rules for a gated test are at the gate.
+/// Takes <see cref="MachineProcessGate"/> around every test of the class it stands on: alone when a scan of the
+/// machine's processes by name decides the outcome of one of them (the default), together with others when the tests
+/// only keep stand-ins alive. The rules for a gated test are at the gate.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false, Inherited = true)]
 public sealed class MachineProcessGateAttribute : BeforeAfterTestAttribute
@@ -21,9 +21,13 @@ public sealed class MachineProcessGateAttribute : BeforeAfterTestAttribute
 
     public MachineProcessUse Use { get; }
 
+    /// <summary>The gate's file. Another one only in the gate's own tests.</summary>
+    internal string GatePath { get; set; } = MachineProcessGate.LockPath;
+
     public override void Before(MethodInfo methodUnderTest)
     {
-        _held = MachineProcessGate.Acquire(Use, (methodUnderTest.DeclaringType?.Name ?? "a test") + "." + methodUnderTest.Name);
+        _held = MachineProcessGate.Acquire(GatePath, Use, MachineProcessGate.Patience,
+            (methodUnderTest.DeclaringType?.Name ?? "a test") + "." + methodUnderTest.Name);
     }
 
     public override void After(MethodInfo methodUnderTest)

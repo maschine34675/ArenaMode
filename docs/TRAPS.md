@@ -821,6 +821,26 @@ Parallel steps and mutants (`-Parallel`, `tools/ArenaVerificationWorkers.ps1`, `
 - **A copied file keeps its old write time.** `File.Copy` preserves it, and a source file edited yesterday is older
   than a worker's obj/ output from this morning, so MSBuild would call the stale build current. The sync sets the
   write time of every file it copies to now.
+- **The machine's process list is shared by every worker.** The session helper tells a running game and a possible
+  private server by process NAME on the whole machine, and the tests that prove it start real stand-ins. The runner
+  starts the whole xunit suite in several workers at the same instant (each `*TeamBoxChecks`, EquatorMapChecks and the
+  PftTacticalKit integration run it unfiltered, besides its own step), so the same test runs at the same moment in
+  several hosts: one host's helper refused over another host's stand-in game ("An EFT process is already running"), or
+  took another host's `SPT.Server` stand-in, alive but unreadable for some milliseconds while it ends, for a possible
+  private server ("Offline Arena session proof is missing or changed"). That was the "known parallel-load flake of
+  `OfflineSessionHelperTests`" from 2026-10 to 2026-12-12; two worker logs of 2026-12-11 show one test from 23:44:47.7
+  to 23:44:49.6 in both hosts. Since then a stand-in game has a file name of its own, and the two classes that share the
+  server's name take `MachineProcessGate` (`ArenaMode.Tests/MachineProcessGate.cs`, one lock file under
+  `%TEMP%\arena-mode-tests`): `ArenaSessionHelperProcessTests` as holders of stand-ins (together),
+  `OfflineSessionHelperTests` alone, and the two stops of RewardTransferChecks that can reach the scan alone as well.
+  Six hosts started together on the two classes: 10 of 12 runs failed before (always the two enter tests), none of 24
+  after; a round takes 160 to 200 s instead of 41 s, because the tests that take the gate alone now run one host after
+  the other. A NEW test class that starts a stand-in named `SPT.Server`, or reaches `StopArenaServer`, `StartNormal`,
+  `Enter`, `Leave`, a rebuild over a discarded tree or `HelperDirectStart`, needs the attribute on the class; nothing
+  checks that for a new class. What the gate cannot cover: a checkout older than 2026-12-12 (a worker of another
+  branch's runner) is not gated and can still disturb, and be disturbed by, a gated one; stand-ins of a test host that
+  was killed live on for up to two minutes outside the gate; a process id the tests hand over as "the old game, gone"
+  can be given to a new process at once.
 - **The live-install guard is shared.** A deploy fails every step that ran since the last clean check, and the
   steps still running when it was seen, even if someone restores the file before they end; the verdict names
   them all.
