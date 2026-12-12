@@ -12,6 +12,36 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Release 0.8.0 prepared, 2026-12-12 (not tagged, not pushed, not published).** Built, gated,
+  packaged and run natively. Branch `release/0.8.0` in the worktree `ArenaMode-burst`, cut from
+  `master` `0b349208`: the version commit `66788eaf`, the documents commit `5c32be5b` (the build
+  commit; the tag `v0.8.0` belongs on it) and this record commit. Gate: the full register with
+  `-NoCache` on `66788eaf`, 188 of 188 with `cached=0` (xunit 5,357: 5,354 passed, the 3 known
+  skips); the documents delta on `5c32be5b`, 18 of 18. Package:
+  `artifacts\test-releases\472847c064e04f7794d9bf34158714dd\ArenaMode-0.8.0.zip` in that worktree
+  (ignored), SHA-256 `66577952…b19918d2`, 74 files, Core 1.0.28 as a verified input (the Redeploy
+  checkout stood detached at `v1.1.4` for the build and is back on `main`). Native:
+  [GPU-RELEASE-080-20261212](reports/2026-12/GPU-RELEASE-080-20261212.md), seven raids on SPT-GPU-2
+  with the package binaries and no ArenaMode warning or error on the client; first real runs of the
+  session log archive, of the automatic bundle release with its shipped values and of the server's
+  magazine warning (for a vanilla G36: the weapon need not be a mod's). The record documents went
+  through three adversarial passes against the evidence and were corrected; the passes themselves are
+  not recorded in the repository. The ZIP, the gate logs and the native evidence are also in
+  `artifacts\release-080-20261212\` of the main checkout (ignored). Installation: the package was
+  extracted over the development machine's installation at 20:28 and synchronised from there;
+  SPT-GPU-2 held it a minute later, both GPU hosts when checked after the run (backup
+  `D:\SPT41-Backups\release-080\20261212-202810`), so every older note below about the installed
+  Arena build (`0.7.0+c248c77e`, the 0.7.0 session helper, "the previous Arena binaries") describes
+  the state before that. Beside them are PitFireTeam 1.1.4 (no longer 1.1.2) and an ArenaMapPort
+  client build one code commit after its 1.0.0 tag, neither installed by this run (file times 19:32
+  and 18:04 that day); the published ArenaMapPort client has not run with 0.8.0. As with 0.7.0, the
+  release notes at the tag's commit still read "Pending" in their two record sections; the filled
+  sections are in this record commit and go into the GitHub release body.
+  **Waiting for the owner's go:** the annotated tag `v0.8.0` on `5c32be5b`, the fast-forward of
+  `master`, the push, the GitHub release (ZIP and `.sha256`), the VirusTotal table in the release
+  notes, then the Forge upload (always the owner's). What the native run did not cover is the last
+  paragraph of the record.
+
 - **Development, 2026-12-12. [PitFireTeam 1.1.3 and 1.1.4](reports/2026-12/PITFIRETEAM-114-20261212.md).**
   Saved companion placement and rebind passed Tactical on Customs and Zombies on
   Factory with both releases in an isolated GPU-1 copy. The default whitelist

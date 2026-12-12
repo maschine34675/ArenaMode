@@ -9,7 +9,7 @@ teams take to assemble, limits how much memory an Arena session keeps from match
 supports PitFireTeam 1.1.3 and 1.1.4. It is made for ArenaMapPort 1.0.0. What ran in the game
 before the release ran on development builds: the validation section says what ran, when and on
 which build, and what did not run. What the release binaries themselves ran is in the native
-release check at the end.
+release check below.
 
 ## New
 
@@ -129,29 +129,27 @@ release check at the end.
 - **Shared Core 1.0.28** (identical to Redeploy 1.1.4), the bundled and the minimum Core, as in
   0.7.0: this ArenaMode disables its driver with a startup error when Core 1.0.27 or older is
   installed. There is no new Redeploy release with this one.
-- **Reviewed whitelist versions** and what kind of review each had:
-  - PitFireTeam 1.1.4 (1.1.3 is recognized too): run in the game on 2026-12-12 on native maps in
-    an isolated copy, with a candidate build, and checked offline against the released assemblies
-    of 1.0.0, 1.1.2, 1.1.3 and 1.1.4 (see the validation section). 1.1.2 and older keep their
-    earlier flow.
-  - Dynamic Maps 1.3.1, Better BepInEx 1.0.9, HUD Breakout 1.4.2 (the main plugin; on standalone
-    SPT without its separate `HudBreakout-FikaPatch.dll`), WebOverlay 1.14.0, Brighter Interiors
-    1.1.2 and Tarkova Cola 4.0.2: a review of release metadata, published assemblies and offline
-    harnesses on 2026-12-12. None of these six versions ran in the game with Arena. Tarkova Cola
-    4.1.3 is not reviewed: its new server route for returning items is not covered by Arena's
-    server patch, and its author warns that its startup migration can remove items without the
-    content package. Stay on 4.0.2 or older with Arena.
-  - ArenaMapPort 1.0.0: the entry follows the release; before this release Fort and Skybridge ran
-    only with an unreleased build of it (see the validation section and the native release
-    check).
-  - BEAQO 1.1.0 (Sankese's map pack, `com.sankese.CWMapPort`): admitted from a review of its
-    source; nothing of it has run next to Arena. It adds its maps through ArenaMode's internal
-    code, so a later ArenaMode version can make them drop out. Domination is refused on those
-    maps.
-    [Report](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md).
+- **Reviewed whitelist versions** and what kind of review each had: - PitFireTeam 1.1.4 (1.1.3 is
+  recognized too): run in the game on 2026-12-12 on native maps in an isolated copy, with a
+  candidate build, and checked offline against the released assemblies of 1.0.0, 1.1.2, 1.1.3 and
+  1.1.4 (see the validation section). 1.1.2 and older keep their earlier flow. - Dynamic Maps
+  1.3.1, Better BepInEx 1.0.9, HUD Breakout 1.4.2 (the main plugin; on standalone SPT without its
+  separate `HudBreakout-FikaPatch.dll`), WebOverlay 1.14.0, Brighter Interiors 1.1.2 and Tarkova
+  Cola 4.0.2: a review of release metadata, published assemblies and offline harnesses on
+  2026-12-12. None of these six versions had run in the game with Arena before the native release
+  check; WebOverlay 1.14.0 was loaded in it, and nothing of it was used on purpose. Tarkova Cola
+  4.1.3 is not reviewed: its new server route for returning items is not covered by Arena's
+  server patch, and its author warns that its startup migration can remove items without the
+  content package. Stay on 4.0.2 or older with Arena. - ArenaMapPort 1.0.0: the entry follows the
+  release; before this release Fort and Skybridge ran only with an unreleased build of it (see
+  the validation section and the native release check). - BEAQO 1.1.0 (Sankese's map pack,
+  `com.sankese.CWMapPort`): admitted from a review of its source; nothing of it has run next to
+  Arena. It adds its maps through ArenaMode's internal code, so a later ArenaMode version can
+  make them drop out. Domination is refused on those maps.
+  [Report](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reports/2026-11/BEAQO-11-REVIEW-20261130.md).
   - HiredOpsMapPort 0.1.0: this author's unreleased prototype, admitted on the author's word
-    without a test of Arena next to it. Its locations are not Arena maps and Arena never offers
-    them.
+  without a test of Arena next to it; it was loaded in the native release check, where none of
+  its locations was entered. Its locations are not Arena maps and Arena never offers them.
   [Forge review](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md),
   [PitFireTeam](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reports/2026-12/PITFIRETEAM-114-20261212.md).
 - **EngineFixes** (odt1) is not on the default whitelist. Three hooks and a renderer patch of
@@ -233,8 +231,8 @@ memory), SPT-GPU-1 the slower one (four cores, 5.6 GB of graphics memory).
   12.8 s (Skybridge) after it went live; the log does not name the cause. Not run: any
   PitFireTeam squad on either map, Gun Game, Deathmatch above eight, the local player on a USEC
   formation point (the test profile was placed as BEAR), a match played to its result and reward,
-  a player walking into a held gate, and anything heard. For the published ArenaMapPort 1.0.0 see
-  the native release check below. Records:
+  a player walking into a held gate, and anything heard. For ArenaMapPort 1.0.0 see the native
+  release check below, which ran its published server DLL with a later client build. Records:
   [native report](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md),
   [contract](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reviews/FORT-SKYBRIDGE-INTEGRATION-20261129.md).
 - **The 0.25 s start checks, the HUD timer and the preparation probe** were run on 2026-11-29 on
@@ -253,19 +251,19 @@ memory), SPT-GPU-1 the slower one (four cores, 5.6 GB of graphics memory).
   the game's limit, 13.3 to 17.3 s at 8, 10.3 to 17.0 s at 16 and 64; mean frame 12.2 to 14.1 ms at
   8 against 9.5 to 10.8 ms at 1; the limit was handed back with 0 loads in flight in all 24 lifted
   matches. One of the 24 matches logged 382 SAIN `NullReferenceException`s from a bot whose
-  magazine could not be read; the bot was not identified, and the record cannot tell the limit
-  from chance (none in the 4 matches at the game's limit). On SPT-GPU-1 (Factory 10v10, 29 matches
-  in four game processes, normal session; process 1 on `0.7.0+c248c77e` at the game's limit,
-  processes 2 to 4 on `0.7.0+91671a91`): Team DM 206.2 and 179.2 s and Domination 154.9 and
-  119.6 s at the game's limit (189.1 s for a control in the middle of a run at 8); 35.0 to 51.8 s
-  in all 16 assemblies at 8 (Team DM and Domination; one Team DM was played to its end, 25 kills,
-  and handed the limit back without a Warning); 31.1 to 54.2 s at 32, where the game crashed once
-  (access violation inside `UnityPlayer.dll`, ninth match of that process; the cause was not
-  found, and whether the loads at once have a part in it is not known). Domination was measured on
-  SPT-GPU-1 only. The default of 8 as a shipped default ran on SPT-GPU-1 only; on SPT-GPU-2 8 was
-  a run-time value. Not run: the hand-back of the limit after a failure, a host with a hard disk or
-  less memory, a ported map on the slower host, and the range 1 to 16 as shipped (the owner set
-  it on 2026-12-12; 32 and 64 were measured with a wider range and cannot be set any more).
+  magazine could not be read; the bot was not identified, and the record cannot tell the limit from
+  chance (none in the 4 matches at the game's limit). On SPT-GPU-1 (Factory 10v10, 29 matches in
+  four game processes, normal session; process 1 on `0.7.0+c248c77e` at the game's limit, processes
+  2 to 4 on `0.7.0+91671a91`): Team DM 206.2 and 179.2 s and Domination 154.9 and 119.6 s at the
+  game's limit (189.1 s for a control in the middle of a run at 8); 35.0 to 51.8 s in all 16
+  assemblies at 8 (Team DM and Domination; one Team DM was played to its end, 25 kills, and handed
+  the limit back without a Warning); 31.1 to 54.2 s at 32, where the game crashed once (access
+  violation inside `UnityPlayer.dll`, ninth match of that process; the cause was not found, and
+  whether the loads at once have a part in it is not known). Domination was measured on SPT-GPU-1
+  only. In these runs the default of 8 as a shipped default ran on SPT-GPU-1 only; on SPT-GPU-2 8
+  was a run-time value. Not run: the hand-back of the limit after a failure, a host with a hard
+  disk or less memory, a ported map on the slower host, and the range 1 to 16 as shipped (the owner
+  set it on 2026-12-12; 32 and 64 were measured with a wider range and cannot be set any more).
   Records:
   [team assembly, D](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md).
 - **The automatic raid bundle release** was run on 2026-11-30 (release after every match) and
@@ -274,17 +272,18 @@ memory), SPT-GPU-1 the slower one (four cores, 5.6 GB of graphics memory).
   every match's models kept, four matches took asset bundles from 98 to 1,750, textures from 0.9
   to 8.0 GB and the working set from 8.1 to 19.3 GB; released after every match, after four
   matches: 571 bundles, 2.2 GB and 15.0 GB. The last series ran with 2 GB of RAM and 1.5 GB of
-  video memory wanted free (the shipped default is 2 GB for both, and has not run on this host):
-  raids kept after matches 1 to 6 were 1, 2, 2, 3, 2 and 2, and assemblies took 76.8, 53.5, 48.1,
-  49.7, 47.4 and 58.8 s, against 56.2 to 77.1 s when everything was released. The Windows-managed
-  page file grew from 3 to 12.4 GB by itself in six matches without an error; a Deathmatch and a
-  Zombies raid on Fort after partial releases showed no Error line. On 2026-12-11 on SPT-GPU-1
-  (`0.7.0+91671a91`) the release gave back every hold after every match, because the next raid
-  would have left too little video memory free (2.3 to 3.2 GB free before a raid on that card);
-  the record does not say which setting values that run used; two of its matches were Domination.
-  Not run with the automatic release: Gun Game, Tactical, a PitFireTeam squad, an ordinary raid
-  in the same process after Arena raids with kept models (covered offline only: it pauses every
-  release), a page file of fixed size (offline only) and Wine. Record:
+  video memory wanted free (the shipped default is 2 GB for both; it first ran on this host in
+  the native release check below): raids kept after matches 1 to 6 were 1, 2, 2, 3, 2 and 2, and
+  assemblies took 76.8, 53.5, 48.1, 49.7, 47.4 and 58.8 s, against 56.2 to 77.1 s when everything
+  was released. The Windows-managed page file grew from 3 to 12.4 GB by itself in six matches
+  without an error; a Deathmatch and a Zombies raid on Fort after partial releases showed no
+  Error line. On 2026-12-11 on SPT-GPU-1 (`0.7.0+91671a91`) the release gave back every hold
+  after every match, because the next raid would have left too little video memory free (2.3 to
+  3.2 GB free before a raid on that card); the record does not say which setting values that run
+  used; two of its matches were Domination. Not run with the automatic release in these runs: Gun
+  Game (it ran in the native release check below), Tactical, a PitFireTeam squad, an ordinary
+  raid in the same process after Arena raids with kept models (covered offline only: it pauses
+  every release), a page file of fixed size (offline only) and Wine. Record:
   [bundle release](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reviews/RAID-BUNDLE-RELEASE-20261130.md).
 - **Waiting for PitFireTeam's window** was run on 2026-11-30 on SPT-GPU-2 with the test build
   `0.7.0+c248c77e`, PitFireTeam installed, Fort Team DM raids left at once and the next started
@@ -294,19 +293,21 @@ memory), SPT-GPU-1 the slower one (four cores, 5.6 GB of graphics memory).
   reaching the 45 s cap, leaving the loading screen during the wait, and a PitFireTeam squad in
   the raid. Record:
   [settle wait](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reviews/PFT-SETTLE-WAIT-20261130.md).
-- **The weapon-without-magazine warning** has never been seen in the game. The check was loaded
-  in the server of the SPT-GPU-1 run of 2026-12-11 (`0.7.0+91671a91`; the server started without
-  the Warning that reports it unavailable, though no log line names the patch as enabled) and
-  stayed silent in 25 raids, because no such weapon came up. The rule is checked offline against
-  hand-made bots and every weapon of the installed database (33 mutants rejected). The finding it
-  rests on (the bot generator leaving an optional magazine slot empty) comes from the server's
-  Debug log of one test installation; no generated bot with such a weapon was kept. Record:
+- **The weapon-without-magazine warning** had never been seen in the game before the native
+  release check, where it appeared once (see below). The rule was loaded in the server of the
+  SPT-GPU-1 run of 2026-12-11 (`0.7.0+91671a91`; the server started without the Warning that
+  reports it unavailable, though no log line names the patch as enabled) and stayed silent in 25
+  raids, because no such weapon came up. The rule is checked offline against hand-made bots and
+  every weapon of the installed database (33 mutants rejected). The finding it rests on (the bot
+  generator leaving an optional magazine slot empty) comes from the server's Debug log of one
+  test installation; no generated bot with such a weapon was kept. Record:
   [team assembly review](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/reviews/TDM-ASSEMBLY-SPEED-20261129.md).
-- **The session log archive** is checked offline only: the helper's archive ran against stand-in
-  runtimes (four helper tests, 31 checks, 38 mutants rejected), with no start of a real Arena
-  session. For a start of a real Arena session with the release's helper see the native release
-  check below. The unchanged-copies filter described under New is part of the shipped behaviour.
-  Record: [handoff](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/HANDOFF.md).
+- **The session log archive** was checked offline only before the native release check: the
+  helper's archive ran against stand-in runtimes (four helper tests, 31 checks, 38 mutants
+  rejected), with no start of a real Arena session. It then ran once at the start of a real Arena
+  session with the release's helper (see the native release check below). The unchanged-copies
+  filter described under New is part of the shipped behaviour. Record:
+  [handoff](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/HANDOFF.md).
 - **The EngineFixes changes and the bot renderer patch** were looked at on 2026-12-11 on
   SPT-GPU-2 with the test build `0.7.0+e4937195`, Fort Team DM 10v10, two matches, **without
   EngineFixes installed**. A slide started from a sprint and `IsSliding` read true; six team
@@ -355,15 +356,21 @@ HiredOpsMapPort's scenes, Tarkova Cola 4.0.2 and 4.1.3 with ArenaMode, Dynamic M
 BepInEx 1.0.9, HUD Breakout 1.4.2, WebOverlay 1.14.0 and Brighter Interiors 1.1.2 as released
 versions with Arena, the SVM refusal text with real hooks, EngineFixes in any version, any
 PitFireTeam squad on Fort or Skybridge, PitFireTeam 1.1.3 or 1.1.4 on a ported map, and the 0.8.0
-build itself.
+build itself. Of these, the native release check below ran the session log archive, the server
+warning, the 0.8.0 build itself, the bundle limit at its shipped default with the range read back
+as 1 to 16 (not its description in the menu, nor another value), and Fort and Skybridge matches
+with PitFireTeam 1.1.4 installed (no squad); WebOverlay 1.14.0 was loaded and not used. The rest
+is still open.
 
-What ran only as a run-time setting or on a development build: the bundle limit at 1, 4, 8, 16,
-32 and 64 (set without being saved; 8 as a build default only on SPT-GPU-1); the automatic bundle
-release (`AfterEveryMatch` as a run-time setting on 2026-12-11; `WhenMemoryIsTight` on a
-prototype with 1.5 GB of video memory wanted free, not the shipped 2 GB); Fort and Skybridge on an
-unreleased ArenaMapPort build with the gate drive scale raised at run time for two runs; the wait
-for PitFireTeam's window against a test-only 43 s window in two of four starts; and PitFireTeam's
-saved companions on an uncommitted candidate build, in an isolated copy, on native maps only.
+What had run only as a run-time setting or on a development build before the native release check:
+the bundle limit at 1, 4, 8, 16, 32 and 64 (set without being saved; 8 as a build default only on
+SPT-GPU-1); the automatic bundle release (`AfterEveryMatch` as a run-time setting on 2026-12-11;
+`WhenMemoryIsTight` on a prototype with 1.5 GB of video memory wanted free, not the shipped 2 GB);
+Fort and Skybridge on an unreleased ArenaMapPort build with the gate drive scale raised at run
+time for two runs; the wait for PitFireTeam's window against a test-only 43 s window in two of
+four starts; and PitFireTeam's saved companions on an uncommitted candidate build, in an isolated
+copy, on native maps only. The native release check below ran the bundle limit 8 and
+`WhenMemoryIsTight` with 2 GB each as shipped defaults on SPT-GPU-2.
 
 Tactical, Zombies, Akimbo, Molotov and the Translocator remain WIP, and the limits of
 [0.4.0](https://github.com/maschine34675/ArenaMode/blob/v0.8.0/docs/RELEASE-0.4.0.md#validation-and-remaining-limits)
@@ -371,8 +378,93 @@ still apply. Fika is not supported.
 
 ## Native release check
 
-Pending.
+The check ran on the GPU test host SPT-GPU-2 (SPT 4.1.6) with these exact binaries, Redeploy
+1.1.4, PitFireTeam 1.1.4 and ArenaMapPort 1.0.0 as installed there: the published server DLL and
+a client DLL built one code commit after the 1.0.0 tag. The published ArenaMapPort client did not
+run with these binaries, so where this document or the changelog points here for the published
+1.0.0, that part is still open. HiredOpsMapPort 0.1.0 and WebOverlay 1.14.0 were loaded beside
+them; none of HiredOpsMapPort's locations was entered and nothing of WebOverlay was used on
+purpose. At start-up the new settings read their shipped defaults: the bundle limit 8 with the
+range 1 to 16, the release mode `WhenMemoryIsTight` with 2 GB each of RAM and video memory wanted
+free (read back from the running game's configuration; their descriptions were not looked at in
+the F12 menu). Seven raids, the first five in one game process:
+
+- Team Deathmatch on Fort, 4v4 from the pockets: all twenty box markers restored, the teams
+  assembled in 9.2 s at the shipped limit of 8 bundles at once, the gates open 1.25 s after the
+  release with every formation path revalidated, both factions alive, and an Arena respawn
+  through Core 1.0.28 into the south pocket. A second Fort match later in the same process
+  assembled in 8.1 s.
+- Domination on Skybridge, 4v4: the log reports both points and the objective routes from both
+  opened pockets as verified, the teams assembled in 7.3 s, the gates opened, and seven of seven
+  bots were alive after a minute.
+- Deathmatch and Gun Game ran on Factory with six participants each. While the server generated
+  the Deathmatch's bots, its new warning for a bot weapon without a magazine appeared once, for a
+  vanilla G36: the first time it was seen in the game. The client's log has no error line in that
+  raid.
+- The automatic release of raid models with its shipped values: it kept everything after the
+  first three matches (86, 236 and 391 holds) and released the oldest kept raid's holds twice
+  after the fourth match (86 and 150 holds) and once after the fifth (155), each time because the
+  next raid would have left too little video memory free. In the Gun Game match that followed the
+  first two releases, five bots were alive when read, and a still shows the HUD, the scoreboard
+  line and the first weapon's model.
+- A private Arena session was forced for this test with a user whitelist file that denied one
+  installed plugin, and was entered and left through the 0.8.0 session helper
+  (`START ARENA · RESTART` and `RETURN TO SPT · RESTART`; a new game process was in the main menu
+  64.8 s and 64.1 s after the confirm). On entering, the helper moved the six log files of the
+  previous Arena session into `session\logs\20261212T194705Z`: the first real run of the log
+  archive. Team Deathmatch on Skybridge ran in that session, 4v4 from the pockets with an Arena
+  respawn, the teams assembled in 10.4 s; the private server's log has no error.
+- A normal Factory raid ran with a Redeploy respawn near the corpse (`Respawn complete.`).
+  ArenaMode wrote no log line of its own in that raid.
+
+No warning or error from ArenaMode, ArenaMapPort, Redeploy or Core on the client in the three
+game sessions of the run, and no error in either SPT server's log. Unity logged 24 missing-script
+warnings while kit bundles loaded in the two Factory matches (they are in earlier records as
+well), one Animator note at the end of the second Fort match and one collider note in the normal
+Factory raid. Across four of the Arena matches the profile file changed in one value, SPT's own
+hideout timestamp; across the session round trip in two timestamps. After the run one remembered
+setting that the test recipes had changed (the participant count for Factory) was set back in the
+settings file, and the test whitelist file was removed.
+
+Not run: Tactical, Zombies and any PitFireTeam squad with these binaries (Fort and Skybridge
+included), a match to its limit or reward, the wait for PitFireTeam's post-raid window (two
+matches were started right after the previous one, but the server saw their starts 43 s and 32 s
+after the end of the previous raid, which is after PitFireTeam's 30 s window), the hand-back of
+the bundle limit after a failure, any bundle limit but 8, the release modes `AfterEveryMatch` and
+`Off`, a release because of RAM or commit, 10v10, Fort and Skybridge in any mode but Team
+Deathmatch (both) and Domination (Skybridge), BEAQO, HiredOpsMapPort's scenes, Tarkova Cola,
+EngineFixes, the SVM refusal, the reviewed versions that differ from the installed ones, the
+published ArenaMapPort client, and anything in the game on the second test host. Record:
+[GPU-RELEASE-080-20261212.md](https://github.com/maschine34675/ArenaMode/blob/master/docs/reports/2026-12/GPU-RELEASE-080-20261212.md).
 
 ## Package checks
 
-Pending.
+Built from `5c32be5b08bc520c943628593ee41293af3e0d1e`. ZIP SHA-256:
+`66577952fd83cf73a9601b92781f1a53f59521c5445fba4c6cd66066b19918d2` (7,507,657 bytes, 74 files).
+The package manifest records Core 1.0.28 from Redeploy `50c3df0` as a verified input; the bundled
+Core is byte-identical to the one in Redeploy 1.1.4. Package contents, paths, hashes, defaults,
+31 notice links and 41 audio provenance records passed the package verifier, and the PitFireTeam
+rule (no PitFireTeam binary, no byte-identical reference payload) passed against 335 reference
+hashes.
+
+Fresh checks in the isolated source snapshot: 5,353 passed with four environment-dependent skips
+(two reward-recovery fixtures, the installed-APBS probe and the installed-PitFireTeam
+transaction-target probe). The full offline verification register ran as the release gate,
+without its cache, on the version commit `66788eaf`: 188 of 188 steps passed, the test suite
+among them (5,357 tests, 5,354 passed, three skipped: the two reward-recovery fixtures and the
+installed-APBS probe). The documents commit on top of it, the build commit, changes no code; the
+17 steps its files select and the test suite passed on it again. No credential scan tool was run.
+The 90 commits since 0.7.0 were searched for keys, tokens and binaries, and none was found. The
+commits first published with this release were also searched for private addresses, and none was
+found; two native records published earlier name the test hosts' LAN addresses.
+
+VirusTotal: not scanned yet. The scan results are added to the table below with the publication.
+
+| File | SHA-256 |
+|---|---|
+| `maschine-ArenaMode.Gate.dll` | `50f4fbd2e7ee75bfaba2e617d6581c8823d37ec9e33992dab56cd14095138da4` |
+| `maschine-ArenaMode.BigBrainCompat.dll` | `9729051ef8a26838f5b42d627b52bcb61b471424f3e419b68207995ec0c91ec6` |
+| `maschine-ArenaMode.Client.dll` | `b69464fbed62ab6bfd98c8e168937558d52f892e4215ed0d765e31f867dfd37b` |
+| `maschine-ArenaMode.Session.exe` | `17cfaa0cce4ae4ad08126b05187f9def6c65953d36509912d08fa4a6c4a1377e` |
+| `maschine-Redeploy.Core.dll` | `238d202642b9c3ec1a9895a022b3f8f0e1c4123ccb9863f86cc74f3d1f7802e5` |
+| `maschine-ArenaMode.Server.dll` | `8617612a917e829f0cbd2ecda061b7321dd8bf044d03eba4239cbfdfd3589da9` |

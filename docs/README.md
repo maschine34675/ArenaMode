@@ -309,13 +309,14 @@ Sorted by file name.
 - [Zombie wave completion and pending spawn ownership](reviews/ZOMBIE-WAVE-PENDING-REVIEW.md)
 - [Zombie opening countdown and protected squad gear refill](reviews/ZOMBIE-WAVE-REFILL-20261015.md)
 
-## Reports (313)
+## Reports (314)
 
 Dated records, newest month first, sorted by file name within a month. Check the cited source commit, installed hashes and stated limits before carrying a result forward.
 
 ### 2026-12
 
 - [The four changes of `37771a20` in the game, without EngineFixes: slide, team lasers, bundle release with the pool-token hook, bot renderer patch (SPT-GPU-2)](reports/2026-12/GPU-ENGINEFIXES-COMPAT-LOOK-20261211.md)
+- [Release cycle 0.8.0 on GPU-2, 2026-12-12: the exact package binaries; Team DM on Fort and Skybridge, Domination on Skybridge, Deathmatch and Gun Game on Factory, the automatic bundle release with its shipped values, the Arena session round trip with the log archive, a Redeploy respawn on Factory](reports/2026-12/GPU-RELEASE-080-20261212.md)
 
 ### 2026-11
 
