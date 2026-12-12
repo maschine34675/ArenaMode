@@ -13,12 +13,13 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 ## Released and installed
 
 - **Development, 2026-12-12 (evening): nine registered wrappers stop rerunning other registered steps; the PFT faults
-  are one step. Merged into `master` (`19c21882`), not pushed, nothing installed.**
+  are one step. Merged into `master` (`19c21882`) and pushed, nothing installed.**
   The owner chose "A+B" of the proposal: A the four `*TeamBoxChecks`, B the five map wrappers plus registering
-  AirPitChecks' fault controls; then "Ja, mergen". Worktree `D:\SPT41\Development\ArenaMode-suite-filter` from
+  AirPitChecks' fault controls; then "Ja, mergen" and "Ja, pushen". Worktree `D:\SPT41\Development\ArenaMode-suite-filter` from
   `master` `ba04e84d`; commits `f9b788fc` (the change), `48d40186` (review), `ad077090` (this entry) on
   `feature/wrapper-nested-dedup`, the merge `19c21882` in the main checkout (its tree is the verified tip's) and the
-  record of it. The branch and its worktree are kept; `master` is ahead of `dev/master`, pushing waits for the owner.
+  record of it. The branch and its worktree are kept. Git: `master` with the merge and this entry is pushed to `dev`,
+  which stood at `8b14af67`; the push carried the session log archive's merge below as well.
   - What: the TeamBox wrappers keep their installed-data oracles and filtered classes, the map wrappers their
     installed data and filtered server classes; EquatorTeamSpawn-, SpawnGate-, MapModeAdmission-, TeamDeathmatchRuntime-
     and ten console-program steps, the Release builds and `tools/AirPitChecks/NegativeControls.ps1` (fourteen compiled
@@ -39,7 +40,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Left to the owner: the runner fix for newly registered steps; about twenty more registered steps whose scripts name
     other registered harnesses (EquatorMapChecks, DeathmatchMenuChecks, the PFT integration, ...), not examined.
 - **Development, 2026-12-12: the Arena session keeps the server logs of earlier sessions; merged into `master`
-  (`f700da96`) from `feature/session-log-archive` (`0d7e7906`, `8ab0b89a`). Not pushed, not installed.**
+  (`f700da96`) from `feature/session-log-archive` (`0d7e7906`, `8ab0b89a`). Pushed with the wrapper dedup above
+  (2026-12-12, "Ja, pushen"), not installed.**
   The owner's words: before `PrepareTree` the helper moves or copies the old tree's `user\logs\**` and each server mod's
   `user\mods\<mod>\logs\` (plain files, no links entered, a cap per file) to `<session root>\logs\<UTC stamp>\` and
   keeps about the last ten sessions or about 100 MB; best effort, an archive error never prevents or delays the build
