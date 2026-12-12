@@ -193,7 +193,12 @@ static class Program
         Check("runner-stop-transfers-stopped-private-session", f =>
         {
             f.Delegate(); string receipt = f.AddReceipt("stop transfer");
-            var runner = f.Runner(); Equal(StopResult.NothingToStop, runner.StopArenaServer(f.Normal));
+            // With results published and no offline tree, this stop scans the machine for processes named like the SPT
+            // server and refuses while one of them cannot be read. The test hosts of ArenaMode.Tests on the other
+            // workers end such stand-ins all the time, so the stop takes their gate alone (MachineProcessGate).
+            var runner = f.Runner();
+            using (ArenaMode.Tests.MachineProcessGate.Acquire(ArenaMode.Tests.MachineProcessUse.Scanned, "RewardTransferChecks"))
+                Equal(StopResult.NothingToStop, runner.StopArenaServer(f.Normal));
             Equal(false, File.Exists(receipt)); Equal("stop transfer", File.ReadAllText(f.Destination(receipt)));
         });
         Check("watchdog-does-not-touch-newer-session", f =>

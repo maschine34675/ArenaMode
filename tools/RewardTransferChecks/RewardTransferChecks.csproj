@@ -20,5 +20,7 @@
     <Compile Include="../../ArenaMode.Shared/Session/ArenaWhitelistPolicy.cs" Link="Production/ArenaWhitelistPolicy.cs" />
     <Compile Include="../../ArenaMode.Shared/Session/ArenaWhitelistDecision.cs" Link="Production/ArenaWhitelistDecision.cs" />
     <Compile Include="../../ArenaMode.Shared/Session/ArenaSessionContract.cs" Link="Production/ArenaSessionContract.cs" />
+    <!-- The machine-wide gate of the tests that depend on a scan of the machine's processes by name; one check here does. -->
+    <Compile Include="../../ArenaMode.Tests/MachineProcessGate.cs" Link="Tests/MachineProcessGate.cs" />
   </ItemGroup>
 </Project>
