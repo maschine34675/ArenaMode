@@ -6,12 +6,23 @@
 the donor row `arena_yard-bot-core-04` with its exact floats; no list of ids, the Tactical rule
 and the default of eight are pinned in `MapModeAdmissionChecks`), the filtered Block xunit
 classes (`BlockMapTests`, `BlockTeamSpawnTests` and the neighbour classes the Chop Shop filter
-names) and the PFT compiled faults; it fails loudly when the installed MapPort build ships no
+names); it fails loudly when the installed MapPort build ships no
 `arena_yard`. The location id is MapPort's, the player-facing name is Block (Arena's own name;
 it has nothing to do with the Customs yard area). The sibling `tools/BlockTeamBoxChecks` runs
 the team-box xunit classes (every `*TeamSpawnTests`, `BlockMapTests`, `MapModeAccessTests`; until 2026-12-12 the
 whole suite, which the runner's own step runs once per pass) and the team-box oracles (the installed Player rows inside their boxes, no Bot
 row inside one, the donor row exact); it is registered as well, as `IcebergTeamBoxChecks` is.
+
+Since 2026-12-12 neither this harness nor `tools/BlockTeamBoxChecks` reruns another registered step.
+The console programs this one repeated (`NativeMenuChecks`, `AreaConfigChecks`, `AreaMapPreviewChecks`, `ParticipantMenuChecks`,
+`PftPortedMapChecks`, `PortedCoverChecks`, `ArenaLightingChecks`, `SpawnShieldScopeChecks`,
+`ArenaExtractionChecks`, `ArenaPickupChecks`), the PFT compiled faults of the ported maps (`tools/AirPitChecks/NegativeControls.ps1`, the same fourteen
+faults for every map) and what the team-box sibling repeated
+(`EquatorTeamSpawnChecks`, `SpawnGateChecks`, `MapModeAdmissionChecks`, `TeamDeathmatchRuntimeChecks`,
+several of the programs above and the Release builds) are registered steps or parts of them: a pass runs them as steps of their own (EquatorMapChecks and a few other steps not changed here still
+repeat some of them), and `-ChangedSince` selects each by its own sources. A check of the map by hand
+through `-Harness` names them next to these two (the list is in `docs/TRAPS.md`, "A registered step does not
+rerun another registered step").
 
 The installed MapPort build `0.6.0+1d8faa8` carries the map under the same version string as the
 published 0.6.0, which has none. The harness decides by the installed `base.json`, never by the

@@ -47,17 +47,14 @@ try {
     $env:SPT_DATABASE = Join-Path $SptRoot 'SPT_Runtime/SPT_Data/database'
     Run-Check 'server' @('test', "$repo/ArenaMode.Tests/ArenaMode.Tests.csproj", '-c', 'Release', '--nologo', '--filter',
         'FullyQualifiedName~BlockMapTests|FullyQualifiedName~BlockTeamSpawnTests|FullyQualifiedName~ChopShopMapTests|FullyQualifiedName~ChopShopTeamSpawnTests|FullyQualifiedName~BowlTeamSpawnTests|FullyQualifiedName~IcebergTeamSpawnTests|FullyQualifiedName~IcebergMapTests|FullyQualifiedName~BowlMapTests|FullyQualifiedName~AirPitMapTests|FullyQualifiedName~Bay5MapMigrationTests|FullyQualifiedName~MapModeAccessTests|FullyQualifiedName~OptionalTransportView|FullyQualifiedName~ExpandedFullMapRoute|FullyQualifiedName~UnavailableOptionalMap|FullyQualifiedName~DefaultsUseRealZoneAndSmallMapPopulation')
-    foreach ($harness in @('NativeMenuChecks','AreaConfigChecks','AreaMapPreviewChecks','ParticipantMenuChecks',
-        'PftPortedMapChecks','PortedCoverChecks','ArenaLightingChecks','SpawnShieldScopeChecks','ArenaExtractionChecks')) {
-        Run-Check $harness @('run', '--project', "$repo/tools/$harness/$harness.csproj", '-c', 'Release')
-    }
-    # This production harness also reads the installed Bot/BotPmc positions;
-    # virtual geometry checks are not proof of native clearance or reachability.
-    Run-Check 'ArenaPickupChecks' @('run', '--project', "$repo/tools/ArenaPickupChecks/ArenaPickupChecks.csproj", '-c', 'Release') @($SptRoot)
-    $faultLog = Join-Path $output 'pft-negative-controls.log'
-    & pwsh -NoProfile -File "$repo/tools/AirPitChecks/NegativeControls.ps1" *> $faultLog
-    if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath $faultLog -Tail 40; throw 'PFT fault controls failed.' }
-    Get-Content -LiteralPath $faultLog | Select-String 'Rejected compiled fault' | ForEach-Object Line
+    # Only this map's own part: the installed data above and the filtered server classes. The console programs
+    # this step also ran here until 2026-12-12 (NativeMenuChecks, AreaConfigChecks, AreaMapPreviewChecks,
+    # ParticipantMenuChecks, PftPortedMapChecks, PortedCoverChecks, ArenaLightingChecks, SpawnShieldScopeChecks,
+    # ArenaExtractionChecks, and ArenaPickupChecks, which also reads the installed Bot/BotPmc positions) are
+    # registered steps that run the same programs, most with mutants on top. The PFT compiled faults of the
+    # ported maps (AirPitChecks' negative controls, the same fourteen faults for every map) are one registered
+    # step of their own; a pass ran them five times. Name these steps next to this one when a map is checked
+    # through -Harness (the trap "A registered step does not rerun another registered step").
 } finally {
     $env:SPT_DATABASE = $previousDatabase
     if (Test-Path -LiteralPath $sentinel) { throw 'Checks unexpectedly deployed files.' }

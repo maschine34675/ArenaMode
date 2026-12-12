@@ -150,6 +150,7 @@ TranslocatorDeviceChecks
 TranslocatorPoseChecks
 TranslocatorTeleportChecks
 TranslocatorRuntimeChecks
+tools/AirPitChecks/NegativeControls.ps1
 tools/AnnouncerChecks/Verify-Regression.ps1
 tools/ArenaLabyrinthAccessChecks/Verify-Contracts.ps1
 tools/ArenaLabyrinthAccessChecks/Verify-Regression.ps1

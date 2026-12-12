@@ -6,13 +6,24 @@
 `BotZone_Main`, the donor row `arena_railwaystation-bot-core-04` with its exact floats; no list of ids, the Tactical rule
 and the default of eight are pinned in `MapModeAdmissionChecks`), the filtered Skybridge xunit
 classes (`SkybridgeMapTests`, `SkybridgeTeamSpawnTests`, and the neighbour classes the Block filter
-names, the other new map included) and the PFT compiled faults; it fails loudly when the installed MapPort
+names, the other new map included); it fails loudly when the installed MapPort
 build ships no `arena_railwaystation`. The location id is MapPort's, the player-facing name is Skybridge (the owner's own
 name; MapPort records the author's "Namen passen" of 2026-11-29). The sibling `tools/SkybridgeTeamBoxChecks` runs
 the team-box xunit classes (every `*TeamSpawnTests`, `SkybridgeMapTests`, `MapModeAccessTests`; until 2026-12-12 the
 whole suite, which the runner's own step runs once per pass) and the team-box oracles (the installed Player rows inside their boxes, no Bot
 row inside one, the donor row exact); both are registered in `tools/verification-steps.txt`, as `BlockChecks` and
 `BlockTeamBoxChecks` are.
+
+Since 2026-12-12 neither this harness nor `tools/SkybridgeTeamBoxChecks` reruns another registered step.
+The console programs this one repeated (`NativeMenuChecks`, `AreaConfigChecks`, `AreaMapPreviewChecks`, `ParticipantMenuChecks`,
+`PftPortedMapChecks`, `PortedCoverChecks`, `ArenaLightingChecks`, `SpawnShieldScopeChecks`,
+`ArenaExtractionChecks`, `ArenaPickupChecks`), the PFT compiled faults of the ported maps (`tools/AirPitChecks/NegativeControls.ps1`, the same fourteen
+faults for every map) and what the team-box sibling repeated
+(`EquatorTeamSpawnChecks`, `SpawnGateChecks`, `MapModeAdmissionChecks`, `TeamDeathmatchRuntimeChecks`,
+several of the programs above and the Release builds) are registered steps or parts of them: a pass runs them as steps of their own (EquatorMapChecks and a few other steps not changed here still
+repeat some of them), and `-ChangedSince` selects each by its own sources. A check of the map by hand
+through `-Harness` names them next to these two (the list is in `docs/TRAPS.md`, "A registered step does not
+rerun another registered step").
 
 Status: Skybridge is admitted in code, tests and these harnesses since 2026-11-29 on the branch `feature/fort-skybridge`
 (the lead's decisions, confirmed by the owner on 2026-11-29). **Native acceptance ran on SPT-GPU-2 on 2026-11-29 and passed** ([report](../../docs/reports/2026-11/GPU-FORT-SKYBRIDGE-20261129.md); evidence in the ignored `artifacts/fort-skybridge-20261129/native/`). ArenaMapPort's `feature/v1.0.0`

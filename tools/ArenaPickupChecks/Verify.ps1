@@ -1,4 +1,7 @@
-param([string]$SptPath = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))))
+# Named SptRoot so that the verification runner forwards an explicit -SptRoot (it does so only to a parameter of that
+# name); -SptPath, the old name, still works.
+param([Alias('SptPath')][string]$SptRoot = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))))
+$SptPath = $SptRoot
 . (Join-Path $PSScriptRoot '../Read-ArenaInstalledSnapshot.ps1')
 . (Join-Path $PSScriptRoot '../Invoke-ArenaSourceChecks.ps1')
 $arenaSnapshotRoot = $SptPath
