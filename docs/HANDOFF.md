@@ -13,13 +13,14 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 ## Released and installed
 
 - **Development, 2026-12-12 (afternoon): the six registered wrappers that ran the whole xunit suite run only their own
-  classes; the same selection passes in 24.6 min instead of about 34. Merged into `master` (`c7f80026`), not pushed,
+  classes; the same selection passes in 24.6 min instead of about 34. Merged into `master` (`c7f80026`) and pushed,
   nothing installed.**
-  The owner chose variant A of the proposal: a filter per wrapper, not removing the wrappers' suite runs, and then
-  "Ja, mergen". Worktree `D:\SPT41\Development\ArenaMode-suite-filter` from `master` `2d73f2ff` (the main checkout is on
+  The owner chose variant A of the proposal: a filter per wrapper, not removing the wrappers' suite runs, then
+  "Ja, mergen" and "Ja, pushen". Worktree `D:\SPT41\Development\ArenaMode-suite-filter` from `master` `2d73f2ff` (the main checkout is on
   `feature/session-log-archive`, cut before the gate); commits `83e64504`, `042cf4c0`, `87226ba8` on
   `feature/wrapper-suite-filters`, the merge `c7f80026` (its tree is the verified tip's) and the entry that records it.
-  The branch and its worktree are kept. `master` is now ahead of `dev/master`: pushing waits for the owner's word.
+  The branch and its worktree are kept. Git: `master` with the merge and this entry is pushed to `dev`, which stood at
+  `2d73f2ff`.
   - What: Block-, Fort-, Iceberg- and SkybridgeTeamBoxChecks, EquatorMapChecks and
     `PftTacticalKitChecks/Verify-Integration.ps1` pass `--filter` and judge their TRX with `Assert-ArenaTestRun
     -RequireFamilies`; Equator and the PFT integration judged only the exit code before. The classes, the reasons, the
