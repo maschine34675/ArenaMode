@@ -12,6 +12,49 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-12: the Arena session keeps the server logs of earlier sessions; on `feature/session-log-archive`
+  (`0d7e7906`). Not merged, not pushed, not installed.**
+  The owner's words: before `PrepareTree` the helper moves or copies the old tree's `user\logs\**` and each server mod's
+  `user\mods\<mod>\logs\` (plain files, no links entered, a cap per file) to `<session root>\logs\<UTC stamp>\` and
+  keeps about the last ten sessions or about 100 MB; best effort, an archive error never prevents or delays the build
+  (one warning line is enough); outside the rebuilt tree, through `HelperSandbox`; nothing under `user\profiles`. Agreed
+  in the plan: move (a rename on one volume), not copy; 32 MB per file, 100 MB per archive and in total, 10 archives,
+  newest files first; no retries, a 2 s budget. Done as said, in `ArenaMode.Session/SessionLogArchive.cs`
+  (`HelperSessionLogArchive`), `HelperSandbox.MoveFile` and one call in `HelperServerTree.Build` after the closure and
+  reward guards; the runner passes `_log.Warn` for the Warning. **Beyond the plan** (from the review): files older than
+  the old tree's marker `createdUtc` are left out, because the build copies the installation's mod `logs` folders into
+  the tree with their timestamps (on this machine APBS's `logs` folder in `SPT_Runtime` holds 40 files, about 29 MB,
+  most of them Syncthing conflict copies; every archive would have repeated them); without a readable marker nothing is
+  left out. Spec: section 6, step 3, "Log archive", and a section 11 bullet; LOGGING, TRAPS ("A bot weapon can arrive
+  without a magazine") and CHANGELOG follow it.
+  - Tests: four `ArenaSessionHelperTests` ("log archive"), and `tools/ArenaSessionLogArchiveChecks` (31 checks, 38
+    mutants, all rejected; registered in `tools/verification-steps.txt`). `ArenaSessionHelperNet472Checks` is not
+    extended (the README says why). Two checks need file symbolic links (an elevated administrator); without them
+    `Verify.ps1` fails on `file-link-listed` instead of passing without it.
+  - Verification: `Run-ArenaVerification -ChangedSince master` over the state after the first review (61 steps, six
+    workers, 8,504 s): 60 passed; `EquatorMapChecks` failed on one xunit case of the suite it runs itself,
+    `OfflineSessionHelperTests.AnEnterRefusedBeforeTheNormalServerIsTouchedReopensTheNormalGameAndSaysWhy(ownRecordsWiped:
+    True)`, the known parallel-load trap of these wrappers (also 2026-11-29); alone it passed three times, and the enter
+    it tests is refused before `Build`. After the second review only the archive, its checks, tests and docs changed, so
+    the steps that build or run the session helper ran again (`-Harness` with 12 harnesses and the xunit suite, 2,429
+    s): 13 of 13 passed, xunit 5,299 passed with the three known skips of 5,302; then `EquatorMapChecks` alone
+    (`-SkipUnitTests -Parallel 1`, 214 s) passed, the case above included. The runner's live-install hash check saw no
+    change; nothing deployed.
+  - Review (two fresh subagents, code only): nothing critical, no way out of the session root, nothing under
+    `user\profiles`. Taken over from the first: every failing file, folder or old archive costs only itself (before, one
+    non-IO error ended the archive and its pruning), the budget is also checked while listing and pruning, the marker
+    filter, future stamps counted oldest, the size cut described as it works. From the second: offline markers carry
+    `createdUtc` in the round-trip form (the filter never worked there), the new archive's size is the bytes moved (no
+    second listing that could fail), an old archive that cannot be measured is kept and counted, a marker ahead of now
+    turns the filter off, no leading zero in a suffix. Left as they are, all minor: an empty folder can stay in a partly
+    filled archive after a failed move; a path near 260 characters on net472 fails at the archive (15 characters longer)
+    and is skipped; after a clock set back, the genuinely newest archives sort as "future" and go first when bounds
+    bite; `Skipped` holds one string per file left behind at a budget cut.
+  - Not done: no `enter` with the real helper and a real SPT server; the archive ran only against fake runtimes in
+    `%TEMP%`. The installed helper (0.7.0) still deletes the logs, so copy them by hand until a build with this is
+    installed.
+  - Decisions that are the owner's: merging into `master`; whether the marker filter stays (the alternative is to leave
+    `logs` out of `CopyModDirectory`, which changes what the arena server's mods see at start).
 - **Development, 2026-12-11: the bundle limit is lifted to 8 while Team Deathmatch and Domination teams assemble; merged
   into `master` (`da04c19c`). Not pushed, not installed.**
   The owner's words. First: build the switch that lifts the game's in-raid limit of one bundle at a time for the length
