@@ -13,10 +13,12 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 ## Released and installed
 
 - **Development, 2026-12-12 (evening): nine registered wrappers stop rerunning other registered steps; the PFT faults
-  are one step. On `feature/wrapper-nested-dedup`, not merged, not pushed, nothing installed.**
+  are one step. Merged into `master` (`19c21882`), not pushed, nothing installed.**
   The owner chose "A+B" of the proposal: A the four `*TeamBoxChecks`, B the five map wrappers plus registering
-  AirPitChecks' fault controls. Worktree `D:\SPT41\Development\ArenaMode-suite-filter` from `master` `ba04e84d`;
-  commits `f9b788fc` (the change), `48d40186` (review) and this entry.
+  AirPitChecks' fault controls; then "Ja, mergen". Worktree `D:\SPT41\Development\ArenaMode-suite-filter` from
+  `master` `ba04e84d`; commits `f9b788fc` (the change), `48d40186` (review), `ad077090` (this entry) on
+  `feature/wrapper-nested-dedup`, the merge `19c21882` in the main checkout (its tree is the verified tip's) and the
+  record of it. The branch and its worktree are kept; `master` is ahead of `dev/master`, pushing waits for the owner.
   - What: the TeamBox wrappers keep their installed-data oracles and filtered classes, the map wrappers their
     installed data and filtered server classes; EquatorTeamSpawn-, SpawnGate-, MapModeAdmission-, TeamDeathmatchRuntime-
     and ten console-program steps, the Release builds and `tools/AirPitChecks/NegativeControls.ps1` (fourteen compiled
