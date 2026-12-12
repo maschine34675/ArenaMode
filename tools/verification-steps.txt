@@ -182,6 +182,7 @@ PoolPrewarmChecks
 SainExtractGuardChecks
 WeaponVariantChecks
 WeaponPoolGuardChecks
+BotWeaponMagazineChecks
 tools/ZombiePerformanceChecks/Verify-Collector.ps1
 VisualAssistThrowChecks
 ColaReleaseChecks

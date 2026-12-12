@@ -366,6 +366,7 @@ public sealed class ArenaWhitelistTests
             ("xyz.drakia.waypoints", "Waypoints", ArenaWhitelistTier.Mod, "1.9.0", null),
             ("com.maschine.ArenaMapPort", "ArenaMapPort", ArenaWhitelistTier.Mod, "1.0.0", "1.0.0"),
             ("com.sankese.CWMapPort", "BEAQO", ArenaWhitelistTier.Mod, "1.1.0", "1.1.0"),
+            ("com.maschine.HiredOpsMapPort", "HiredOpsMapPort", ArenaWhitelistTier.Mod, "0.1.0", "0.1.0"),
             ("com.maschine.Killcam", "Killcam", ArenaWhitelistTier.Mod, "1.0.1", null),
             ("com.maschine.Redeploy", "Redeploy", ArenaWhitelistTier.Mod, "1.1.4", "1.1.4"),
             ("com.maschine.AutoCorpseSearch", "AutoCorpseSearch", ArenaWhitelistTier.Mod, "2.2.0", null),
@@ -583,7 +584,8 @@ public sealed class ArenaWhitelistTests
     private static readonly string[] InstalledGuids =
     {
         "me.sol.sain", "com.acidphantasm.progressivebotsystem", "com.acidphantasm.botplacementsystem", "xyz.drakia.bigbrain",
-        "xyz.drakia.waypoints", "com.maschine.ArenaMapPort", "com.sankese.CWMapPort", "com.maschine.Killcam", "com.maschine.Redeploy",
+        "xyz.drakia.waypoints", "com.maschine.ArenaMapPort", "com.sankese.CWMapPort", "com.maschine.HiredOpsMapPort",
+        "com.maschine.Killcam", "com.maschine.Redeploy",
         "com.maschine.AutoCorpseSearch", "com.maschine.DefaultAutoFireMode", "com.maschine.DualSideDoorBreach",
         "com.maschine.LinkedSearchInStash", "com.maschine.LowAmmoCue", "com.maschine.RaidMenuCleanupFix",
         "com.maschine.StashFilter", "com.maschine.SurroundAudio", "com.maschine.UnloadAllMagazines", "xyz.pit.fireteam",

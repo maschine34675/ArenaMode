@@ -31,8 +31,11 @@ internal static class TeamAssemblyLoadPolicy
     /// <summary>What the game writes right before the raid starts.</summary>
     internal const int GameRaidLimit = 1;
 
-    /// <summary>The setting's ceiling: above any assembly's bundle set in flight, and never the game's int.MaxValue.</summary>
-    internal const int MaxLimit = 256;
+    /// <summary>
+    /// The setting's ceiling, never the game's int.MaxValue. 16 on the owner's decision of 2026-12-12 (256 before): above
+    /// 8 the measured gain was small, and the one crash of the game in the measurements came in an assembly at 32.
+    /// </summary>
+    internal const int MaxLimit = 16;
 
     /// <summary>The step budget setting's ceiling, as a multiple of half the scheduler's frame budget.</summary>
     internal const float MaxStepBudget = 50f;

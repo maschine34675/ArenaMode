@@ -9,6 +9,15 @@ using ArenaMode.Shared.Session;
 
 namespace ArenaMode.Tests;
 
+/// <summary>
+/// The offline session side of the helper. Some of these tests ask the helper a question it answers by scanning the
+/// machine's processes by name (is the private server gone), and some start stand-in processes named like the SPT
+/// server. Other test hosts run the same tests at the same moment, and a stand-in of theirs that is just ending
+/// reads as "could be the private server". So every test of the class takes the machine-wide gate alone
+/// (<see cref="MachineProcessGate"/>): the whole class, so that a test added later cannot be forgotten. A stand-in
+/// game gets a file name of its own.
+/// </summary>
+[MachineProcessGate]
 public sealed class OfflineSessionHelperTests
 {
     private const string Profile = "aaaaaaaaaaaaaaaaaaaaaaaa";
@@ -809,9 +818,9 @@ public sealed class OfflineSessionHelperTests
         // The normal server of B: a process whose image is B\SPT.Server.exe and which is the sole listener on its port.
         string serverExe = Path.Combine(installB, HelperLayout.ServerExeName);
         File.Copy(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), serverExe);
-        // Not named EscapeFromTarkov.exe: the process tests of this project keep stand-ins of that name alive, and the helper
-        // refuses to start a game while a process of the game's name runs.
-        string gameExe = Path.Combine(installB, "ArenaC4Game.exe");
+        // A file name of its own: the helper refuses to start a game while any process of the game's file name runs, on
+        // the whole machine, and other test hosts run this test at the same moment.
+        string gameExe = Path.Combine(installB, MachineProcessGate.UniqueGameExeName());
         File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), gameExe);
         using Process normal = Process.Start(new ProcessStartInfo(serverExe,
             "-NoProfile -NonInteractive -Command \"$l=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback," + port + ");$l.Start();Start-Sleep 120\"")
@@ -1031,7 +1040,7 @@ public sealed class OfflineSessionHelperTests
         Directory.CreateDirectory(configs);
         File.WriteAllText(Path.Combine(configs, HelperLayout.HttpJsonFileName),
             "{ \"ip\": \"127.0.0.1\", \"port\": " + endpoint.ServerPort + ", \"backendIp\": \"127.0.0.1\", \"backendPort\": " + endpoint.ServerPort + " }");
-        string gameExe = Path.Combine(area.Root, "ArenaC4Game.exe");
+        string gameExe = Path.Combine(area.Root, MachineProcessGate.UniqueGameExeName());
         File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), gameExe);
         var request = new HelperRequest
         {
@@ -1066,7 +1075,7 @@ public sealed class OfflineSessionHelperTests
             Assert.True(leaving.Wait(TimeSpan.FromSeconds(60)), "the leave did not finish");
             Assert.True(leaving.Result);
             Assert.Equal(2, starts.Count); // the server once, the game once: no restart loop
-            Assert.Equal("ArenaC4Game.exe", starts[1]);
+            Assert.Equal(Path.GetFileName(gameExe), starts[1]);
             using (Process kept = Process.GetProcessById(serverIds[0])) Assert.False(kept.HasExited); // the paused server was kept
             Assert.True(File.Exists(HelperOfflineSession.ActivePath(area.Source))); // and the session left for its next start
             Assert.NotNull(notice);
@@ -1105,7 +1114,7 @@ public sealed class OfflineSessionHelperTests
             "{ \"ip\": \"127.0.0.1\", \"port\": " + port + ", \"backendIp\": \"127.0.0.1\", \"backendPort\": " + port + " }");
         string serverExe = Path.Combine(area.Source, HelperLayout.ServerExeName);
         File.Copy(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), serverExe);
-        string gameExe = Path.Combine(area.Source, "ArenaC4Game.exe");
+        string gameExe = Path.Combine(area.Source, MachineProcessGate.UniqueGameExeName());
         File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), gameExe);
         using Process normal = Process.Start(new ProcessStartInfo(serverExe,
             "-NoProfile -NonInteractive -Command \"$l=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback," + port + ");$l.Start();Start-Sleep 120\"")

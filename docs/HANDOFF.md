@@ -12,18 +12,97 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-11 (evening): follow-ups to the team assembly on `feature/assembly-followups`. Not merged, not
+  pushed; two installed files changed on the owner's word.**
+  The owner's words: carry out options 1 and 3 for the weapon without a magazine (the AXMC onto APBS's weapon blacklist,
+  and a check on the server that names bot and weapon), move the setting to Performance, prepare an issue for
+  WTT-Armory; put his own `maschine-HiredOpsMapPort` on the whitelist without tests first, so that Arena can be played
+  without the separate session; SPT-GPU-1 is free for tests on a slower host; and the question whether the lost server
+  logs were only the separate session's doing and whether the logging or LogTools should change. Worktree
+  `D:\SPT41\Development\ArenaMode-burst`, cut from `master` `5b656aa3`: `30e2ec9e`, `dabcfd51`, `9ff22a6d`, `91671a91`,
+  `9d8c2f00` and this entry.
+  - Setting: `TeamAssemblyBundleLoads` moved from `Diagnostics` to `Performance` (`30e2ec9e`), so it shows without the
+    Advanced filter; default 8 and range 1 to 256 unchanged. `Diagnostics/TeamAssemblyStepBudget` stays where it is and
+    at 0: "the setting" was read as the one that ships on, and the owner has not named a value for the other. No
+    released build has either key and no installed `.cfg` holds one.
+  - Whitelist: `com.maschine.HiredOpsMapPort` 0.1.0 is on the default whitelist (`dabcfd51`) on the owner's word, its
+    source read, nothing played before. The committed `assets/arena-whitelist.json` was then copied over the installed
+    one (`D:\SPT41\BepInEx\plugins\maschine-ArenaMode\arena-whitelist.json`, synced to every machine; the old file is in
+    `D:\SPT41-Backups\arena-whitelist-hiredops\20261211-210946`). That was not ordered in so many words; it is what the
+    stated purpose needs, and it also brings the entries `master` gained since 0.7.0 (ArenaMapPort 1.0.0, BEAQO's map
+    package). With it the installed release 0.7.0 armed Arena in the normal session on SPT-GPU-1, and 29 Arena raids ran
+    on the normal server. Left alone: README.md and docs/FORGE-DESCRIPTION.md call every entry a reviewed version, which
+    overstates this one; the wording is the owner's.
+  - Server check: `ArenaBotWeaponMagazinePatch` (`9ff22a6d`, the review's fixes in `91671a91`) names every weapon of a
+    bot of a live Arena raid that needs a magazine and has none, as a Warning; at most 25 Warnings a raid (counted per
+    raid, the last eight raids remembered), then one line that says so and Debug. It reads only and never repairs a
+    weapon; a failure of the check is one Warning per server start and costs no bot. Rule, mutants and tests:
+    tools/BotWeaponMagazineChecks (33 mutants rejected, 30 unit tests); text in the
+    [review](reviews/TDM-ASSEMBLY-SPEED-20261129.md) ("Built on the owner's word") and AREA-RULES. In the game the
+    server started with it without its "unavailable" Warning and it wrote nothing in 25 raids. The Warning itself has
+    not been seen in the game: no such weapon came up.
+  - APBS, in the installation only: the AXMC (`627e14b21713922ded6f2c15`) is in `weaponBlacklist` of tiers 1 to 7 of
+    `D:\SPT41\SPT_Runtime\user\mods\acidphantasm-progressivebotsystem\blacklists.json` (synced to every machine; the old
+    file is in `D:\SPT41-Backups\apbs-blacklist-axmc\20261211-210443`). Tiers 1 to 7 instead of the 4 to 7 of the
+    proposal, because `exusec`, `pmcbot` and `bosszryachiy` carry the rifle from tier 1. APBS's web app writes this file
+    from memory when its page is saved, so a save there from a server started before the edit takes the entry out again.
+    APBS started without a warning. The evening's server log has no AXMC and no `Unable to find magazine` pair, which
+    fits the entry and does not prove it: the rifle was rare before.
+  - WTT-Armory: the report is drafted in English in `artifacts/assembly-followups-20261211/WTT-ARMORY-ISSUE.md` (main
+    checkout, ignored). The owner files it himself.
+  - Server logs, the answer given: they were lost only in the separate Arena session. Every `enter` empties the private
+    server tree, `user\logs` and the mods' own log folders included (`SessionFileSystem.PrepareTree`); `leave` keeps the
+    tree, and the normal server keeps its log per host and day. LogTools patches the game's BepInEx log and is not the
+    place for this. Recommended and not built: `ArenaMode.Session` moves the old tree's `user\logs` and the mods' `logs`
+    folders to `<session root>\logs\<UTC time>\` before `PrepareTree` and keeps the last ten sessions, best effort, with
+    a line in [the session's specification](ARENA-SESSION-20261021.md) and a harness. With HiredOpsMapPort on the
+    whitelist the owner's machines run Arena on the normal server.
+  - Run on SPT-GPU-1 (four cores, 32 GB RAM, 5.6 GB of graphics memory; Factory 10v10, normal session, four game
+    processes, 29 matches): an assembly takes 119.6 to 206.2 s at the game's limit (five, one of them a control inside a
+    lifted series), 35.0 to 51.8 s at the default of 8 (16, Team Deathmatch and Domination), 43.9 and 42.2 s at 16, 31.1
+    to 54.2 s at 32 (five). Frames are not longer than at the limit of 1. A Team Deathmatch played to its end handed the
+    limit back without a Warning. Table, reading and evidence: [review, "Native run on a second, slower
+    host"](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+  - **One crash of the game in that run, in an assembly at 32** (ninth match of a process, 7 of 19 bots admitted): an
+    access violation inside `UnityPlayer.dll`, no managed frame in its stack, nothing of ArenaMode in the log before it.
+    It did not come back in four more assemblies at 32 in a fresh process, and none of the 16 at 8 here or the 24 lifted
+    matches on SPT-GPU-2 crashed. The cause was not found; whether the number of loads at once has a part in it is not
+    known. 32 was a test value. The setting's description and the changelog name the crash, the changelog advises
+    against values above 8; the range is still 1 to 256. Evidence:
+    `artifacts/assembly-followups-20261211/native/b32-tdm/crash/`.
+  - Review and offline: the adversarial review (seven readers, each finding checked by a second) found nothing against
+    the Harmony binding, the rule or normal raids, and ten minor points: one counter for all raids, a logger that throws
+    inside the catch, four gaps in tests and mutants (fixed in `91671a91`), two lines of this handoff (fixed here), and
+    the README and Forge wording (left, above). The fixes were checked by the harness, not by a second review. Three
+    more readers checked the record of the run against the evidence files; what they did not find carried (the thread of
+    the crash, "every assembly" for the texture timeouts, "in loading screens" for the video error, the patch "seen
+    enabled", one sentence of this entry) is corrected. Runner over the branch (`-ChangedSince 5b656aa3`) at `9ff22a6d`:
+    72 of 73, `SvmCompatChecks` failed in a worker worktree without the ignored SVM 2.2.3 release and passed alone once
+    `artifacts/optional-mod-releases/svm-2.2.3` was copied into this worktree and the project restored. The same pass at
+    `9d8c2f00`: 71 of 73. `FortTeamBoxChecks` and `IcebergTeamBoxChecks` each failed on one unit test of 5328, two
+    different tests of `OfflineSessionHelperTests` (the class known to fail under parallel load), and both steps passed
+    when run alone.
+  - Installation: the test build `0.7.0+91671a91` was on the VM and both hosts for the run and is replaced by the
+    previous `0.7.0+c248c77e` again (backup `D:\SPT41-Backups\assembly-followups\20261211-212222`: client, pdb, server,
+    `.cfg` and SPT-GPU-1's test profile put back and compared by hash on the VM and SPT-GPU-1, the build and the `.cfg`
+    on SPT-GPU-2 as well). What stays changed is the whitelist file and APBS's blacklist. Game and server on SPT-GPU-1
+    are stopped.
+  - The owner's decisions: the merge into `master` and any push; a value for the step budget if it shall be on; whether
+    the range of `TeamAssemblyBundleLoads` shall be narrower; the "reviewed" wording for the whitelist; keeping the
+    Arena session's logs; the guard on SAIN's `CalcAmmoRatio` (not built).
 - **Development, 2026-12-11: the bundle limit is lifted to 8 while Team Deathmatch and Domination teams assemble; merged
   into `master` (`da04c19c`). Not pushed, not installed.**
   The owner's words. First: build the switch that lifts the game's in-raid limit of one bundle at a time for the length
   of an assembly and measure it on GPU-2; the frame rate during the assembly does not matter. After the run: merge the
   branch, both switches on by default, default 8; and on the error below: perhaps a faulty weapon of a mod, possibly
-  WTT-Armory, which has not been installed for long. Done: `Diagnostics/TeamAssemblyBundleLoads` ships at 8 (1 = the
-  game's own limit, nothing is changed). **Not done as said:** `Diagnostics/TeamAssemblyStepBudget` stays at 0, because
-  no value measured helps (10 is slower, 0.25 no faster); the owner was told and has not named a value. One Debug
-  summary line per assembly; after a failure one Warning, nothing more is lifted in that raid and a limit still held is
-  handed back. `feature/assembly-load-burst` (worktree `D:\SPT41\Development\ArenaMode-burst`, both still there): code
-  in `04f9a62e`, `e4937195`, `b88b1948` and `14c67bf5`, the other commits are documentation and wording. Contract, table
-  and open points: [review, D and "Native run of D"](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+  WTT-Armory, which has not been installed for long. Done: `TeamAssemblyBundleLoads` (in `Diagnostics` then, in
+  `Performance` since the follow-ups above) ships at 8 (1 = the game's own limit, nothing is changed). **Not done as
+  said:** `Diagnostics/TeamAssemblyStepBudget` stays at 0, because no value measured helps (10 is slower, 0.25 no
+  faster); the owner was told and has not named a value. One Debug summary line per assembly; after a failure one
+  Warning, nothing more is lifted in that raid and a limit still held is handed back. `feature/assembly-load-burst`
+  (worktree `D:\SPT41\Development\ArenaMode-burst`, both still there): code in `04f9a62e`, `e4937195`, `b88b1948` and
+  `14c67bf5`, the other commits are documentation and wording. Contract, table and open points: [review, D and "Native
+  run of D"](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
   - Result (Fort Team Deathmatch 10v10, a fresh Arena process per row): 58.6 to 73.7 s (first match) and 46.2 to 60.2 s
     (second) at the game's limit of 1; 23.3 and 18.6 s at 4; 10.3 to 17.3 s at 8, 16 and 64. Nothing beyond about 8.
     Async upload priority High and the step budget (10 and 0.25) add nothing; ten times the budget is slower.
@@ -38,15 +117,19 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     chosen, and the kept server logs show that for the game's own AXMC since the day WTT-Armory was installed (its .300
     WM barrel blocks the .338 bolt, and the bolt taken instead blocks the only magazine of the pool). No WTT weapon
     itself was found faulty. Not shown: that the bot of that match carried an AXMC; its server log and generation record
-    are gone. Nothing is built or changed for it. TRAPS has both pictures ("SAIN stops ticking", "A bot weapon can
-    arrive without a magazine"); notes, scripts and the fact-check in `artifacts/assembly-burst-20261211/sain-wtt/`.
-  - Not run in the game: the default of 8 itself (8 ran as a value set at run time), the hand-back after a failure,
-    Domination, a second map, a host with a slower disk or less memory, a match played to its end.
-  - Decisions that are the owner's: a value for the step budget if it shall be on. For the error: a guard on SAIN's
-    `CalcAmmoRatio`, a check on the Arena server that names bot and weapon, keeping the Arena server log and
-    `pmc_generation.json` of every session, an entry for the AXMC in APBS's `weaponBlacklist`, a report to WTT-Armory.
-    And whether the setting moves out of `Diagnostics` (an advanced section, hidden until the Advanced filter is ticked)
-    before the next release; that is free now, no released version has the key.
+    are gone. Nothing was built or changed for it at that point; the follow-ups above built the check that names such a
+    bot and put the AXMC on APBS's blacklist. TRAPS has both pictures ("SAIN stops ticking", "A bot weapon can arrive
+    without a magazine"); notes, scripts and the fact-check in `artifacts/assembly-burst-20261211/sain-wtt/`.
+  - Not run in the game at that point: the default of 8 itself (8 ran as a value set at run time), the hand-back after a
+    failure, Domination, a second map, a host with a slower disk or less memory, a match played to its end. The
+    follow-ups above ran them on SPT-GPU-1, except the hand-back after a failure and a host with a hard disk or less
+    memory.
+  - Decisions that were the owner's at that point: a value for the step budget if it shall be on; for the error a guard
+    on SAIN's `CalcAmmoRatio`, a check on the Arena server that names bot and weapon, keeping the Arena server log and
+    `pmc_generation.json` of every session, an entry for the AXMC in APBS's `weaponBlacklist`, a report to WTT-Armory;
+    and whether the setting moves out of `Diagnostics`. Decided the same evening (the follow-ups above): the check, the
+    blacklist entry, the report as a draft, the move to `Performance`. Still open: the step budget, the guard, keeping
+    the logs.
   - The four changes of `37771a20` were looked at in the game in the same session (ArenaMode's own side, EngineFixes not
     installed): slide, team laser tint and brightness (state read, no clear still), automatic bundle release with the
     pool-token hook (174 of 174 and 740 of 740 holds, 30 and 14 replaced tokens), bot renderer patch without an error in

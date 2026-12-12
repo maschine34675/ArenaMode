@@ -23,6 +23,13 @@ public static class ArenaContext
     public static ArenaWeaponVariants? WeaponVariants { get; internal set; }
 
     /// <summary>
+    /// The item template of an id as the server serves it now, null when there is none. Reads the live table
+    /// on every call (mods add templates after this is set). Null until PatchManager ran.
+    /// </summary>
+    public static Func<SPTarkov.Server.Core.Models.Common.MongoId,
+        SPTarkov.Server.Core.Models.Eft.Common.Tables.TemplateItem?>? FindTemplate { get; internal set; }
+
+    /// <summary>
     /// The handbook's rouble price per template, published by KitPricer at load so the
     /// config page's "Reload from disk" can price the catalogue again. Null until it ran.
     /// </summary>

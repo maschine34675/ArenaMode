@@ -16,7 +16,13 @@ namespace ArenaMode.Tests;
 /// (<c>server.pid</c> right after the start; a failed write ends the server). A copy of <c>ping.exe</c> stands
 /// in for <c>SPT.Server.exe</c> and the game: it only has to stay alive. <c>HelperRunner.cs</c>,
 /// <c>HelperHost.cs</c>, <c>HelperProcesses.cs</c> and <c>HelperLog.cs</c> are linked into this project.
+///
+/// The server stand-ins carry the server's real file name, and other tests run helper code that scans the whole
+/// machine for that name. So the class takes the machine-wide gate as a holder of stand-ins
+/// (<see cref="MachineProcessGate"/>), and its game stand-ins have a file name of their own per area. Every stand-in
+/// is ended and waited for before its test returns (<c>Area.Dispose</c>, or the test's own finally).
 /// </summary>
+[MachineProcessGate(MachineProcessUse.StandIns)]
 public sealed class ArenaSessionHelperProcessTests
 {
     private const string ProfileId = "6ab7db1164f04b565cf78be7";
@@ -31,6 +37,7 @@ public sealed class ArenaSessionHelperProcessTests
     {
         private readonly string _parent;
         private readonly List<Process> _started = new();
+        private readonly string _gameExeName = MachineProcessGate.UniqueGameExeName();
 
         public Area()
         {
@@ -123,12 +130,16 @@ public sealed class ArenaSessionHelperProcessTests
             return new HelperHost(runner, new HelperLog(Path.Combine(root, "helper.log")), mutexName, output.Add);
         }
 
-        /// <summary>A game folder with a <c>SPT_Runtime</c> inside and a harmless <c>EscapeFromTarkov.exe</c> (a copy of ping.exe), not started.</summary>
+        /// <summary>
+        /// A game folder with a <c>SPT_Runtime</c> inside and a harmless game exe (a copy of ping.exe), not started. The
+        /// exe has a file name of its own instead of <c>EscapeFromTarkov.exe</c>: the helper tells a game by its file
+        /// name, on the whole machine, and other test hosts run the same tests at the same time.
+        /// </summary>
         public GameFolder Game()
         {
             string dir = At("game");
             Directory.CreateDirectory(dir);
-            string exe = Path.Combine(dir, "EscapeFromTarkov.exe");
+            string exe = Path.Combine(dir, _gameExeName);
             File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), exe);
             string runtime = Path.Combine(dir, "SPT_Runtime");
             Directory.CreateDirectory(runtime);
@@ -781,7 +792,7 @@ public sealed class ArenaSessionHelperProcessTests
             Directory.CreateDirectory(Path.Combine(runtime, "SPT_Data", "configs"));
             File.WriteAllText(Path.Combine(runtime, "SPT_Data", "configs", "http.json"),
                 "{ \"ip\": \"127.0.0.1\", \"port\": " + port + ", \"backendIp\": \"127.0.0.1\", \"backendPort\": " + port + " }");
-            string gameExe = Path.Combine(gameDir, "EscapeFromTarkov.exe");
+            string gameExe = Path.Combine(gameDir, MachineProcessGate.UniqueGameExeName());
             File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), gameExe);
 
             // The arena session's game has already exited: a pid that no longer runs.
@@ -868,6 +879,28 @@ public sealed class ArenaSessionHelperProcessTests
             _thread.Join(10000);
             _release.Dispose();
         }
+    }
+
+    /// <summary>
+    /// The rule the stand-in games of this class have names of their own for: the helper tells a running game by its
+    /// file name alone, on the whole machine.
+    /// </summary>
+    [SkippableFact]
+    public void NoGameIsStartedWhileAProcessOfTheGamesFileNameRunsWhateverItsFolder()
+    {
+        SkipUnlessWindows();
+        using var area = new Area();
+        var (game, process) = area.RunningGame();
+        string elsewhere = Path.Combine(area.At("another-installation"), Path.GetFileName(game.Exe));
+
+        var refused = Assert.Throws<HelperException>(() => HelperRunner.RequireNoRunningGame(elsewhere));
+        Assert.Equal("An EFT process is already running; no second game was started.", refused.Message);
+        Assert.Throws<HelperException>(() => HelperRunner.RequireNoRunningGame(game.Exe));
+        HelperRunner.RequireNoRunningGame(Path.Combine(game.Dir, MachineProcessGate.UniqueGameExeName())); // another name: no game
+
+        process.Kill();
+        Assert.True(process.WaitForExit(10000));
+        HelperRunner.RequireNoRunningGame(elsewhere);
     }
 
     [SkippableTheory]
@@ -2487,7 +2520,7 @@ public sealed class ArenaSessionHelperProcessTests
         Assert.Equal(root, starts[0].Directory);
         Assert.True(HelperWatchFile.TryParse(File.ReadAllText(path), out HelperWatchFile? written, out string? error), error);
         Assert.Equal(arenaGame.Id, written!.GamePid);
-        Assert.Equal("EscapeFromTarkov.exe", written.GameExe);
+        Assert.Equal(Path.GetFileName(game.Exe), written.GameExe);
         Assert.Equal(arenaGame.StartTime.ToUniversalTime().ToString("o"), written.GameStartUtc);
         Assert.Equal(4242, written.ServerPid);
         Assert.Equal(marker!.CreatedUtc, written.MarkerCreatedUtc);

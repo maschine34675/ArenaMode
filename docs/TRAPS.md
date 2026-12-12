@@ -821,6 +821,35 @@ Parallel steps and mutants (`-Parallel`, `tools/ArenaVerificationWorkers.ps1`, `
 - **A copied file keeps its old write time.** `File.Copy` preserves it, and a source file edited yesterday is older
   than a worker's obj/ output from this morning, so MSBuild would call the stale build current. The sync sets the
   write time of every file it copies to now.
+- **The machine's process list is shared by every worker.** The session helper tells a running game and a possible
+  private server by process NAME on the whole machine, and the tests that prove it start real stand-ins. The runner
+  starts the whole xunit suite in several workers at the same instant: its own step and the wrappers that run `dotnet
+  test` on the project without `--filter` (in the pass of 2026-12-12 Block-, Fort-, Iceberg- and SkybridgeTeamBoxChecks,
+  EquatorMapChecks and the PftTacticalKit integration; more scripts under tools/ do the same and are not steps of their
+  own). So the same test runs at the same moment in several hosts: one host's helper refused over another host's
+  stand-in game ("An EFT process is already running"), or took another host's `SPT.Server` stand-in, alive but
+  unreadable for some milliseconds while it ends, for a possible private server ("Offline Arena session proof is missing
+  or changed"). That was the "known parallel-load flake of `OfflineSessionHelperTests`" from 2026-10 to 2026-12-12; two
+  worker logs of 2026-12-11 show one test from 23:44:47.7 to 23:44:49.6 in both hosts. Since then a stand-in game has a
+  file name of its own, and the two classes that share the server's name take `MachineProcessGate`
+  (`ArenaMode.Tests/MachineProcessGate.cs`, one lock file under `%TEMP%\arena-mode-tests`):
+  `ArenaSessionHelperProcessTests` as holders of stand-ins (together), `OfflineSessionHelperTests` alone.
+  RewardTransferChecks takes it alone around the stop that reaches the scan, and around its watchdog stop, which ends
+  before the scan today. Six hosts started together on the two classes: 10 of 12 runs failed before (always the two
+  enter tests), none of 60 after. The price: such a round takes about 160 s instead of 41 s, because the tests that take
+  the gate alone run one host after the other; in a full runner pass (75 of 75, 34.8 min, 2026-12-12) the four
+  `*TeamBoxChecks` steps took 824 to 836 s each instead of 481 to 750 s the day before, and all steps together 11736 s
+  instead of about 10570 s, about three minutes more at six workers. A NEW test class needs the attribute on the class
+  when it starts a process named `SPT.Server`, or reaches one of the helper's scans by name
+  (`Process.GetProcessesByName` in ArenaMode.Session: `RequireNoRunningGame`, `ProbePrivateServer` and
+  `RequirePrivateAbsent`, `ReturnStoppedSessionRewards`, `FindNormalServer`), which `StopArenaServer`,
+  `StopServerCommand`, `StopAfterGameExit`, `StartNormal`, `Enter`, `Leave`, a rebuild over a discarded tree and
+  `HelperDirectStart` do. `MachineProcessGateTests` refuses a test source that starts processes and names the server's
+  exe without being listed there; it cannot see a scan reached without the name. What the gate cannot cover: a checkout
+  older than 2026-12-12 (a worker of another branch's runner) is not gated and can still disturb, and be disturbed by, a
+  gated one; so is a pass under another user account or with another `TEMP`; stand-ins of a test host that was killed
+  live on for up to two minutes outside the gate; a process id the tests hand over as "the old game, gone" can be given
+  to a new process at once.
 - **The live-install guard is shared.** A deploy fails every step that ran since the last clean check, and the
   steps still running when it was seen, even if someone restores the file before they end; the verdict names
   them all.
@@ -947,14 +976,18 @@ Traps met while building it:
   taken and holds it for its whole load (file check, `LoadFromFileAsync`, `LoadAllAssetsAsync`). Both teams' preparation
   lanes queue behind it; a loading screen does not (unlimited there, and force mode x3). EngineFixes 0.30 does not touch
   the lock. ArenaMode lifts it to 8 for the assembly window of a Team Deathmatch or Domination match and hands it back
-  at the countdown (`Diagnostics/TeamAssemblyBundleLoads`, default 8 since 2026-12-11; 1 = the game's own): a `Team
-  assembly loading: bundle limit 1 -> 8` Debug line in every assembly is that default, not a changed setting. Lifted, a
-  Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and 19 to 23 s at 4, against 46 to 74 s at the game's
-  own limit. Nothing is gained beyond about 8, and neither the async upload priority nor the scheduler's step budget
-  adds anything (ten times the budget is slower). One of 24 lifted matches had 382 SAIN exceptions; no path from the
-  lift to them was found, and their likely cause is made on the server ("SAIN stops ticking" and "A bot weapon can
-  arrive without a magazine" below). Compare assembly times only between matches of the same position in a fresh game
-  process. Numbers and the open points: [review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
+  at the countdown (`Performance/TeamAssemblyBundleLoads`, default 8 since 2026-12-11, 1 to 16 since 2026-12-12 and 1 to
+  256 before; 1 = the game's own): a `Team assembly loading: bundle limit 1 -> 8` Debug line in every assembly is that
+  default, not a changed setting. Lifted, a Fort 10v10 assembly on SPT-GPU-2 took 10 to 17 s at 8, 16 and 64 and 19 to
+  23 s at 4, against 46 to 74 s at the game's own limit; a Factory 10v10 assembly on the slower SPT-GPU-1 (four cores, a
+  6 GB card) took 35 to 52 s at 8 against 120 to 206 s. Nothing is gained beyond about 8 on SPT-GPU-2; on SPT-GPU-1 32
+  was a little faster, and the one crash of the game in that run (an access violation inside `UnityPlayer.dll`, no
+  managed frame in its stack, cause not found) came in an assembly at 32. Neither the async upload priority nor the
+  scheduler's step budget adds anything (ten times the budget is slower). One of 24 lifted matches had 382 SAIN
+  exceptions; no path from the lift to them was found, and their likely cause is made on the server ("SAIN stops
+  ticking" and "A bot weapon can arrive without a magazine" below). Compare assembly times only between matches of the
+  same position in a fresh game process. Numbers and the open points: [review,
+  D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
 - **The longest frame of a Fort assembly is ArenaMapPort's (2026-12-11).** Its indoor surface pass runs in one frame 4.3
   to 5.3 s after the match start and takes 0.6 to 1.3 s there (`[IndoorSurface] map=arena_prison enabled=False meshes=0
   ... elapsedMs=...`, in 28 of 28 matches), with every setting of ArenaMode. A "max frame" of about a second in a probe
@@ -965,15 +998,18 @@ Traps met while building it:
   try/catch around its loop: such a bot throws in every frame in which SAIN asks, and the bots after it in the loop get
   no SAIN tick in those frames (read in the source). Seen once (2026-12-11): 382 exceptions at up to 67 a second, until
   the match was left; the bot was not identified. A log full of `get_MaxBulletCount` traces is this, not a broken build.
-- **A bot weapon can arrive without a magazine, and the server says so only at Debug (2026-12-11).** APBS (2.4.1) leaves
-  an optional `mod_magazine` slot empty when every magazine of its pool conflicts with a part already on the weapon.
-  `Unable to find magazine for weapon: <id> <name>, using mag template default: <id>` in the server log marks such a
-  weapon; the "default" in it is only the type of the spare magazines. With WTT-Armory installed this happens to the
-  game's own AXMC (seen at APBS tier 7, the Arena's Maximum difficulty; the AXMC is in the pmcUSEC pools from tier 4
+- **A bot weapon can arrive without a magazine, and the bot generator says so only at Debug (2026-12-11).** APBS (2.4.1)
+  leaves an optional `mod_magazine` slot empty when every magazine of its pool conflicts with a part already on the
+  weapon. `Unable to find magazine for weapon: <id> <name>, using mag template default: <id>` in the server log marks
+  such a weapon; the "default" in it is only the type of the spare magazines. With WTT-Armory installed this happens to
+  the game's own AXMC (seen at APBS tier 7, the Arena's Maximum difficulty; the AXMC is in the pmcUSEC pools from tier 4
   up): WTT's .300 WM barrel lists the game's .338 bolt as conflicting and, by the code read, is added to the game's
   receiver; the bolt taken instead blocks the only magazine of the pool. No WTT weapon itself was found faulty. It is
   the likely source of the SAIN exceptions above, and it is made on the server before any bundle loads, by neither
-  ArenaMode's code nor the bundle limit. Naming the bot needs the server side, and the Arena server tree
+  ArenaMode's code nor the bundle limit. Naming the bot needs the server side: since 2026-12-11 ArenaMode's server mod
+  writes `Bot weapon without a magazine: '<name>' ... carries <weapon> ...` as a Warning for every such weapon of a live
+  Arena raid (`docs/LOGGING.md`), and nothing on the client names it. That line is in the log of the server that hosts
+  the raid. The normal server keeps its logs; in a separate Arena session it is the private server's log, and that tree
   (`%LOCALAPPDATA%\maschine-ArenaMode\session\server`) is rebuilt on every enter: copy `user\logs\spt\arena-spt-*.log`
   and `user\mods\acidphantasm-progressivebotsystem\logs\pmc_generation.json` from it before the next enter. [Review,
   D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).

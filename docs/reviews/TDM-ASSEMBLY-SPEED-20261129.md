@@ -189,14 +189,17 @@ open there). It is read from the match every frame and has no latch: a countdown
 session reset close it. A countdown that loses readiness opens it again. Team Deathmatch and Domination only; Tactical
 and Zombies assemble through other paths and are untouched.
 
-**Diagnostics/TeamAssemblyBundleLoads** (1 to 256, default 8; 1 = the game's own limit, nothing written). While the
-window is open the limit is lifted to this number, and handed back when it closes. `TeamAssemblyLoadPolicy` keeps the
-game the owner of the number: it lifts only from the game's in-raid value 1; a hold counts as its own only while the
-lock still reads what it wrote, and is forgotten without a write otherwise (the game's reset on leaving the raid is
-never answered); handing back writes 1 and only over its own number. Lowering the limit never touches a load in flight.
-`TeamAssemblyLoad` reads the lock through the protected `ClientApplication.BundleLock` field and fails open: a lock it
-cannot read is never written, and the summary says "not readable". After any failure nothing more is lifted in that
-raid, and a limit still held is handed back (one Warning per raid).
+**Performance/TeamAssemblyBundleLoads** (1 to 16 since the owner narrowed it on 2026-12-12, 1 to 256 while it was
+measured, so the runs at 32 and 64 in this record cannot be set any more; default 8; 1 = the game's own limit, nothing
+written; bound under `Diagnostics` until the owner moved it on 2026-12-11, so it now shows without the F12 menu's
+advanced filter, as `Team Assembly: Bundles At Once`). While the window is open the limit is lifted to this number, and
+handed back when it closes. `TeamAssemblyLoadPolicy` keeps the game the owner of the number: it lifts only from the
+game's in-raid value 1; a hold counts as its own only while the lock still reads what it wrote, and is forgotten without
+a write otherwise (the game's reset on leaving the raid is never answered); handing back writes 1 and only over its own
+number. Lowering the limit never touches a load in flight. `TeamAssemblyLoad` reads the lock through the protected
+`ClientApplication.BundleLock` field and fails open: a lock it cannot read is never written, and the summary says "not
+readable". After any failure nothing more is lifted in that raid, and a limit still held is handed back (one Warning per
+raid).
 
 **Diagnostics/TeamAssemblyStepBudget** (0 to 50, default 0 = off; a developer measurement, no value measured was
 faster). Replaces Bot Load Boost Budget (range 0.25 to 3) while the window is open; `BotLoadBoost` re-applies the budget
@@ -335,18 +338,30 @@ found this:
   nothing on the client names the bot or its weapon. What was found is made on the server, before any bundle loads; the
   bundle limit changes when bots are created and become active, not their items.
 
-Not built and not changed, each the owner's decision: a guard (smallest: a prefix on SAIN's `CalcAmmoRatio` in
-`ArenaMode.BigBrainCompat` that answers 0 for a missing magazine, with one warning naming the bot and its weapon); a
-check that only logs, on the Arena server next to the team loadout, where the bot's name and its weapons are known;
-keeping the Arena server log and `pmc_generation.json` of every session; and outside ArenaMode an entry for the AXMC in
-the `weaponBlacklist` of APBS's `blacklists.json` (it is in the pmcUSEC and scav pools of tiers 4 to 7) or a corrected
-conflict list in WTT-Armory's file.
+**Built on the owner's word (2026-12-11): the check that only logs.** `ArenaBotWeaponMagazinePatch`, a postfix on
+`BotGenerator.PrepareAndGenerateBot` (the target of the team armband patch: the bot is finished and APBS's inventory is
+in it), writes one Warning for every weapon of a bot of a live Arena raid that needs a magazine and has none: the bot's
+name, role and level, the weapon's template name and id, its equipment slot, the mode and the map. A weapon needs a
+magazine when it does not reload through its barrel and its template has a `mod_magazine` slot; internal magazines are
+not exempt (the AXMC has one, in a slot its template does not require). It reads only, in every mode and with a
+protected team as well, and looks at no bot outside the live Arena raid of exactly this session and map. The first 25 of
+a raid are Warnings, the rest Debug. The rule and its mutants are in `ArenaBotWeaponMagazineCheck` and
+tools/BotWeaponMagazineChecks; no generated bot with such a weapon was kept anywhere, so the rule is checked against
+hand-made bots and every weapon of the installed database.
 
-**Shipped at 8 on the owner's decision (2026-12-11, `b88b1948`), with this not done:** a run on Domination, on a second
-map, on a host with a slower disk or less memory (the run's host has 32 GB RAM and 12 GB graphics memory), and a match
-played to its end with the limit lifted. The error above has a likely cause that is made on the server before any bundle
-loads, but its bot was not identified, and neither the logging check nor the guard is built. 1 restores the game's
-behaviour.
+Not built and not changed, each the owner's decision: a guard (smallest: a prefix on SAIN's `CalcAmmoRatio` in
+`ArenaMode.BigBrainCompat` that answers 0 for a missing magazine, with one warning naming the bot and its weapon);
+keeping the private Arena server's log and `pmc_generation.json` of every separate Arena session (there the Warning
+above is in that log; a raid hosted by the normal server writes it to the normal server's log, which is kept); and
+outside ArenaMode an entry for the AXMC in the `weaponBlacklist` of APBS's `blacklists.json` (it is in the pmcUSEC and
+scav pools of tiers 4 to 7) or a corrected conflict list in WTT-Armory's file.
+
+**Shipped at 8 on the owner's decision (2026-12-11, `b88b1948`).** Not done at that point: a run on Domination, on a
+second map, on a slower host, and a match played to its end with the limit lifted. The run on SPT-GPU-1 at the end of
+this document did those the same evening. Still not run: a host with less memory or a hard disk, a ported map on a
+slower host, and the hand-back after a failure in the game. The error above has a likely cause that is made on the
+server before any bundle loads, but its bot was not identified; the logging check was built afterwards (above), the
+guard is not. 1 restores the game's behaviour.
 
 **What is left at a limit of 8 or more.** Numbers over the 11 matches of the four rows without another setting (c10,
 c03, c04, c05), from `scripts/remaining_recompute.py` in the evidence folder. The reading is from the log exports and
@@ -385,3 +400,70 @@ scripts in `remaining-scripts/`); they took partly other sets of matches, so the
 
 **The four changes of `37771a20`** (slide, team lasers, pool-token hook, bot renderer release) were looked at in the
 game in the same session, without EngineFixes: [report](../reports/2026-12/GPU-ENGINEFIXES-COMPAT-LOOK-20261211.md).
+
+## Native run on a second, slower host (2026-12-11, SPT-GPU-1)
+
+SPT-GPU-1 has four cores (Xeon E-2314, no hyper-threading), 32 GB RAM, an RTX A2000 with 5.6 GB of graphics memory and a
+SATA SSD (SPT-GPU-2 above: 12 GB of graphics memory); that was read from the host, the evidence files hold only the core
+count and the RAM. It has no Arena installation, so the map is Factory. Everything ran in the normal session, hosted by
+the normal server: with the whitelist of `feature/assembly-followups` nothing installed there keeps Arena out of it
+(HiredOpsMapPort is installed; three "version differs from reviewed" notes, no conflict). 10v10 (19 bot requests), each
+match left right after it went live, 60 s in the menu before the next; a value other than the default was set through
+the bridge with `persist=false`. Process 1 ran the installed release build `0.7.0+c248c77e`, which cannot lift the
+limit; processes 2 to 4 the test build `0.7.0+91671a91`, installed for the run (the product versions of the installed
+files; the logs show 0.7.0 and the file's time only). The release build and the `.cfg` were put back from
+`D:\SPT41-Backups\assembly-followups\20261211-212222` afterwards and compared by hash on the VM and on both hosts.
+Assembly is `Arena match started` to `Assembling -> Countdown`; frame numbers and shares are from the window's own
+summary line. Evidence (ignored, main checkout): `artifacts/assembly-followups-20261211/native/<row>/match-<n>/` with
+the log export and the report of every match, `hostlog/` (server log, APBS's generation record) and `scripts/`
+(`matches-host1.sh`, `make_scenarios.py`, `followup_table.py`).
+
+| Process, matches | Build | Bundle limit | Mode | Assembly, in the order run | Mean frame in the window | Share of the window at the limit |
+|---|---|---|---|---|---|---|
+| 1, 1-2 | release | 1 (the game's) | Team Deathmatch | 206.2 / 179.2 s | - | - |
+| 1, 3-4 | release | 1 (the game's) | Domination | 154.9 / 119.6 s | - | - |
+| 2, 1-3 | test | 8 (default) | Team Deathmatch | 48.4 / 46.4 / 51.8 s | 32.1 / 36.9 / 34.3 ms | 33 / 40 / 27 % |
+| 2, 4-5 | test | 8 (default) | Domination | 49.2 / 35.0 s | 38.2 / 31.2 ms | 34 / 39 % |
+| 2, 6-7 | test | 16 | Team Deathmatch | 43.9 / 42.2 s | 54.9 / 38.6 ms | 13 / 24 % |
+| 2, 8-9 | test | 32 | Team Deathmatch | 31.1 s, then the game crashed in the next assembly | 35.0 ms | 3 % |
+| 3, 1-10 | test | 8 (default) | Team Deathmatch | 39.4 / 43.2 / 38.6 / 44.2 / 39.7 / 47.8 / 45.1 / 51.5 / 47.0 / 37.8 s | 29.1 to 43.6 ms | 20 to 44 % |
+| 3, 11 | test | 1 (control) | Team Deathmatch | 189.1 s | 34.3 ms | 84 % |
+| 3, 12 | test | 8, match played to its end | Team Deathmatch | 45.8 s | 38.8 ms | 27 % |
+| 4, 1-4 | test | 32 | Team Deathmatch | 31.4 / 54.2 / 32.4 / 34.4 s | 32.5 / 38.2 / 30.9 / 42.8 ms | 6 / 5 / 6 / 2 % |
+
+- **The lift is worth more on the slower host.** At the game's limit an assembly takes two to three and a half minutes
+  here (119.6 to 206.2 s over five matches); at 8 it takes 35.0 to 51.8 s in all 16 assemblies (Team Deathmatch: mean
+  44.8 s over 14), about a quarter, 85 to 160 s less per match. The control inside process 3 (189.1 s at 1 between 37.8
+  s before and 45.8 s after it, both at 8) shows that it is the limit, not the build and not the age of the process.
+- **Domination behaves like Team Deathmatch**, whose flow it shares: 49.2 and 35.0 s at 8 against 154.9 and 119.6 s.
+- **Frames are not longer here.** The window runs at 29 to 44 ms a frame at 8 and at 34 ms at 1, and its longest frame
+  is 0.7 to 1.0 s at 8 and 0.7 s at 1 (ArenaMapPort's pass does not run on Factory).
+- **Above 8.** 16 is 8 again (43.9 and 42.2 s). 32 was faster in four of five assemblies (31.1 to 34.4 s, one 54.2 s):
+  at 8 the window still stands at the limit for 20 to 44 % of its length on this host, at 32 for 2 to 6 %. The longest
+  frame of a window grows with the limit: 0.7 to 1.0 s at 8, 0.8 and 1.3 s at 16, 0.7 to 1.5 s at 32.
+- **One crash of the game, in an assembly at 32.** In the ninth match of process 2 (7 of 19 bots admitted, 22:22:43) the
+  game died with an access violation inside `UnityPlayer.dll` (offset 0x5de6b1). The stack in Player.log holds frames of
+  `UnityPlayer.dll` only, no managed frame and none of the game's executable, which points to one of the engine's own
+  threads; nothing unusual stands in the BepInEx log before it. EFT's own `errors.log` has a burst of `Mip 0 waiting
+  timeout` lines seconds before it, but such bursts came in 22 of the evening's 29 matches, at limits of 1, 8, 16 and 32
+  and with the release build as well (`hostlog/eft-errors/`), so they do not mark the crash. 2.7 GB of graphics memory
+  and 6.6 GB of RAM were free before that match. It did not come back: four more assemblies at 32 in a fresh process, 16
+  at 8, two at 16, and none of the 24 lifted matches on SPT-GPU-2 (8, 16 and 64) crashed. Windows records one other
+  crash of the game on this host in 120 days (2026-09-05, another address). The cause was not found, and whether the
+  number of loads at once has a part in it is not known. Evidence: `native/b32-tdm/crash/` (Player.log with the stack,
+  BepInEx log, EFT's errors.log, the Windows error report).
+- **A match played to its end** (process 3, match 12: Team Deathmatch to 25 kills, 281 s live, BEAR 25:17): the limit
+  went 1 -> 8 -> 1 around a 46.1 s window as in every other match, with no Warning or Error of ArenaMode and no SAIN
+  exception. The only Error lines of that match are Unity's: a video read error (`WindowsVideoMedia error 0xc00d4a3e`,
+  three times during play; the same error came in a loading screen earlier in the process) and `CollisionMeshData
+  couldn't be created` for the mesh of one weapon part.
+- **Memory.** The automatic bundle release gave back every hold after every match of the test build ("the next raid
+  would leave too little video memory free": 2.3 to 3.2 GB are free before a raid on this card). Free RAM fell from 12.7
+  to 6.1 GB over the ten matches of process 3, and the process stood at 22 GB after twelve; when the release ran after
+  the match played to its end, 2.2 GB of RAM and no graphics memory were free.
+- **The server side.** The rifle of the incident went onto APBS's weapon blacklist in the installation that afternoon.
+  In the normal server's log of the evening (29 raids) there is no AXMC (`627e14b21713922ded6f2c15`) and no `Unable to
+  find magazine` pair, and APBS's record of its last 1000 PMC bots holds no AXMC. The server started with the test build
+  without `Bot weapon magazine check unavailable`, the Warning its start writes when the patch cannot be enabled (no
+  line shows a patch enabled by name), and the check wrote nothing in 25 raids: no weapon without a magazine came up, so
+  the Warning itself was not seen in the game.

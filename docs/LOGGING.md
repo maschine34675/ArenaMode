@@ -21,6 +21,17 @@ do not fit it (a weapon mod changed a weapon's slots) it logs ONE Warning per se
 the first three presets and their reasons, details at Debug, and nothing when nothing was left out. Left out
 silently, a lost weapon would be as invisible as the old `base-invalid` Debug line.
 
+A bot whose weapon arrives without a magazine is the same kind of case. ArenaMode's server mod writes one Warning for
+every such weapon of a bot of a live Arena raid, into the log of the server that hosts the raid (the normal server's, or
+the private one's in a separate Arena session): `[ArenaMode] Bot weapon without a magazine: '<name>' (<role>, level <n>)
+carries <template name> (<template id>) in <equipment slot> with nothing in its mod_magazine slot. ... Arena <mode> on
+<map>.` The first 25 of a raid are Warnings, then one Warning says that further ones are written at Debug only. The bot
+generator's own trace of such a weapon is a pair of Debug lines without the bot's name, and SAIN can throw every frame
+for the bot while it holds the weapon. Nothing is written for a bot with its magazines and nothing outside a live Arena
+raid. The check's own failures are `Bot weapon magazine check failed; ...` (once per server start) and `Bot weapon
+magazine check unavailable; ...` (at load, when the patch could not be applied). The rule is in
+`ArenaBotWeaponMagazineCheck`, pinned by tools/BotWeaponMagazineChecks.
+
 A start whose rewards are paused is not gameplay either: it is one Warning per start that
 names the reason code ("Arena rewards are paused for this start: ...", see
 [Rewards paused at start](REWARDS-RUNTIME.md#rewards-paused-at-start)), never Debug. A
@@ -305,7 +316,7 @@ frame 814 ms; bundle limit 8 (setting 8, step budget setting 0, async priority G
 budget 1; a bot load in flight 87% of the time, bundles loading 89%, at the limit 22%; peak 8 bundles at once, 0 in
 flight at the end.` once per assembly of a Team Deathmatch or Domination match (at a bundle limit of 1 as well), and
 `Team assembly loading: bundle limit 1 -> 8 (0 in flight).` on every write of the game's limit (a pair per assembly at
-the default of 8, none at `Diagnostics/TeamAssemblyBundleLoads` 1). Debug. If the service fails it writes one Warning
+the default of 8, none at `Performance/TeamAssemblyBundleLoads` 1). Debug. If the service fails it writes one Warning
 per raid, `Team assembly loading failed; nothing more is lifted in this raid: <message>`, and hands back a limit it
 still holds. Contract in [the team assembly review, D](reviews/TDM-ASSEMBLY-SPEED-20261129.md).
 

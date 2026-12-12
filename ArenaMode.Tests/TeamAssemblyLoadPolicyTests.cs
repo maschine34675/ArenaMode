@@ -23,8 +23,10 @@ public sealed class TeamAssemblyLoadPolicyTests
     [InlineData(true, 1, 0)]
     [InlineData(true, -5, 0)]
     [InlineData(true, 2, 2)]
-    [InlineData(true, 64, 64)]
+    [InlineData(true, 8, 8)]
     [InlineData(true, Max, Max)]
+    [InlineData(true, 32, Max)]
+    [InlineData(true, 64, Max)]
     [InlineData(true, Max + 1, Max)]
     [InlineData(true, int.MaxValue, Max)]
     public void TheSettingAsksForALimitOnlyWhileAssemblingAndOnlyAboveTheGamesOwn(bool assembling, int configured, int wanted)
@@ -325,8 +327,9 @@ public sealed class TeamAssemblyLoadPolicyTests
 
     /// <summary>
     /// What ships: the bundle limit lifted to 8 while the teams assemble and never outside the window, and the
-    /// step budget off, so <see cref="TeamAssemblyLoadPolicy.WantedStepBudget"/> asks for nothing. Read from the
-    /// source, because the settings class binds against BepInEx and is not part of this project.
+    /// step budget off, so <see cref="TeamAssemblyLoadPolicy.WantedStepBudget"/> asks for nothing. The limit is an
+    /// ordinary Performance setting, the step budget a developer measurement in Diagnostics. Read from the source,
+    /// because the settings class binds against BepInEx and is not part of this project.
     /// </summary>
     [Fact]
     public void TheBundleLimitShipsLiftedToEightAndTheStepBudgetOff()
@@ -335,12 +338,12 @@ public sealed class TeamAssemblyLoadPolicyTests
 
         // Default and range of each bind; the range is the first one after the bind's name, which is its own.
         var limits = Regex.Matches(settings,
-            @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyBundleLoads"",\s*([^,]+),.*?new AcceptableValueRange<int>\((\d+),\s*(\d+)\)",
+            @"config\.Bind\(""Performance"",\s*""TeamAssemblyBundleLoads"",\s*([^,]+),.*?new AcceptableValueRange<int>\((\d+),\s*(\d+)\)",
             RegexOptions.Singleline);
         var budgets = Regex.Matches(settings,
             @"config\.Bind\(""Diagnostics"",\s*""TeamAssemblyStepBudget"",\s*([^,]+),.*?new AcceptableValueRange<float>\(([\d.]+)f,\s*([\d.]+)f\)",
             RegexOptions.Singleline);
-        Assert.True(limits.Count == 1, "the bundle limit setting is bound exactly once in Diagnostics, with a range");
+        Assert.True(limits.Count == 1, "the bundle limit setting is bound exactly once in Performance, with a range");
         Assert.True(budgets.Count == 1, "the step budget setting is bound exactly once in Diagnostics, with a range");
         var limit = limits[0];
         var budget = budgets[0];
@@ -348,6 +351,7 @@ public sealed class TeamAssemblyLoadPolicyTests
         // The ranges end where the policy clamps, so no value a user can set is cut silently.
         Assert.Equal(TeamAssemblyLoadPolicy.GameRaidLimit, int.Parse(limit.Groups[2].Value, CultureInfo.InvariantCulture));
         Assert.Equal(TeamAssemblyLoadPolicy.MaxLimit, int.Parse(limit.Groups[3].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(16, TeamAssemblyLoadPolicy.MaxLimit); // the owner's range of 2026-12-12: 1 to 16, was 1 to 256
         Assert.Equal(0f, float.Parse(budget.Groups[2].Value, CultureInfo.InvariantCulture));
         Assert.Equal(TeamAssemblyLoadPolicy.MaxStepBudget, float.Parse(budget.Groups[3].Value, CultureInfo.InvariantCulture));
 

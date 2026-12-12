@@ -193,14 +193,20 @@ static class Program
         Check("runner-stop-transfers-stopped-private-session", f =>
         {
             f.Delegate(); string receipt = f.AddReceipt("stop transfer");
-            var runner = f.Runner(); Equal(StopResult.NothingToStop, runner.StopArenaServer(f.Normal));
+            // With results published and no offline tree, this stop scans the machine for processes named like the SPT
+            // server and refuses while one of them cannot be read. The test hosts of ArenaMode.Tests on the other
+            // workers end such stand-ins all the time, so the stop takes their gate alone (MachineProcessGate).
+            var runner = f.Runner();
+            using (ProcessGate()) Equal(StopResult.NothingToStop, runner.StopArenaServer(f.Normal));
             Equal(false, File.Exists(receipt)); Equal("stop transfer", File.ReadAllText(f.Destination(receipt)));
         });
         Check("watchdog-does-not-touch-newer-session", f =>
         {
             f.Delegate(); string receipt = f.AddReceipt("new session");
             var runner = f.Runner(); runner.Watch = new HelperWatchFile { MarkerCreatedUtc = "2001-01-01T00:00:00Z", SptRuntimeDir = f.Normal };
-            Equal(StopResult.NothingToStop, runner.StopAfterGameExit());
+            // Stops before that scan today (the marker is a newer session's); gated all the same, so that it stays
+            // out of the other hosts' way if the stop ever gets further.
+            using (ProcessGate()) Equal(StopResult.NothingToStop, runner.StopAfterGameExit());
             Equal(true, File.Exists(receipt)); Equal(false, Directory.Exists(f.Inbox));
         });
         Check("rebuild-refuses-before-deleting-old-marker-or-results", f =>
@@ -216,6 +222,10 @@ static class Program
         return failures.Count == 0 ? 0 : 1;
     }
 
+    private static FileStream ProcessGate()
+    {
+        return ArenaMode.Tests.MachineProcessGate.Acquire(ArenaMode.Tests.MachineProcessUse.Scanned, "RewardTransferChecks");
+    }
     private static void Check(string name, Action<Fixture> test)
     {
         try { using var fixture = new Fixture(); test(fixture); Console.WriteLine("PASS " + name); }
