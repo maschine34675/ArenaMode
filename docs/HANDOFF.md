@@ -12,6 +12,28 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-13: `-ChangedSince` selects newly registered steps. Local on `fix/changedsince-new-steps`
+  (rebased onto `master` `e6910b9b`), not merged, not pushed, nothing installed.**
+  The owner's "Ja, beheben" for the gap the wrapper dedup below left open. Worktree
+  `D:\SPT41\Development\ArenaMode-suite-filter`.
+  - What: `Get-ArenaNewlyRegisteredSteps` (`tools/ArenaVerificationInputs.ps1`) compares the register in the working
+    tree with `git show <rev>:tools/verification-steps.txt`, and `Select-ArenaSteps` selects every entry that is new
+    there with the reason "newly registered (...)": every entry when the register did not exist at the revision, and a
+    new `Folder:Stage` line even when the folder was registered. The cache key is untouched (the register stays in
+    `$ArenaNotStepInputs`). Runner help and [TRAPS](TRAPS.md) ("The key and the selection differ on purpose") updated.
+  - Evidence: `-ChangedSince ba04e84d -ListOnly` now selects `tools/AirPitChecks/NegativeControls.ps1` ("newly
+    registered"; 16 steps instead of 15). VerificationRunnerChecks case `select-registered` (an uncommitted and a
+    committed registration, a new stage line, a register absent at the revision) and the faults
+    `new-registrations-ignored` and `absent-register-read`, both killed at their named assertion. Runner
+    `-ChangedSince master` over the rebased commit: VerificationRunnerChecks (42 cases, 57 faults), OfflineStartupChecks
+    and the suite (5,360 tests, the 3 known skips) 3 of 3. A first pass before the rebase (the branch still on
+    `43f46b6c`, `master` eleven commits ahead with 0.8.0) selected 87 steps and failed PitFireTeam100Checks,
+    PitFireTeam112Checks and ColaReleaseChecks: steps those `master` commits changed, whose release fixtures
+    (`artifacts/pft-100-contracts`, the Cola DLL under `artifacts/optional-mod-releases`) this worktree lacks; not
+    selected after the rebase, unrelated to this change.
+  - Review: one adversarial reader, nothing critical or major. Applied: the stale lines of the dedup entry below. Not
+    applied: register lines compare as trimmed strings, so rewriting `./tools/X/Verify.ps1` as `tools/X/Verify.ps1` or
+    with backslashes selects that step once (advisory, never a stale PASS).
 - **Release 0.8.0, 2026-12-12: published on GitHub.** Tag `v0.8.0` on the build commit `5c32be5b`
   (the version commit `66788eaf` before it; the record commit `337f1b61`, the VirusTotal commit
   `63c8547a` and this entry's commit after it), `master` and the tag pushed, release
@@ -95,10 +117,11 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     faults) and the five map wrappers 6 of 6; a wrong `-SptRoot` and `-SptPath` both reach the script.
   - Review: two adversarial readers, nothing critical, no stale-PASS path. One major: `-ChangedSince` never selects a
     newly registered step whose own files did not change (the register is no selection input), so a pass
-    `-ChangedSince ba04e84d` would skip the fault step; recorded in TRAPS, not fixed in the runner. Applied: the
+    `-ChangedSince ba04e84d` would skip the fault step; recorded in TRAPS, fixed in the runner on 2026-12-13 (entry
+    above). Applied: the
     `-SptRoot` forwarding, corrected guard and build claims. Rejected: "the faults now run twice" (EquatorMapChecks runs
     its own controls).
-  - Left to the owner: the runner fix for newly registered steps; about twenty more registered steps whose scripts name
+  - Left to the owner: about twenty more registered steps whose scripts name
     other registered harnesses (EquatorMapChecks, DeathmatchMenuChecks, the PFT integration, ...), not examined.
 - **Development, 2026-12-12: the Arena session keeps the server logs of earlier sessions; merged into `master`
   (`f700da96`) from `feature/session-log-archive` (`0d7e7906`, `8ab0b89a`). Pushed with the wrapper dedup above
