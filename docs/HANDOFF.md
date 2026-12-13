@@ -56,7 +56,9 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   `Verify-TestRelease.py` refuses any other path, so it also refuses the published 0.8.0 ZIP). Still
   open: the Core in the package, the published Redeploy 1.1.4 binary, names its build machine's PDB
   path too; that changes only with a Redeploy release built with a path map, and until then the
-  verifier spares that one binary by its hash (`PUBLISHED_CORES_WITH_BUILD_PATH`).
+  verifier spares that one binary by its hash (`PUBLISHED_CORES_WITH_BUILD_PATH`). Redeploy's
+  Release builds map their checkout to `/_/Redeploy/` since its commit `5b7960d` (2026-12-13, not
+  pushed), so the next Redeploy release's Core passes.
 
 - **Development, 2026-12-12. [PitFireTeam 1.1.3 and 1.1.4](reports/2026-12/PITFIRETEAM-114-20261212.md).**
   Saved companion placement and rebind passed Tactical on Customs and Zombies on
