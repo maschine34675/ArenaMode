@@ -36,6 +36,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve Arena source revision.' }
 $coreCommit = (& git -C $coreRepo rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve Core source revision.' }
 $run = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) ([guid]::NewGuid().ToString('N'))
+# The build maps this folder's source snapshots to /_/ (PathMap below), and the compiler splits a path map at ',',
+# ';' and '=': a folder with one of them would keep the build machine's path in every DLL.
+if ($run -match '[,;=]') { throw "The output directory must not contain ',', ';' or '=': $run" }
 New-Item -ItemType Directory -Path $run | Out-Null
 $payload = Join-Path $run 'package'
 New-Item -ItemType Directory -Path $payload | Out-Null
@@ -168,6 +171,13 @@ $noDeploy = Join-Path $run 'NoDeploy.targets'
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <SourceRevisionId Condition="'$(MSBuildProjectName)' == 'Redeploy.Core'">__CORE_COMMIT__</SourceRevisionId>
     <SourceRevisionId Condition="'$(MSBuildProjectName)' != 'Redeploy.Core'">__ARENA_COMMIT__</SourceRevisionId>
+    <!-- No build machine path in the shipped binaries. The compiler writes the PDB's full path into the debug
+         directory of every DLL it builds (up to 0.8.0 the Client, BigBrainCompat and Gate DLLs named this run's
+         folder); the source snapshots beside this file become /_/ (the SourceLink convention). The PDBs are not
+         packaged. Verify-TestRelease.py refuses a packaged binary whose debug directory names another path.
+         Not for the test project, which is not packaged: it finds the repository through [CallerFilePath]
+         (ArenaMode.Tests/RepoFiles.cs), which the map would turn into /_/. -->
+    <PathMap Condition="'$(MSBuildProjectName)' != 'ArenaMode.Tests'">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', 'source'))=/_/</PathMap>
   </PropertyGroup>
   <Target Name="SPTClientDeploy" />
   <Target Name="DeployArenaAudioAssets" />

@@ -8,6 +8,7 @@ import json
 from pathlib import Path, PurePosixPath
 import posixpath
 import re
+import struct
 import sys
 from urllib.parse import unquote, urlsplit
 import zipfile
@@ -144,6 +145,76 @@ def check_checksum_file(data, archive_name, archive_sha256):
     assert match['hash'] == archive_sha256.encode('ascii'), 'Checksum file hash differs from the archive'
 
 
+# The PDB path in a binary's debug directory: the compiler writes the PDB's full path into a CodeView record of every
+# DLL it builds with symbols. Up to 0.8.0 the Client, BigBrainCompat and Gate DLLs named the build machine's folder
+# there (D:\...\obj\Release\<name>.pdb). The packaging build maps its source snapshots to /_/ (PathMap); the PDBs
+# themselves are not packaged. Allowed: a path below /_/ with forward slashes, or a bare file name.
+NEUTRAL_PDB_PATH = re.compile(r'(?:/_/(?:[^/\\:\x00-\x1f]+/)*)?[^/\\:\x00-\x1f]+')
+CODEVIEW = 2
+CORE = 'BepInEx/plugins/maschine-Redeploy.Core.dll'
+# The one published binary a package may carry with its build machine's PDB path: Core 1.0.28 as released with
+# Redeploy 1.1.4 (and bundled with ArenaMode 0.7.0 and 0.8.0), which the packaging takes unchanged as verified input
+# (-CoreAssemblyPath). Only a Redeploy release built with a path map can replace it; every other binary is checked,
+# a Core built from source or taken from anywhere else included.
+PUBLISHED_CORES_WITH_BUILD_PATH = {'238d202642b9c3ec1a9895a022b3f8f0e1c4123ccb9863f86cc74f3d1f7802e5'}
+
+
+def read_codeview_pdb_paths(data):
+    """The PDB paths of the CodeView records in a PE image's debug directory (none without one)."""
+    def field(fmt, offset):
+        assert 0 <= offset and offset + struct.calcsize(fmt) <= len(data), 'Not a complete PE image'
+        return struct.unpack_from(fmt, data, offset)
+
+    assert data[:2] == b'MZ', 'Not a PE image'
+    pe = field('<I', 0x3C)[0]
+    assert field('<4s', pe)[0] == b'PE\0\0', 'Not a PE image'
+    sections, optional_size = field('<2xH12xH', pe + 4)
+    optional = pe + 24
+    magic = field('<H', optional)[0]
+    assert magic in (0x10B, 0x20B), 'Not a PE32 or PE32+ image'
+    directories = optional + (96 if magic == 0x10B else 112)
+    if field('<I', directories - 4)[0] <= 6:
+        return []
+    debug_rva, debug_size = field('<II', directories + 6 * 8)
+    if debug_size == 0:
+        return []
+    table = optional + optional_size
+    debug = None
+    for index in range(sections):
+        virtual_size, virtual_address, raw_size, raw_pointer = field('<8xIIII', table + 40 * index)
+        if virtual_address <= debug_rva < virtual_address + max(virtual_size, raw_size):
+            debug = raw_pointer + debug_rva - virtual_address
+            break
+    assert debug is not None, 'Debug directory outside every section'
+    paths = []
+    for entry in range(debug_size // 28):
+        kind, size, _, pointer = field('<12xIIII', debug + 28 * entry)
+        if kind != CODEVIEW:
+            continue
+        signature = field('<4s', pointer)[0]
+        assert signature == b'RSDS' and size > 24, f'Unknown CodeView record {signature!r}'
+        record = field(f'<{size}s', pointer)[0]
+        # Bytes that are not UTF-8 turn into backslash escapes, which NEUTRAL_PDB_PATH refuses.
+        paths.append(record[24:].split(b'\0', 1)[0].decode('utf-8', 'backslashreplace'))
+    return paths
+
+
+def check_debug_paths(name, data):
+    """Refuses a binary whose debug directory names a PDB by a build machine path; returns the PDB paths."""
+    paths = read_codeview_pdb_paths(data)
+    for path in paths:
+        assert NEUTRAL_PDB_PATH.fullmatch(path), (f'Build machine path in the debug directory of {name}: {path!r} '
+                                                  '(the packaging build maps its sources to /_/)')
+    return paths
+
+
+def check_packaged_binary(name, data):
+    """check_debug_paths for a packaged binary; None (not checked) for a published Core of the list above."""
+    if name == CORE and hashlib.sha256(data).hexdigest() in PUBLISHED_CORES_WITH_BUILD_PATH:
+        return None
+    return check_debug_paths(name, data)
+
+
 def verify_checksum(archive_path, checksum_path):
     if not __debug__:
         raise RuntimeError('Run without PYTHONOPTIMIZE or -O: validation must not be disabled.')
@@ -206,6 +277,15 @@ def verify(path):
         # keeps the agreed default mods and the agreed deny list. (A broken file would make every Arena session
         # unavailable; a lost deny would let a refused mod through.)
         check_default_whitelist(json.loads(archive.read(WHITELIST)))
+        # No binary names its PDB by a path of the build machine (NEUTRAL_PDB_PATH), except the published Core of
+        # PUBLISHED_CORES_WITH_BUILD_PATH.
+        pdb_paths, core_note = 0, ''
+        for name in sorted(DLLS | EXES):
+            paths = check_packaged_binary(name, archive.read(name))
+            if paths is None:
+                core_note = ' (the published Core 1.0.28 not checked)'
+            else:
+                pdb_paths += len(paths)
         links = 0
         for name in names:
             if not name.endswith('.md'):
@@ -246,7 +326,7 @@ def verify(path):
             assert hashlib.sha256(archive.read(license_path)).hexdigest() == record['licenseSha256'].lower(), license_path
         assert wav_files == WAVS, 'Unrecorded/missing effect file'
         assert archive.testzip() is None, 'ZIP CRC failure'
-        print(f'TEST_RELEASE_VERIFIED: {len(names)} files; folder-only root, exact DLL and helper set, whitelist, paths, hashes, defaults, {links} local notice links and {len(audio_files)} audio provenance records')
+        print(f'TEST_RELEASE_VERIFIED: {len(names)} files; folder-only root, exact DLL and helper set, whitelist, paths, hashes, defaults, {links} local notice links, {len(audio_files)} audio provenance records and {pdb_paths} neutral PDB paths{core_note}')
 
 
 if __name__ == '__main__':

@@ -48,11 +48,15 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   the native run did not cover is the last paragraph of the record (among it any PitFireTeam squad,
   Tactical, Zombies and a match played to its limit); Microsoft's label on the helper is unresolved
   (a false-positive submission is the owner's decision). Fixed on `master` for the next package
-  (2026-12-13, not pushed), both as in earlier releases: the `.sha256` asset ended in CRLF, which GNU
+  (2026-12-13, not pushed), all as in earlier releases: the `.sha256` asset ended in CRLF, which GNU
   `sha256sum -c` rejects (the packaging now writes one LF line and `Verify-TestRelease.py` checks its
-  bytes), and the packaged `AUDIO-LICENSES.md` quoted two local drive paths in its commands (now
-  placeholders). Still open: the Client, BigBrainCompat and Gate DLLs and the Core embed the build
-  machine's absolute PDB path in their debug directory (the session helper and the server DLL do not).
+  bytes); the packaged `AUDIO-LICENSES.md` quoted two local drive paths in its commands (now
+  placeholders); and the Client, BigBrainCompat and Gate DLLs named the build machine's PDB path in
+  their debug directory (the packaging build now maps its source snapshots to `/_/`, and
+  `Verify-TestRelease.py` refuses any other path, so it also refuses the published 0.8.0 ZIP). Still
+  open: the Core in the package, the published Redeploy 1.1.4 binary, names its build machine's PDB
+  path too; that changes only with a Redeploy release built with a path map, and until then the
+  verifier spares that one binary by its hash (`PUBLISHED_CORES_WITH_BUILD_PATH`).
 
 - **Development, 2026-12-12. [PitFireTeam 1.1.3 and 1.1.4](reports/2026-12/PITFIRETEAM-114-20261212.md).**
   Saved companion placement and rebind passed Tactical on Customs and Zombies on
