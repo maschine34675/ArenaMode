@@ -62,6 +62,7 @@ $ArenaProductionPrefixes = @('ArenaMode.Client/', 'ArenaMode.Server/', 'ArenaMod
 $ArenaKeyInfrastructureFiles = @('tools/ArenaVerificationInputs.ps1', 'tools/ArenaVerificationWorkers.ps1', 'tools/Run-ArenaVerification.ps1', 'tools/verification-steps.txt')
 # The register decides which steps a selection offers; no step reads it. It is in no key, so registering a
 # harness voids no PASS (it named 144 harness folders and, as a shared file, pulled them all into every key).
+# -ChangedSince compares it with the register at that revision instead (Get-ArenaNewlyRegisteredSteps).
 $ArenaNotStepInputs = @('tools/verification-steps.txt')
 # What the runner itself passes to every step it builds (its own mentions are not followed, see above).
 $ArenaRunnerInputs = @('tools/AirPitChecks/NoDeploy.targets')
@@ -784,10 +785,25 @@ function Compare-ArenaExternalDigest([string[]]$Before, [string[]]$After) {
 # production change. A miss here costs what a hand-made selection costs; it never makes a PASS stale, because
 # the cache key above stays coarse.
 
+function ConvertTo-ArenaRegisteredSteps([object[]]$Lines) {
+    return @($Lines | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') } | Select-Object -Unique)
+}
+
 function Get-ArenaRegisteredSteps([string]$Root) {
     $path = Join-Path $Root 'tools\verification-steps.txt'
     if (-not (Test-Path -LiteralPath $path)) { return @() }
-    return @(Get-Content -LiteralPath $path | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') } | Select-Object -Unique)
+    return ConvertTo-ArenaRegisteredSteps (Get-Content -LiteralPath $path)
+}
+
+# The registered steps (as the checkout holds the register now) that the register did not hold at $Since; every
+# one when it did not exist then. A harness registered as it is changes no file of its own, and the register is no
+# input of any step, so the changed files alone never select it.
+function Get-ArenaNewlyRegisteredSteps([string]$Root, [string]$Since, [string[]]$Registered) {
+    $register = 'tools/verification-steps.txt'
+    $then = @(if (@(Invoke-ArenaGitLines $Root @('ls-tree', '--name-only', $Since, '--', $register)).Count) {
+        ConvertTo-ArenaRegisteredSteps (Invoke-ArenaGitLines $Root @('show', "${Since}:$register"))
+    })
+    return @($Registered | Where-Object { $_ -notin $then })
 }
 
 # Files that differ from $Since: committed since, staged, unstaged and untracked (forward slashes).
@@ -910,8 +926,9 @@ function Get-ArenaSelectionInputs($Model, $Scope, [string]$SdkVersion) {
 
 function Test-ArenaProductionPath([string]$Rel) { return (Test-ArenaProductionFile $Rel) -or $Rel.StartsWith('ArenaMode.Tests/') -or $Rel.StartsWith('assets/') }
 
-# The registered steps that check at least one changed file, each with its first reasons.
-function Select-ArenaSteps($Model, [string[]]$Steps, [string[]]$Changed) {
+# The registered steps that check at least one changed file or that are newly registered ($NewSteps, the
+# register at $Since did not hold them), each with its first reasons.
+function Select-ArenaSteps($Model, [string[]]$Steps, [string[]]$Changed, [string[]]$NewSteps = @(), [string]$Since = '') {
     $sdk = (& dotnet --version 2>$null) -join ''
     $plans = foreach ($step in $Steps) {
         $name = ($step -split ':', 2)[0]
@@ -926,6 +943,7 @@ function Select-ArenaSteps($Model, [string[]]$Steps, [string[]]$Changed) {
         $step = $plan.Step; $scope = $plan.Scope
         $inputs = Get-ArenaSelectionInputs $Model $scope $sdk
         $reasons = [Collections.Generic.List[string]]::new()
+        if ($step -in $NewSteps) { $reasons.Add("newly registered (tools/verification-steps.txt at $Since did not hold it)") }
         foreach ($c in $Changed) {
             $why = $inputs.Exact[$c]
             if (-not $why) { $cl = $c.ToLowerInvariant(); foreach ($p in $inputs.Prefixes) { if ($cl -eq $p.Prefix -or $cl.StartsWith($p.Prefix + '/')) { $why = $p.Kind; break } } }

@@ -121,6 +121,10 @@ $faults = @(
         Find = ' -and $_ -notin $ArenaNotStepInputs'; Replace = '' },
     @{ Name = 'runner-inputs-dropped'; File = 'tools/ArenaVerificationInputs.ps1'; Failure = 'the no-deploy targets the runner passes rerun a program-only step'; Cases = @('runner-inputs')
         Find = '(@($shared) + @($ArenaRunnerInputs | Where-Object { $model.Index.ContainsKey($_.ToLowerInvariant()) }))'; Replace = '@($shared)' },
+    @{ Name = 'new-registrations-ignored'; File = 'tools/Run-ArenaVerification.ps1'; Failure = 'a newly registered step is selected'; Cases = @('select-registered')
+        Find = '$picked = @(Select-ArenaSteps $cacheModel $registered $changedFiles $newlyRegistered $ChangedSince)'; Replace = '$picked = @(Select-ArenaSteps $cacheModel $registered $changedFiles @() $ChangedSince)' },
+    @{ Name = 'absent-register-read'; File = 'tools/ArenaVerificationInputs.ps1'; Failure = 'every step is new when the register did not exist at the revision'; Cases = @('select-registered')
+        Find = "    `$then = @(if (@(Invoke-ArenaGitLines `$Root @('ls-tree', '--name-only', `$Since, '--', `$register)).Count) {"; Replace = '    $then = @(if ($true) {' },
     @{ Name = 'renames-hidden'; File = 'tools/ArenaVerificationInputs.ps1'; Failure = 'a renamed file selects by its old path too'; Cases = @('select')
         Find = "@('diff', '--name-only', '--no-renames', '-z', `$Since, '--')"; Replace = "@('diff', '--name-only', '-z', `$Since, '--')" },
     @{ Name = 'segments-ignored'; File = 'tools/ArenaVerificationInputs.ps1'; Failure = 'a path built from quoted segments selects its harness'; Cases = @('select')
@@ -593,6 +597,30 @@ $cases = [ordered]@{
         Write-Text (Join-Path $s.Repo 'tools/Verify-NewLoose.ps1') "'NEW LOOSE'`n"
         $r = Invoke-Runner $s @() -Extra @('-ChangedSince', 'HEAD', '-ListOnly')
         Check ($r.Output -match 'UNREGISTERED tools/Verify-NewLoose.ps1') 'an unregistered loose script is reported' $r.Output }
+    # Registering a harness as it is changes none of its files; the register is no input of any step. Only the
+    # register is committed here, and it ends as it began.
+    'select-registered' = { param($s)
+        $selected = { param($r, $step) [regex]::Match($r.Output, '(?m)^SELECT ' + [regex]::Escape($step) + '\s+(.*)$') }
+        $register = 'tools/verification-steps.txt'
+        $original = [IO.File]::ReadAllText((Join-Path $s.Repo $register))
+        $isNew = { param($r, $step, $since) (& $selected $r $step).Groups[1].Value.StartsWith("newly registered (tools/verification-steps.txt at $since did not hold it)") }
+        Edit-File $s $register "EchoToyChecks`nToyChecks:Fast"
+        $r = Invoke-Runner $s @() -Extra @('-ChangedSince', 'HEAD', '-ListOnly')
+        Check ((& $isNew $r 'EchoToyChecks' 'HEAD') -and $r.Ran.Count -eq 0) 'a newly registered step is selected' $r.Output
+        Check (& $isNew $r 'ToyChecks:Fast' 'HEAD') 'a new stage of a registered harness is selected' $r.Output
+        Check (-not (& $selected $r 'ToyChecks').Success -and -not (& $selected $r 'LinkToyChecks').Success) 'registering a step selects no step the register held' $r.Output
+        Invoke-Git $s.Repo @('commit', '-q', '-m', 'register echo', '--', $register)
+        $r = Invoke-Runner $s @() -Extra @('-ChangedSince', 'HEAD~1', '-ListOnly')
+        Check (& $isNew $r 'EchoToyChecks' 'HEAD~1') 'a committed registration selects like an uncommitted one' $r.Output
+        $r = Invoke-Runner $s @() -Extra @('-ChangedSince', 'HEAD', '-ListOnly')
+        Check (-not (& $selected $r 'EchoToyChecks').Success) 'a step the register held at the revision is not new' $r.Output
+        $current = [IO.File]::ReadAllText((Join-Path $s.Repo $register))
+        Invoke-Git $s.Repo @('rm', '-q', '--', $register); Invoke-Git $s.Repo @('commit', '-q', '-m', 'no register', '--', $register)
+        Write-Text (Join-Path $s.Repo $register) $current
+        $r = Invoke-Runner $s @() -Extra @('-ChangedSince', 'HEAD', '-ListOnly')
+        Check ($r.Exit -eq 0 -and (& $isNew $r 'ToyChecks' 'HEAD') -and $r.Output -match 'ARENA_VERIFICATION_SELECTION selected=10 of 10 registered') 'every step is new when the register did not exist at the revision' $r.Output
+        Write-Text (Join-Path $s.Repo $register) $original
+        Invoke-Git $s.Repo @('add', '--', $register); Invoke-Git $s.Repo @('commit', '-q', '-m', 'register back', '--', $register) }
     'runner-inputs' = { param($s)
         Assert-Run (Invoke-Runner $s 'LinkToyChecks') 'LinkToyChecks' $true 'a program-only step runs' -CounterFree
         Assert-Run (Invoke-Runner $s 'LinkToyChecks') 'LinkToyChecks' $false 'a program-only step is cached' -CounterFree

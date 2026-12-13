@@ -760,7 +760,10 @@ variable is `C:\SPT41\SPT_Runtime\SPT_Data\database`.
   items of the step's projects, production paths its scripts name, the production projects it builds or tests)
   and only advisory, like a hand-made selection; a selection miss costs a check that did not run, never a
   stale PASS. The register `tools/verification-steps.txt` lists what may be selected; an unregistered harness
-  folder that changed is reported, not run.
+  folder that changed is reported, not run. The register is no step's input, so a step registered as it is
+  changes no file that selects it; `-ChangedSince` therefore compares the register with the one at the revision
+  and selects every entry that is new (SELECT reason "newly registered"; every entry when the register did not
+  exist then; a new `Folder:Stage` line is new even when the folder was registered).
 - **The runner's own files name paths only to state the rules** (`$ArenaKeyInfrastructureFiles`): their mentions
   are not followed. Following them once pulled 165 harness folders into the reach of VerificationRunnerChecks
   and made `docs/README.md` an input of every step.
@@ -894,10 +897,11 @@ Parallel steps and mutants (`-Parallel`, `tools/ArenaVerificationWorkers.ps1`, `
   deploy target skips an SPTUserMods path that does not exist, so the sentinel is never created). `-ChangedSince`
   selects each harness by its own sources; a wrapper no longer reruns when only a harness it used to call changed.
   ArenaPickupChecks' `Verify.ps1` took `-SptPath`, so the runner never forwarded an explicit `-SptRoot` to it (only
-  the wrappers' calls did); it takes `-SptRoot` now, with `-SptPath` as an alias. And `-ChangedSince` does not select
-  a newly registered step whose own files did not change (the register is no selection input, `$ArenaNotStepInputs`
+  the wrappers' calls did); it takes `-SptRoot` now, with `-SptPath` as an alias. And `-ChangedSince` did not select
+  a newly registered step whose own files did not change (the register is no step's input, `$ArenaNotStepInputs`
   in `tools/ArenaVerificationInputs.ps1`): over this change it ran the nine wrappers but not the fault step, which was
-  named with `-Harness`; name any newly registered step once. Two more consequences: a map checked by hand through `-Harness` names the steps
+  named with `-Harness`. Since 2026-12-13 it selects every entry the register did not hold at the revision
+  (`Get-ArenaNewlyRegisteredSteps`, see "The key and the selection differ on purpose"). Two more consequences: a map checked by hand through `-Harness` names the steps
   itself, for example `-Harness BlockChecks,BlockTeamBoxChecks,tools/AirPitChecks/NegativeControls.ps1,
   EquatorTeamSpawnChecks,SpawnGateChecks,MapModeAdmissionChecks,TeamDeathmatchRuntimeChecks,NativeMenuChecks,
   AreaConfigChecks,AreaMapPreviewChecks,ParticipantMenuChecks,PftPortedMapChecks,PortedCoverChecks,
