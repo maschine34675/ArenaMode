@@ -12,8 +12,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Development, 2026-12-13: `-ChangedSince` selects newly registered steps. Local on `fix/changedsince-new-steps`
-  (rebased onto `master` `e6910b9b`), not merged, not pushed, nothing installed.**
+- **Development, 2026-12-13: `-ChangedSince` selects newly registered steps. Merged into `master` (`ceb0249c`, from
+  `fix/changedsince-new-steps` rebased onto `e6910b9b`) on the owner's "Ja, mergen"; not pushed, nothing installed.**
   The owner's "Ja, beheben" for the gap the wrapper dedup below left open. Worktree
   `D:\SPT41\Development\ArenaMode-suite-filter`.
   - What: `Get-ArenaNewlyRegisteredSteps` (`tools/ArenaVerificationInputs.ps1`) compares the register in the working
