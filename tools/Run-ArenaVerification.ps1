@@ -63,9 +63,10 @@ Run every step even when an earlier PASS with the same inputs exists (the PASS e
 A git revision. Adds every step registered in tools/verification-steps.txt that checks a file changed since that
 revision (committed since, staged, unstaged or untracked): a file its projects compile, a production path its
 scripts name (a mutant target), a file of its harness folder, a shared helper it runs, a record it names, a file
-compiled by a production project it builds or tests. One SELECT line per step names the reasons; a changed
-harness folder that is not registered is reported as UNREGISTERED. The selection is advisory (as a hand-made one
-is); the cache stays coarse.
+compiled by a production project it builds or tests. It also adds every step that tools/verification-steps.txt
+holds now (in the working tree) but did not hold at that revision, whether or not a file of it changed. One SELECT
+line per step names the reasons; a changed harness folder that is not registered is reported as UNREGISTERED. The
+selection is advisory (as a hand-made one is); the cache stays coarse.
 
 .PARAMETER All
 Adds every registered step.
@@ -309,7 +310,8 @@ try {
         else {
             $changedFiles = @(Get-ArenaChangedFiles $repo $ChangedSince)
             Write-Output "ARENA_VERIFICATION_CHANGED $($changedFiles.Count) files since $ChangedSince (committed, staged, unstaged, untracked)"
-            $picked = @(Select-ArenaSteps $cacheModel $registered $changedFiles)
+            $newlyRegistered = @(Get-ArenaNewlyRegisteredSteps $repo $ChangedSince $registered)
+            $picked = @(Select-ArenaSteps $cacheModel $registered $changedFiles $newlyRegistered $ChangedSince)
         }
         foreach ($p in $picked) {
             $more = if ($p.Reasons.Count -gt 3) { "; +$($p.Reasons.Count - 3) more" } else { '' }
