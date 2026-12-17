@@ -60,7 +60,7 @@ foreach (var score in new[] { (0, 0), (1, 0), (0, 1), (53, 53) })
     Check(p.Result == expected && p.Elapsed(9000) == seconds, "time limit compares team kills and preserves draws");
 }
 // Issue 5 (2026-12-17): the played time at the time limit. The first two starts are the reporter's: there the
-// old stamp arithmetic (StartedAt + limit, then minus StartedAt, in float32) read one unit in the last place
+// old stamp arithmetic (StartedAt + limit, then minus StartedAt, in float32) read a rounding step
 // short, the reward capture truncated that to one millisecond below the deadline and the server refused the
 // match as unfinished. The other two were not short before: 1023.11273 read 300.00006 s (above the limit, still
 // 300,000 ms) and 3109.47632 exactly 900 s.

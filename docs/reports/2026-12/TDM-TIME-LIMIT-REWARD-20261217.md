@@ -13,8 +13,9 @@ reader sets on the played time the capture reports (`MinimumElapsedMilliseconds`
 
 1. `TeamDeathmatchMatchPolicy` stored the finish as the stamp `StartedAt + TimeLimitSeconds` in
    float32 and reported the played time as `FinishedAt - StartedAt`. Once the sum needs a larger
-   exponent than the start, it rounds; the difference back then reads one unit in the last place
-   below the limit (299.99997 s for 300 s) or above it (300.00006 s).
+   exponent than the start, it rounds; the difference back then reads a rounding step below the
+   limit (299.99997 s for 300 s) or above it (300.00006 s). The step is larger for a larger sum
+   (7199.99951 s for a 7,200 s limit on a start at 1000.61371 s).
 2. `ArenaRewardCapture.Milliseconds` truncates: 299,999 ms for the reading below, 300,000 ms for
    the reading above.
 3. The server's deadline rule is exact, `ObservedDurationMilliseconds >= TimeLimitMilliseconds`
@@ -71,8 +72,10 @@ Read in the code, not run:
   lose a match existed before and was independent of the rounding. With the cap the reading is the
   limit, the capture drops that kill as before (`at >= limit`), the mode refuses it as before, and
   the finish does not move the clock.
-- The limit is decided on the same float32 value the live clock reports (one expression, `Played`),
-  so at no finite time does a reader see the limit reached in a match the update leaves live.
+- The limit is decided on the same float32 value the live clock reports (one expression,
+  `Played`): for one and the same time, an update leaves the match live exactly when the clock
+  reads below the limit. A reader later in that frame sees the capped clock at the limit while the
+  match is still live; that is the kill callback of the item above.
 - `RewardMinimumElapsedMilliseconds`: the full limit once the match finished on its clock, else 0.
 
 `ArenaMode.Client/Modes/ArenaRewardModeState.cs`: the Team Deathmatch reader passes that value as
@@ -110,8 +113,9 @@ without the game.
 - `tools/TeamDeathmatchRuntimeChecks/Verify-Regression.ps1`: the anchor of the existing fault
   `late-time-limit` follows the reworded comparison (`played >= TimeLimitSeconds`).
 - `tools/Run-ArenaVerification.ps1 -ChangedSince master`: the 81 steps the change selects (of
-  187 registered) and the suite, 82 of 82 passed; the suite ran 5,393 tests with the 3 known
-  skips. This run was on the text before the review edits.
+  187 registered) and the suite, 82 of 82 passed, on commit `7f0f2354` (the suite: 5,399 tests
+  with the 3 known skips) as on the text before the review edits (5,393 tests). The commit after
+  `7f0f2354` changes comments and documents only.
 
 ## Review
 
@@ -121,7 +125,9 @@ code, nothing that pays more than the policy's own result justifies, and one nar
 paid before and is refused now (under Open, first item). Applied: the one shared clock expression
 (`Played`; it stood twice), the two reporter starts that were missing from the test data, the fault
 `RewardFloorIgnoresTimeout`, and corrected wording in comments, in this record, in the changelog
-and in the index line. Not applied: guards for the paths under Open.
+and in the index line. Not applied: guards for the paths under Open. A second pass over the final
+texts and the last edits (two readers, cross-checked) found no wrong number and no code defect,
+only wording, which is corrected.
 
 ## Open
 
@@ -153,8 +159,8 @@ and in the index line. Not applied: guards for the paths under Open.
   for them.
 - **The game's runtime.** The offline tests run on .NET with strict float32. That the game
   computes the old arithmetic the same way is shown by the reporter's in-game values. For the new
-  code it is reasoned, not measured: the one clock expression passes through a float-typed call
-  (`Math.Max`), and the stored limit is exact.
+  code it is reasoned, not measured: decision and reading come from one expression, and the
+  stored limit is exact in float32.
 - **Not run in the game.** The test host was in use for another release check on 17 December. The
   open run: a Team Deathmatch on time with this build, the final reward report accepted, the
   result time at the full limit.

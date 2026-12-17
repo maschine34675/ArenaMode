@@ -13,8 +13,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 ## Released and installed
 
 - **Development, 2026-12-17: a Team Deathmatch that ends on its time limit keeps its rewards (issue 5). Branch
-  `fix/tdm-time-limit-reward` (from `master` `3d902a16`), worktree `D:\SPT41\Development\ArenaMode-burst`; not merged,
-  not pushed, nothing installed, not run in the game.**
+  `fix/tdm-time-limit-reward` (`7f0f2354` and a wording commit, from `master` `3d902a16`), worktree
+  `D:\SPT41\Development\ArenaMode-burst`; not merged, not pushed, nothing installed, not run in the game.**
   The owner's "vollen umfang umsetzen, erstmal noch kein release (kommt einfach mit dem nächsten update)" on the plan
   for [issue 5](https://github.com/maschine34675/ArenaMode/issues/5). Record with the arithmetic, the share table and
   the open points: [TDM-TIME-LIMIT-REWARD-20261217.md](reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md).
@@ -32,11 +32,13 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     stamp arithmetic 15 of these 39 fail, with the change all pass. New source anchors in
     `tools/RewardClientChecks/Verify.ps1` (capture, Team Deathmatch reader, Tactical reader); the anchor of
     `late-time-limit` in `tools/TeamDeathmatchRuntimeChecks/Verify-Regression.ps1` follows the reworded comparison.
-    Runner `-ChangedSince master` before the review edits: 81 steps and the suite, 82 of 82 (5,393 tests, the 3 known
-    skips). Logs under `artifacts/issue5-tdm-time-limit-20261217/` (not tracked).
+    Runner `-ChangedSince master` on `7f0f2354`: 81 steps and the suite, 82 of 82 (5,399 tests, the 3 known skips);
+    the same before the review edits (5,393 tests). The commit after `7f0f2354` changes comments and documents only.
+    Logs under `artifacts/issue5-tdm-time-limit-20261217/` (not tracked).
   - Review: four adversarial readers, each cross-checked by a second one. No code defect. Applied: one shared clock
     expression (`Played`), two reporter starts missing from the test data, the fault `RewardFloorIgnoresTimeout`,
-    wording in comments, record, changelog and index line.
+    wording in comments, record, changelog and index line. A second pass over the final texts and the last edits (two
+    readers, cross-checked): no wrong number, no code defect, wording corrected.
   - Open: (1) Not run in the game: the GPU host was in use by another session's release check on the shared
     installation, so no development build was installed. The run still owed: a Team Deathmatch on time with this
     build, the final reward report accepted, the result time at the full limit. Only some starts are ones the old

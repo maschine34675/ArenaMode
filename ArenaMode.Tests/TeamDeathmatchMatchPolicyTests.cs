@@ -8,7 +8,7 @@ namespace ArenaMode.Tests;
 /// <summary>
 /// The Team Deathmatch match clock at its time limit (issue 5, 2026-12-17). The finish used to be stored as the
 /// stamp <c>StartedAt + TimeLimitSeconds</c>; in float32 that sum rounds once it needs a larger exponent than the
-/// start, the difference back then read one unit in the last place short of the limit, the reward capture
+/// start, the difference back then read a rounding step short of the limit, the reward capture
 /// truncated that to one millisecond below the deadline and the server refused the whole match as unfinished.
 /// These pin what the reward protocol and the HUD read from <see cref="TeamDeathmatchMatchPolicy"/>: a clock that
 /// is exactly the limit after a finish on time, never above it while live, and never running backwards.
@@ -149,7 +149,7 @@ public sealed class TeamDeathmatchMatchPolicyTests
         // Around the deadline, frame by frame: an update leaves the match live exactly as long as the clock it
         // then reports is below the limit. The policy takes both from one expression, so the first assertion
         // holds by construction today; it is here for the day the two are written apart again (a decision in
-        // double, or without the clamp, lets them differ by one unit in the last place).
+        // double, or without the clamp, lets them differ by a rounding step).
         foreach (var data in ReportedStarts())
         {
             float startedAt = (float)data[0];

@@ -62,8 +62,9 @@ internal sealed class TeamDeathmatchMatchPolicy
             return;
         }
 
-        // One clock: the limit is decided on the very value Elapsed reports while live (Played), so at no finite
-        // time does a reader see the limit reached in a match this update leaves live, or the reverse.
+        // One clock: the limit is decided on the Played value that Elapsed reports while live (there capped at
+        // the limit), so for one and the same time an update leaves the match live exactly when Elapsed reads
+        // below the limit.
         float played = Played(now);
         bool timeReached = TimeLimitSeconds > 0 && played >= TimeLimitSeconds;
         bool killsReached = KillLimit > 0 && Math.Max(friendlyKills, opponentKills) >= KillLimit;
@@ -76,7 +77,7 @@ internal sealed class TeamDeathmatchMatchPolicy
         TimedOut = timeReached;
         // Issue 5: the finish used to be stored as the stamp StartedAt + TimeLimitSeconds. In float32 that sum
         // rounds once it needs a larger exponent than StartedAt, and the difference back to StartedAt then read
-        // one unit in the last place above the limit or below it (299.99997 s for 300 s). The reward capture
+        // a rounding step above the limit or below it (299.99997 s for 300 s). The reward capture
         // truncates to milliseconds, so a reading below made the server see a round one millisecond short of its
         // deadline and refuse the whole match as unfinished. The limit itself is exact in float32 (whole seconds
         // up to 7200).
@@ -88,8 +89,7 @@ internal sealed class TeamDeathmatchMatchPolicy
         : Phase == TdmMatchPhase.Finished ? _finishedElapsed : 0f;
 
     // The one expression of the live clock: Update decides the limit on it and LiveElapsed reports it. Two copies
-    // that came to differ by one unit in the last place would bring back a clock that disagrees with the finish.
-    // The Math.Max call is also where a runtime that evaluates float expressions wider narrows to float32.
+    // that came to differ by a rounding step would bring back a clock that disagrees with the finish.
     private float Played(float now) => Math.Max(0f, now - StartedAt);
 
     // A kill callback can read the clock in the frame the limit passed, before the update that finishes the
