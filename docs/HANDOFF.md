@@ -33,7 +33,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     `tools/RewardClientChecks/Verify.ps1` (capture, Team Deathmatch reader, Tactical reader); the anchor of
     `late-time-limit` in `tools/TeamDeathmatchRuntimeChecks/Verify-Regression.ps1` follows the reworded comparison.
     Runner `-ChangedSince master` on `7f0f2354`: 81 steps and the suite, 82 of 82 (5,399 tests, the 3 known skips);
-    the same before the review edits (5,393 tests). The commit after `7f0f2354` changes comments and documents only.
+    the same before the review edits (5,393 tests) and on `d382feaf`, which changes comments and documents only.
     Logs under `artifacts/issue5-tdm-time-limit-20261217/` (not tracked).
   - Review: four adversarial readers, each cross-checked by a second one. No code defect. Applied: one shared clock
     expression (`Played`), two reporter starts missing from the test data, the fault `RewardFloorIgnoresTimeout`,

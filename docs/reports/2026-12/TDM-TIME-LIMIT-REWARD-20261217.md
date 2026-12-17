@@ -115,7 +115,7 @@ without the game.
 - `tools/Run-ArenaVerification.ps1 -ChangedSince master`: the 81 steps the change selects (of
   187 registered) and the suite, 82 of 82 passed, on commit `7f0f2354` (the suite: 5,399 tests
   with the 3 known skips) as on the text before the review edits (5,393 tests). The commit after
-  `7f0f2354` changes comments and documents only.
+  `7f0f2354` (`d382feaf`) changes comments and documents only and passed the same run, 82 of 82.
 
 ## Review
 
