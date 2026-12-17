@@ -489,6 +489,24 @@ public sealed class RewardResultTests
         Assert.Throws<JsonException>(() => report.Deserialize<RewardMatchReport>(RewardSettlementCore.JournalJson));
     }
 
+    // Issue 5 (2026-12-17): the deadline rule is exact. A Team Deathmatch round that ran its whole time limit but
+    // arrives one millisecond short has no result and voids the match, kills included; at the limit the scores
+    // decide. The client therefore has to report the full limit (TeamDeathmatchMatchPolicyTests).
+    [Theory]
+    [InlineData(9999, "Rejected", "unfinished-round", 0, 0)]
+    [InlineData(10000, "Eligible", null, 2, 1)]
+    [InlineData(10016, "Eligible", null, 2, 1)]
+    public void TdmTimeLimitNeedsTheFullObservedDuration(long observed, string status, string? reason, int kills, int wins)
+    {
+        var run = Run(RewardRoundRule.TeamScore, target: 50, timeLimit: 10000);
+        run = run with { Rounds = [run.Rounds[0] with { ObservedDurationMilliseconds = observed }] };
+        var result = Evaluate(run, Death(1, 2, 1, at: 4000), Death(2, 3, 1, at: 9000));
+        Assert.Equal(Enum.Parse<RewardEvaluationStatus>(status), result.Status);
+        if (reason != null) Assert.Equal(reason, result.Reason);
+        Assert.Equal(kills, result.EligibleKills);
+        Assert.Equal(wins, result.RoundWins);
+    }
+
     [Fact]
     public void EventsPastTargetAndPastTimeLimitAreRejected()
     {

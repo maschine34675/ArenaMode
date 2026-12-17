@@ -56,7 +56,12 @@ public sealed partial class TeamDeathmatchMode
         Limit = (_rules?.TimeLimitSeconds ?? Settings.TeamDeathmatchTimeLimitSeconds.Value) * 1000L,
         Target = _rules?.KillLimit ?? Settings.TeamDeathmatchKillLimit.Value,
         Active = _rules?.Phase == TdmMatchPhase.Live,
-        Finished = HasResult, Failed = _failure != null, Elapsed = PlayingElapsed
+        Finished = HasResult, Failed = _failure != null, Elapsed = PlayingElapsed,
+        // Issue 5: a match that ended on its time limit reports at least the full limit, so the server's
+        // deadline rule (duration >= limit) sees the timeout the policy decided. The policy owns the rule
+        // (TeamDeathmatchMatchPolicy.RewardMinimumElapsedMilliseconds); a kill-limit finish before the deadline
+        // asserts nothing.
+        MinimumElapsedMilliseconds = _rules?.RewardMinimumElapsedMilliseconds ?? 0
     };
 
     // Domination pays KillsOnly like Gun Game and Zombies: objective ownership has
