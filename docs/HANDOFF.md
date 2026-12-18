@@ -12,10 +12,11 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Development, 2026-12-18: Tactical with a PitFireTeam squad keeps its rewards when a follower kills or dies. Branch
-  `claude/zealous-merkle-5b111a` (on top of `fix/time-limit-death-edge` `1efe396a`, the entry below), worktree
-  `D:\SPT41\Development\ArenaMode\.claude\worktrees\zealous-merkle-5b111a`; not merged, not pushed, nothing installed,
-  not run in the game.**
+- **Development, 2026-12-18: Tactical with a PitFireTeam squad keeps its rewards when a follower kills or dies. Merged
+  into `master` (`564bcad0`, from `claude/zealous-merkle-5b111a` `07fdf7df`, on top of `fix/time-limit-death-edge`
+  `1efe396a`, the entry below) on the owner's "Ja, lokal mergen"; worktree
+  `D:\SPT41\Development\ArenaMode\.claude\worktrees\zealous-merkle-5b111a`; not pushed, nothing installed, not run in
+  the game.**
   The owner's "Ja, umsetzen" on the plan for open point (1) of the entry below. Record:
   [PFT-FOLLOWER-REWARD-SIDE-20261218.md](reports/2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md).
   - What: a kill registers its victim and its living killer again, and `ArenaRewardCapture.Register` classed a follower as
@@ -30,11 +31,12 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Review: two adversarial readers; no defect caused by the change. Applied: the points listed in the record.
   - Open: (1) a run in the game, with the capture point on and off, up to the payout. (2) With the point off, a second
     death between the deciding one and the mode's next tick makes the server refuse the report (one frame, existed
-    before). (3) Merge and push are the owner's word; merging this branch brings the time-limit fix with it.
+    before). (3) The push is the owner's word. The tree of `master` after the merge is the tree of `07fdf7df`, so the
+    runner pass above covers it.
 - **Development, 2026-12-18: a death in the frame of the time limit no longer costs the rewards. Branch
-  `fix/time-limit-death-edge` (from `master` `337daab2`), worktree
-  `D:\SPT41\Development\ArenaMode\.claude\worktrees\musing-taussig-117c43`; not merged, not pushed, nothing installed,
-  not run in the game.**
+  `fix/time-limit-death-edge` (`1efe396a`, from `master` `337daab2`), worktree
+  `D:\SPT41\Development\ArenaMode\.claude\worktrees\musing-taussig-117c43`; merged into `master` with the entry above
+  (`564bcad0`), not pushed, nothing installed, not run in the game.**
   The owner's "Ja, komplett umsetzen" on the plan for open point (1) of the Team Deathmatch entry below. Record:
   [TIME-LIMIT-DEATH-REWARD-20261218.md](reports/2026-12/TIME-LIMIT-DEATH-REWARD-20261218.md).
   - What: `RewardCaptureBuffer.TimeDeath` decides for all four paths of `ArenaRewardCapture` what happens to a death from
@@ -54,10 +56,9 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Review: two adversarial readers and a third over the result; nothing that pays more than the mode decided comes
     from the change. Applied: the points listed in the record.
   - Open: (1) PvP Team Arena followers are registered on the wrong side in a kill, which voids the run; fixed in the
-    entry above. (2)
-    Solo Tactical pays a win when the last opponent dies between the last tick before the limit and the limit, where the
-    mode calls a loss (existed before). (3) An own death right after a kill-limit finish is still refused (existed
-    before). (4) Merge and push are the owner's word.
+    entry above. (2) Solo Tactical pays a win when the last opponent dies between the last tick before the limit and the
+    limit, where the mode calls a loss (existed before). (3) An own death right after a kill-limit finish is still
+    refused (existed before). (4) The push is the owner's word.
 - **Development, 2026-12-18: the Domination result time at the time limit. Merged into `master` (`350d2492`, from
   `fix/domination-time-limit-elapsed` `23a01766`, which branched from `fix/tdm-time-limit-reward` `eadd5e07`) on the
   owner's "Ja, mergen", right after the Team Deathmatch fix below; worktree `D:\SPT41\Development\ArenaMode-domclock`;
@@ -139,7 +140,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Open: (1) A death stamped exactly at the limit still makes the server refuse the run
     (`event-after-time-limit`); three capture paths can produce one within a frame of the finish (`PendingDeaths`
     fallback, `LocalForfeit`, the local-victim branch of `Kill`). Unpaid before as well, except one narrow case the
-    record names. Changed on `fix/time-limit-death-edge`, the top entry. (2) `DominationMatchPolicy` has
+    record names. Changed on `fix/time-limit-death-edge`, its entry above. (2) `DominationMatchPolicy` has
     the same rounding in its result time, display only (changed on `fix/domination-time-limit-elapsed`, the entry
     above). (3) No reply was posted on the issue; merge, push and the
     reply are the owner's word. No release: it ships with the next update.
