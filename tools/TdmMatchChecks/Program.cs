@@ -45,9 +45,9 @@ foreach (bool won in new[] { false, true })
     p.Update(105, false, won ? limit : limit - 1, won ? limit - 1 : limit);
     Check(p.Result == (won ? TdmMatchResult.Won : TdmMatchResult.Lost), "kill target selects actual leading faction");
     Check(p.Elapsed(9000) == 2, "terminal elapsed is frozen");
-    var score = (p.FriendlyKills, p.OpponentKills, p.Result, p.FinishedAt, p.Reason);
+    var score = (p.FriendlyKills, p.OpponentKills, p.Result, p.Elapsed(9000), p.TimedOut, p.Reason);
     p.Update(9000, true, 100000, 200000);
-    Check(score == (p.FriendlyKills, p.OpponentKills, p.Result, p.FinishedAt, p.Reason), "terminal result and scores immutable");
+    Check(score == (p.FriendlyKills, p.OpponentKills, p.Result, p.Elapsed(9000), p.TimedOut, p.Reason), "terminal result and scores immutable");
 }
 foreach (int seconds in new[] { 1, 5, 300, 600, 7200 })
 foreach (var score in new[] { (0, 0), (1, 0), (0, 1), (53, 53) })
@@ -58,6 +58,54 @@ foreach (var score in new[] { (0, 0), (1, 0), (0, 1), (53, 53) })
     p.Update(103 + seconds, false, score.Item1, score.Item2);
     var expected = score.Item1 > score.Item2 ? TdmMatchResult.Won : score.Item1 < score.Item2 ? TdmMatchResult.Lost : TdmMatchResult.Draw;
     Check(p.Result == expected && p.Elapsed(9000) == seconds, "time limit compares team kills and preserves draws");
+}
+// Issue 5 (2026-12-17): the played time at the time limit. The first two starts are the reporter's: there the
+// old stamp arithmetic (StartedAt + limit, then minus StartedAt, in float32) read a rounding step
+// short, the reward capture truncated that to one millisecond below the deadline and the server refused the
+// match as unfinished. The other two were not short before: 1023.11273 read 300.00006 s (above the limit, still
+// 300,000 ms) and 3109.47632 exactly 900 s.
+TeamDeathmatchMatchPolicy StartAt(float startedAt, int kills, int seconds)
+{
+    var p = new TeamDeathmatchMatchPolicy(kills, seconds);
+    p.Update(startedAt - 10f, true, 0, 0);
+    p.Update(startedAt, true, 0, 0);
+    Check(p.Phase == TdmMatchPhase.Live && p.StartedAt == startedAt, "live clock starts on the countdown's last frame");
+    return p;
+}
+// ArenaRewardCapture.Milliseconds truncates; the server's deadline rule is duration >= limit.
+long CaptureMilliseconds(float seconds) => Math.Max(0L, (long)(seconds * 1000d));
+foreach (var (startedAt, seconds) in new[] { (491.508942f, 300), (1537.88831f, 600), (1023.11273f, 300), (3109.47632f, 900) })
+foreach (float late in new[] { 0.016f, 0.5f, 100f })
+{
+    var p = StartAt(startedAt, 0, seconds);
+    float overdue = startedAt + seconds + late;
+    Check(p.RewardMinimumElapsedMilliseconds == 0 && !p.TimedOut, "a live match asserts no reward floor");
+    // A kill callback reads the clock in the frame the limit passed, before the update that finishes the match.
+    Check(p.Phase == TdmMatchPhase.Live && p.Elapsed(overdue) == seconds, "the live clock never reads above the time limit");
+    float before = p.Elapsed(overdue);
+    p.Update(overdue, false, 2, 2);
+    Check(p.Phase == TdmMatchPhase.Finished && p.Reason == "Time limit reached" && p.Elapsed(9000) == seconds
+        && CaptureMilliseconds(p.Elapsed(9000)) == seconds * 1000L,
+        "a time-limit finish reads exactly the limit at any start time");
+    Check(p.Elapsed(9000) >= before, "the finish never turns the clock back");
+    Check(p.TimedOut && p.RewardMinimumElapsedMilliseconds == seconds * 1000L,
+        "a time-limit finish asserts the full limit as the reward floor");
+}
+{
+    var p = StartAt(491.508942f, 5, 300);
+    float now = 491.508942f + 100f, live = p.Elapsed(now);
+    p.Update(now, false, 5, 3);
+    Check(p.Phase == TdmMatchPhase.Finished && p.Reason == "Kill limit reached" && p.Elapsed(9000) == live && live < 101f,
+        "a kill-limit finish keeps the time it was reached at");
+    Check(!p.TimedOut && p.RewardMinimumElapsedMilliseconds == 0, "a kill-limit finish before the deadline asserts no reward floor");
+    p = StartAt(491.508942f, 5, 300);
+    p.Update(491.508942f + 400f, false, 5, 0);
+    Check(p.Reason == "Kill limit reached" && p.TimedOut && p.Elapsed(9000) == 300 && p.RewardMinimumElapsedMilliseconds == 300000,
+        "a kill limit reached in the update the clock expired still reports the full time");
+    p = StartAt(100, 25, 0);
+    Check(p.Elapsed(100000) == 99900, "a match without a time limit keeps an uncapped clock");
+    p.Update(100000, false, 25, 24);
+    Check(!p.TimedOut && p.Elapsed(0) == 99900 && p.RewardMinimumElapsedMilliseconds == 0, "a match without a time limit never times out");
 }
 var unlimited = Start(0, 0);
 unlimited.Update(1000000, false, 100000, 200000);

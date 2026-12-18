@@ -8,6 +8,26 @@ adapters were subsequently removed or moved to Redeploy.Core, as noted under
 0.2.0. See [Dependencies and compatibility](docs/DEPENDENCIES.md) for the current
 state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
+## Unreleased
+
+- **A Team Deathmatch that ends on its time limit no longer loses its rewards to a rounding error.** Such a match could
+  end without any reward, kills included: depending on the moment the match began, its played time was reported one
+  millisecond short of the limit, and the server did not take the round as finished. The only signs were "No reward for
+  the last match." in the rewards menu and the log line "Arena rewards: the final result was not accepted
+  (unfinished-round)". With the default limit of 10 minutes this hit about one in eight of the matches that ended on
+  the time limit and began in the first half hour after the game was started. The share depends on the limit and on how
+  long the game has been running: for a 20 minute limit in a match that began 17 to 34 minutes after the game was
+  started it was about one in four. The match clock now reads exactly the limit after such an end, never above it while
+  the match is live and never runs backwards, and the reward report states the full limit. The result panel shows the
+  full time as well (it could read one second short, `09:59`). A kill reported in the very frame the limit passed could
+  void the reward run through a clock reading above the limit; that is closed with it. Not changed: a death recorded in
+  the very frame the clock runs out can still make the server refuse that match's rewards. Matches already played are
+  not paid afterwards. No reward in Deathmatch, Tactical, Domination, Gun Game or Zombies was affected. Reported with an
+  in-game proof in [issue 5](https://github.com/maschine34675/ArenaMode/issues/5). Checked offline and run once in the
+  game on SPT-GPU-2: one match with a 5 minute limit, on a start that the old arithmetic reads one millisecond short,
+  ended on the limit, showed `05:00` and was paid (one kill and the win).
+  [Record](docs/reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md)
+
 ## [0.8.0] - 2026-12-12
 
 ArenaMode 0.8.0 is made for **ArenaMapPort 1.0.0**, which adds the maps Fort and Skybridge to the

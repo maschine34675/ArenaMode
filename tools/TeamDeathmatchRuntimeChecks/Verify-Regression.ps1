@@ -247,7 +247,7 @@ $cases = @(
     },
     @{
         Name = 'late-time-limit'; Path = $policy; Property = 'PolicySource';
-        Find = 'now - StartedAt >= TimeLimitSeconds'; Replace = 'now - StartedAt > TimeLimitSeconds';
+        Find = 'played >= TimeLimitSeconds'; Replace = 'played > TimeLimitSeconds';
         Failure = 'frozen time-limit settings finish an equal score as a draw exactly at deadline'
     },
     # 2026-11-29: the 0.25 s start checks. Refill, retirement and the other 1 Hz duties must stay on the full tick.

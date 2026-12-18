@@ -13,6 +13,23 @@ foreach($anchor in @(
     'return player.HealthController?.IsAlive == true;')) {
     if(-not $capture.Contains($anchor)) { throw ('Capture call-site anchor missing: '+$anchor) }
 }
+# Issue 5 (2026-12-17): a round that ended on its time limit must reach the server with at least the full limit
+# (its deadline rule is duration >= limit). The lower bound travels from the mode's reader through one line of the
+# capture; neither file compiles offline, so the three call sites are source anchors. The Team Deathmatch rule
+# itself is TeamDeathmatchMatchPolicy.RewardMinimumElapsedMilliseconds (tools/TdmMatchChecks and the xunit suite).
+foreach($anchor in @('_buffer.Advance(Math.Max(Milliseconds(_activeSeconds), state.MinimumElapsedMilliseconds));')) {
+    if(-not $capture.Contains($anchor)) { throw ('Capture call-site anchor missing: '+$anchor) }
+}
+$readers=[IO.File]::ReadAllText((Join-Path $repo 'ArenaMode.Client/Modes/ArenaRewardModeState.cs'))
+$teamReader=$readers.IndexOf('IsDomination ? ReadDominationRewardState() : new ArenaRewardModeState',[StringComparison]::Ordinal)
+$teamFloor=$readers.IndexOf('MinimumElapsedMilliseconds = _rules?.RewardMinimumElapsedMilliseconds ?? 0',[StringComparison]::Ordinal)
+$dominationReader=$readers.IndexOf('private ArenaRewardModeState ReadDominationRewardState()',[StringComparison]::Ordinal)
+if($teamReader -lt 0 -or $teamFloor -le $teamReader -or $dominationReader -le $teamFloor) {
+    throw 'Reward reader anchor missing: the Team Deathmatch reader no longer passes the policy floor of a time-limit finish.'
+}
+if(-not $readers.Contains('MinimumElapsedMilliseconds = !_objectiveEnabled && _rewardTimerExpired ? (long)Math.Round(_rewardRoundLimit * 1000d) : 0,')) {
+    throw 'Reward reader anchor missing: the Tactical reader no longer passes the floor of a timer expiry.'
+}
 # The posthumous-kill rule of issue 2 (CreditedKiller): each mutant must fail its named assertion.
 $faults=@(
     @{Name='posthumous-credit-kept';Path=$source;Property='RewardBufferSource';
