@@ -115,6 +115,14 @@ internal sealed class RewardCaptureBuffer
         return rule == "TeamElimination" && live ? RewardDeathTiming.AtLimit : RewardDeathTiming.Drop;
     }
 
+    /// <summary>
+    /// The side of a body under a fixed roster. Tactical names every body and its side when a round goes live, so a
+    /// later fatal event takes the side from there instead of working it out a second time: a second answer made a
+    /// PitFireTeam follower an opponent, and <see cref="Register"/> voids a run in which a known body changes its
+    /// side. A body the roster does not name is an opponent.
+    /// </summary>
+    internal string FixedRosterSide(long body) => _actors.TryGetValue(body, out var actor) ? actor.Side : "Opponent";
+
     internal bool KnowsActor(long body) => _actors.ContainsKey(body);
     internal bool KnowsDeath(long body) => _deaths.ContainsKey(body);
 

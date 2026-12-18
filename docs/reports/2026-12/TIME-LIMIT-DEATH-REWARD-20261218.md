@@ -110,7 +110,8 @@ Following up the order of the notices showed that the fallback also caught repor
 - **PvP Team Arena followers.** `Register` classes a follower in a kill as an opponent, against the
   fixed roster, and the run becomes void. This existed before and has its own task. Until it is
   fixed, it also voids a run through a follower's kill or death in the expiry frame, which the kill
-  path used to leave out (the fallback then had the run refused).
+  path used to leave out (the fallback then had the run refused). Fixed on the same day:
+  [PFT-FOLLOWER-REWARD-SIDE-20261218.md](PFT-FOLLOWER-REWARD-SIDE-20261218.md).
 - **Solo Tactical, the last frame before the limit.** The mode looks for an elimination only in its
   tick and checks the timer first. If the last opponent dies after the last tick before the limit,
   the mode calls the round lost, while the server sees an elimination below the limit and pays a win.

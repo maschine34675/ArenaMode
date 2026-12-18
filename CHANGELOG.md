@@ -33,6 +33,16 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   decided by the clock, and in Tactical with a squad it counts as a death when the survivors are compared. This is rare
   (the death has to fall into one frame) and was found in the code, not in a report. A 0.8.0 server accepts it. Checked
   offline; not run in the game. [Record](docs/reports/2026-12/TIME-LIMIT-DEATH-REWARD-20261218.md)
+- **Tactical with a PitFireTeam squad now pays its rewards when the followers fight.** The first kill or death of a
+  follower made the whole match unpaid, your own kills included; the rewards menu then read "Last Arena match: no
+  rewards (no contest or incomplete combat evidence)." The reward record listed a follower as a friend at the start of
+  the round and as an enemy in a kill, and that contradiction voided the match. It has been like that since rewards
+  exist, with the capture point on and off. Now your own kills pay whatever the followers do, and with the capture
+  point off a round won by the squad pays its bonus, also when a follower finishes it. Kills by followers still pay
+  nothing. Solo Tactical and Zombies with a squad were not affected. Matches already played are not paid afterwards. A
+  0.8.0 server accepts it. Found in the code and confirmed with the recorded results of eight test matches; checked
+  offline, not run in the game.
+  [Record](docs/reports/2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md)
 - **A Domination match that ends on its time limit shows the full time.** Depending on the moment the match began, the
   result panel and the time on the score line could show one second less than the limit (`09:59` for 10 minutes): the
   result time was read back from a rounded clock stamp, the same rounding as in the Team Deathmatch entry above. It is

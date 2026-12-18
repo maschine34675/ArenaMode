@@ -101,9 +101,38 @@ internal static class Program
         var noContest = Fresh(); noContest.Invalidate(); noContest.Death(2, 1, "Combat", 500);
         Check(noContest.Finish().State == "NoContest", "A later valid kill erased the no-contest outcome");
 
+        FixedRosterSides();
         DeathDeadline();
         CaptureCallSites();
         Console.WriteLine($"REWARD_CLIENT_CHECKS passed={_assertions} failed=0");
+    }
+
+    // Tactical with a PitFireTeam squad (2026-12-18): the roster registers a follower as friendly, and every kill
+    // registers its victim and its living killer again. The second answer has to be the roster's, or the first kill
+    // or death of a follower voids the whole run.
+    private static void FixedRosterSides()
+    {
+        const string Follower = "cccccccccccccccccccccccc";
+        static RewardCaptureBuffer Squad() { var b = Fresh(); b.Register(3, Follower, "Friendly", 0); return b; }
+        // ArenaRewardCapture.Kill for two bodies of the roster; the local player (body 1) is known by its profile.
+        static RewardCaptureBuffer Kill(RewardCaptureBuffer b, long victim, long killer, long at)
+        {
+            foreach (var actor in b.Current.Actors.Where(x => x.Body == victim || x.Body == killer).ToArray())
+                b.Register(actor.Body, actor.ParticipantId, actor.Body == 1 ? "Friendly" : b.FixedRosterSide(actor.Body), b.Current.ObservedDurationMilliseconds);
+            b.Death(victim, killer, "Combat", at);
+            return b;
+        }
+
+        var kill = Kill(Squad(), victim: 2, killer: 3, at: 500);
+        Check(kill.Packet.State == "Completed" && kill.Current.Deaths.Single().KillerBody == 3, "A follower's kill voided the run");
+        var death = Kill(Squad(), victim: 3, killer: 2, at: 500);
+        Check(death.Packet.State == "Completed" && death.Current.Deaths.Single().VictimBody == 3, "A follower's death voided the run");
+        Check(Kill(Squad(), victim: 2, killer: 1, at: 500).Packet.State == "Completed", "A kill by the local player voided the squad's run");
+        // The killer may be dead by then: a grenade of the opponent the follower shot.
+        Check(Kill(kill, victim: 1, killer: 2, at: 700).Packet.State == "Completed", "The local player's death voided the squad's run");
+        Check(kill.Current.Actors.Count == 3 && kill.Current.Actors.Select(x => x.Side).SequenceEqual(new[] { "Friendly", "Opponent", "Friendly" }),
+            "A kill changed the roster");
+        Check(Squad().FixedRosterSide(77) == "Opponent", "A body outside the roster was not an opponent");
     }
 
     // The deadline of a recorded death (2026-12-18), against the server's rule in RewardResultValidator: no death at
@@ -168,6 +197,20 @@ internal static class Program
                 + "long? killer = CreditedKiller(kill, killerAlive);")
             && Member("private static bool AliveInWorld(long body)").Contains("return player.HealthController?.IsAlive == true;"),
             "A kill no longer takes its credit from the living bodies");
+        // Tactical takes the side of a body in a kill from its roster, which every observation hands over with the
+        // sides it was built with (FixedRosterSides). The other modes classify a body themselves.
+        Check(Member("private static void Register(Player player, string explicitSide = null, bool initialRoster = false)").EndsWith(
+                "{ if (player == null || _buffer?.Current == null) return; "
+                + "string side = explicitSide; if (side == null) { "
+                + "if (_selection.Rule == \"FreeForAllScore\") side = \"Individual\"; "
+                + "else if (player.ProfileId == _game.ProfileId) side = \"Friendly\"; "
+                + "else if (_match.Mode is TeamDeathmatchMode team) { if (!team.TryRewardSide(player, out side)) return; } "
+                + "else if (_match.Mode is TacticalMode) side = _buffer.FixedRosterSide(ArenaHitHistory.BodyId(player)); "
+                + "else if (_match.Mode is ZombieMode zombies && zombies.IsRewardFriendly(player)) side = \"Friendly\"; "
+                + "else side = \"Opponent\"; } "
+                + "_buffer.Register(ArenaHitHistory.BodyId(player), player.ProfileId, side, initialRoster ? 0 : _buffer.Current.ObservedDurationMilliseconds); }")
+            && observe.Contains("foreach (var actor in state.FixedRoster) Register(actor.Player, actor.Side, true);"),
+            "A Tactical kill no longer takes the side from the roster");
         // Issue 5: a round that ended on its time limit reaches the server with at least the full limit.
         Check(observe.Contains("_buffer.Advance(Math.Max(Milliseconds(_activeSeconds), state.MinimumElapsedMilliseconds));"),
             "The observation lost the lower bound of a time-limit finish");

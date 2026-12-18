@@ -147,6 +147,7 @@ internal static class ArenaRewardCapture
             else if (player.ProfileId == _game.ProfileId) side = "Friendly";
             else if (_match.Mode is TeamDeathmatchMode team)
             { if (!team.TryRewardSide(player, out side)) return; }
+            else if (_match.Mode is TacticalMode) side = _buffer.FixedRosterSide(ArenaHitHistory.BodyId(player));
             else if (_match.Mode is ZombieMode zombies && zombies.IsRewardFriendly(player)) side = "Friendly";
             else side = "Opponent";
         }

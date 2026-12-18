@@ -21,11 +21,23 @@ if($teamReader -lt 0 -or $teamFloor -le $teamReader -or $dominationReader -le $t
 if(-not $readers.Contains('MinimumElapsedMilliseconds = !_objectiveEnabled && _rewardTimerExpired ? (long)Math.Round(_rewardRoundLimit * 1000d) : 0,')) {
     throw 'Reward reader anchor missing: the Tactical reader no longer passes the floor of a timer expiry.'
 }
+# A Tactical kill takes its sides from the roster (RewardCaptureBuffer.FixedRosterSide), so the reader has to name
+# the local player and the followers as friendly and the five others as opponents.
+foreach($anchor in @(
+    'result.FixedRoster.Add((local, "Friendly"));',
+    'if (_teamArena) foreach (var bot in _boundTeamFollowers) result.FixedRoster.Add((bot?.GetPlayer, "Friendly"));',
+    'foreach (var bot in _teamArena ? (IReadOnlyList<BotOwner>)_boundTeamEnemies : _squad)',
+    'result.FixedRoster.Add((bot?.GetPlayer, "Opponent"));')) {
+    if(-not $readers.Contains($anchor)) { throw ('Reward reader anchor missing: the Tactical roster no longer names its sides: '+$anchor) }
+}
 $deadline='if (limitMilliseconds <= 0 || atMilliseconds < limitMilliseconds) return RewardDeathTiming.Keep;'
 $late='return rule == "TeamElimination" && live ? RewardDeathTiming.AtLimit : RewardDeathTiming.Drop;'
+$rosterSide='_actors.TryGetValue(body, out var actor) ? actor.Side : "Opponent";'
+$rosterCall='else if (_match.Mode is TacticalMode) side = _buffer.FixedRosterSide(ArenaHitHistory.BodyId(player));'
 $killGuard='if (!TryTimeDeath(live: true, out long at)) return;'
-# The posthumous-kill rule of issue 2 (CreditedKiller) and the deadline of a recorded death (TimeDeath, 2026-12-18),
-# then the capture's call sites of both: each mutant must fail its named assertion.
+# The posthumous-kill rule of issue 2 (CreditedKiller), the deadline of a recorded death (TimeDeath, 2026-12-18) and
+# the side of a body under Tactical's fixed roster (FixedRosterSide, 2026-12-18; the first of its faults is the
+# defect itself), then the capture's call sites: each mutant must fail its named assertion.
 $faults=@(
     @{Name='posthumous-credit-kept';Path=$source;Property='RewardBufferSource';
       Find='killer.HasValue && !aliveInWorld && !_actors.ContainsKey(killer.Value) ? null : killer';
@@ -63,6 +75,18 @@ $faults=@(
     @{Name='post-result-survivor-death-counted';Path=$source;Property='RewardBufferSource';Find=$late;
       Replace='return rule == "TeamElimination" ? RewardDeathTiming.AtLimit : RewardDeathTiming.Drop;';
       Failure='A death after the team result was reported'},
+    @{Name='follower-is-an-opponent-in-a-kill';Path=$source;Property='RewardBufferSource';Find=$rosterSide;
+      Replace='"Opponent";';Failure="A follower's kill voided the run"},
+    @{Name='body-outside-the-roster-is-friendly';Path=$source;Property='RewardBufferSource';Find=$rosterSide;
+      Replace='_actors.TryGetValue(body, out var actor) ? actor.Side : "Friendly";';Failure='A body outside the roster was not an opponent'},
+    @{Name='changed-side-accepted';Path=$source;Property='RewardBufferSource';
+      Find='if (actor.ParticipantId != participant || actor.Side != side) Invalidate();';
+      Replace='if (actor.ParticipantId != participant) Invalidate();';Failure='A physical body changed affiliation'},
+    @{Name='tactical-kill-without-the-roster-side';Path=$capture;Environment=$captureSource;Find=$rosterCall;
+      Replace='';Failure='A Tactical kill no longer takes the side from the roster'},
+    @{Name='roster-registered-without-its-sides';Path=$capture;Environment=$captureSource;
+      Find='Register(actor.Player, actor.Side, true);';Replace='Register(actor.Player, null, true);';
+      Failure='A Tactical kill no longer takes the side from the roster'},
     @{Name='own-death-credit-from-the-report';Path=$capture;Environment=$captureSource;
       Find='CreditedKiller(kill, AliveInWorld(kill.KillerBodyId))';Replace='CreditedKiller(kill, true)';
       Failure='A kill no longer takes its credit from the living bodies'},

@@ -23,18 +23,22 @@ public sealed partial class RewardRuntimeTests
         private readonly Fixture _fixture;
         private readonly RewardCaptureBuffer _buffer;
         private readonly string _rule;
+        private readonly long _limit;
+        private readonly bool _fixedRoster;
 
-        internal ClientRun(Fixture fixture, string mode, string rule, int opponents, bool ally = false, int target = 0)
+        internal ClientRun(Fixture fixture, string mode, string rule, int opponents, bool ally = false, int target = 0, long limit = TimeLimit)
         {
             const string own = "aaaaaaaaaaaaaaaaaaaaaaaa";
             _fixture = fixture;
             _rule = rule;
+            _limit = limit;
+            _fixedRoster = mode == "tactical";
             fixture.Coordinator.ObserveSnapshot(Fixture.ProfileId, fixture.Profile);
             var arm = Guid.NewGuid().ToString("N");
             var native = Protocol.BuildNativeEndIdentity("native-time-limit", arm);
             var begin = fixture.Coordinator.Begin(Fixture.ProfileId, arm, native, own, mode,
-                rule == "TeamElimination", rule == "FreeForAllScore",
-                new() { ArmToken = arm, NativeEndIdentity = native, Mode = mode, Rule = rule, KillTarget = target, TimeLimitMilliseconds = TimeLimit });
+                rule == "TeamElimination" || mode == "tactical" && ally, rule == "FreeForAllScore",
+                new() { ArmToken = arm, NativeEndIdentity = native, Mode = mode, Rule = rule, KillTarget = target, TimeLimitMilliseconds = limit });
             Assert.True(begin.Accepted, begin.Reason);
             _buffer = new RewardCaptureBuffer(begin.RunId, arm, native);
             _buffer.BeginRound(1);
@@ -49,10 +53,10 @@ public sealed partial class RewardRuntimeTests
         internal void Death(long victim, long? killer, long at, bool live = true)
         {
             _buffer.Advance(at);
-            switch (RewardCaptureBuffer.TimeDeath(_rule, TimeLimit, at, live))
+            switch (RewardCaptureBuffer.TimeDeath(_rule, _limit, at, live))
             {
                 case RewardDeathTiming.Drop: return;
-                case RewardDeathTiming.AtLimit: at = TimeLimit; break;
+                case RewardDeathTiming.AtLimit: at = _limit; break;
             }
             Record(victim, killer, at);
         }
@@ -73,7 +77,7 @@ public sealed partial class RewardRuntimeTests
         internal void GiveUp(long at)
         {
             _buffer.Advance(at);
-            if (RewardCaptureBuffer.TimeDeath(_rule, TimeLimit, at, live: true) != RewardDeathTiming.Keep) { _buffer.Invalidate(); return; }
+            if (RewardCaptureBuffer.TimeDeath(_rule, _limit, at, live: true) != RewardDeathTiming.Keep) { _buffer.Invalidate(); return; }
             _buffer.Death(Own, null, "LocalForfeit", at);
         }
 
@@ -92,8 +96,19 @@ public sealed partial class RewardRuntimeTests
             return (null, result.EligibleKills, result.RoundWins, paid);
         }
 
+        /// <summary>The second registration of a body in a kill, with the side the client works out there.</summary>
+        internal void RegisterAgain(long body, string side)
+            => _buffer.Register(body, _buffer.Current!.Actors.Single(x => x.Body == body).ParticipantId, side, _buffer.Current.ObservedDurationMilliseconds);
+
         private void Record(long victim, long? killer, long at)
-            => _buffer.Death(victim, killer, killer.HasValue ? "Combat" : "Environment", at);
+        {
+            // A kill registers its victim and its living killer again, the victim also when no killer is credited. The
+            // own player is known by its profile; Tactical takes every other side from its roster.
+            if (_fixedRoster)
+                foreach (long body in killer.HasValue ? new[] { victim, killer.Value } : [victim])
+                    RegisterAgain(body, body == Own ? "Friendly" : _buffer.FixedRosterSide(body));
+            _buffer.Death(victim, killer, killer.HasValue ? "Combat" : "Environment", at);
+        }
     }
 
     // The score when the clock ran out, and whether the mode called it a win.

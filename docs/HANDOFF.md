@@ -12,6 +12,25 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-18: Tactical with a PitFireTeam squad keeps its rewards when a follower kills or dies. Branch
+  `claude/zealous-merkle-5b111a` (on top of `fix/time-limit-death-edge` `1efe396a`, the entry below), worktree
+  `D:\SPT41\Development\ArenaMode\.claude\worktrees\zealous-merkle-5b111a`; not merged, not pushed, nothing installed,
+  not run in the game.**
+  The owner's "Ja, umsetzen" on the plan for open point (1) of the entry below. Record:
+  [PFT-FOLLOWER-REWARD-SIDE-20261218.md](reports/2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md).
+  - What: a kill registers its victim and its living killer again, and `ArenaRewardCapture.Register` classed a follower as
+    `Opponent` there, against the roster that had named it `Friendly`; the buffer voids a run in which a known body
+    changes its side. Tactical now takes the side from the roster (`RewardCaptureBuffer.FixedRosterSide`). Client only;
+    `ArenaMode.Server` and `ArenaMode.Shared` are those of 0.8.0.
+  - Evidence: eight recorded squad runs of the test profiles, seven with a follower's kill or death and all seven
+    `NoContest`, one without any death `Completed`. Played through the production buffer they end the same way with the
+    old answer and all `Completed` with the new one, and the real server code accepts all eight.
+    `RewardRuntimeTests.FollowerSide.cs` (6 tests), `tools/RewardClientChecks` 83 assertions and 32 faults.
+    `Run-ArenaVerification.ps1 -ChangedSince master`: 69 passed, 0 failed; suite 5,420 passed, 3 known skips.
+  - Review: two adversarial readers; no defect caused by the change. Applied: the points listed in the record.
+  - Open: (1) a run in the game, with the capture point on and off, up to the payout. (2) With the point off, a second
+    death between the deciding one and the mode's next tick makes the server refuse the report (one frame, existed
+    before). (3) Merge and push are the owner's word; merging this branch brings the time-limit fix with it.
 - **Development, 2026-12-18: a death in the frame of the time limit no longer costs the rewards. Branch
   `fix/time-limit-death-edge` (from `master` `337daab2`), worktree
   `D:\SPT41\Development\ArenaMode\.claude\worktrees\musing-taussig-117c43`; not merged, not pushed, nothing installed,
@@ -34,7 +53,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     temporary sibling worktree.
   - Review: two adversarial readers and a third over the result; nothing that pays more than the mode decided comes
     from the change. Applied: the points listed in the record.
-  - Open: (1) PvP Team Arena followers are registered on the wrong side in a kill, which voids the run; own task. (2)
+  - Open: (1) PvP Team Arena followers are registered on the wrong side in a kill, which voids the run; fixed in the
+    entry above. (2)
     Solo Tactical pays a win when the last opponent dies between the last tick before the limit and the limit, where the
     mode calls a loss (existed before). (3) An own death right after a kill-limit finish is still refused (existed
     before). (4) Merge and push are the owner's word.

@@ -319,6 +319,7 @@ Dated records, newest month first, sorted by file name within a month. Check the
 - [Release cycle 0.8.0 on GPU-2, 2026-12-12: the exact package binaries; Team DM on Fort and Skybridge, Domination on Skybridge, Deathmatch and Gun Game on Factory, the automatic bundle release with its shipped values, the Arena session round trip with the log archive, a Redeploy respawn on Factory](reports/2026-12/GPU-RELEASE-080-20261212.md)
 - [Team Deathmatch that ended on its time limit could pay nothing (issue 5): the float32 finish stamp could read one millisecond short; the played time is now a duration, capped at the limit, with a reward floor](reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md)
 - [Deaths in the frame of the time limit: one of them made the server refuse the whole match; per rule they are now left out, recorded at the limit or void the run (Team Deathmatch, Deathmatch, Tactical without the point; not run in the game)](reports/2026-12/TIME-LIMIT-DEATH-REWARD-20261218.md)
+- [Tactical with a PitFireTeam squad: the first kill or death of a follower voided the rewards of the match, because the capture classed the follower a second time, as an opponent; the side now comes from the round's roster (eight recorded runs as evidence; not run in the game)](reports/2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md)
 
 ### 2026-11
 

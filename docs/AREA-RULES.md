@@ -141,6 +141,10 @@ The one profile write besides enrollment is the startup authority recovery
 is unsettled, it archives the reward directory by rename (never deletes), carries the
 consent choice over unchanged and never pays an uncertain record. See
 docs/REWARDS-RUNTIME.md, 'Lost reward authority'.
+In the client's capture a body has one side per round, from one source per mode. Tactical hands over a fixed roster
+with the sides, and a kill takes them from there (`RewardCaptureBuffer.FixedRosterSide`). Never work the side of a
+known body out a second time: a different answer voids the whole run, which cost every PitFireTeam squad its rewards
+until 2026-12-18 (docs/reports/2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md).
 The server owns currency values; physical combat remains client-observed. New receipt
 allocations may bind the latest clean ordinary profile at startup, preserving
 intervening ordinary progress; an existing allocation/approval must never be rebased.
