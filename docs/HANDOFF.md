@@ -12,9 +12,10 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Development, 2026-12-18: the Domination result time at the time limit. Branch `fix/domination-time-limit-elapsed`
-  (from `fix/tdm-time-limit-reward` `eadd5e07`, which is not merged into `master`), worktree
-  `D:\SPT41\Development\ArenaMode-domclock`; not merged, not pushed, nothing installed, not run in the game.**
+- **Development, 2026-12-18: the Domination result time at the time limit. Merged into `master` (`350d2492`, from
+  `fix/domination-time-limit-elapsed` `23a01766`, which branched from `fix/tdm-time-limit-reward` `eadd5e07`) on the
+  owner's "Ja, mergen", right after the Team Deathmatch fix below; worktree `D:\SPT41\Development\ArenaMode-domclock`;
+  not pushed, nothing installed, not run in the game.**
   The owner's request to harden the Domination result time against the float32 rounding fixed for Team Deathmatch:
   open point (2) of the entry below and the second point of its record's "Open".
   - What: `DominationMatchPolicy` drops the float stamp `FinishedAt` and keeps the played time as a duration
@@ -46,13 +47,13 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     without a time limit. One equivalent fault stays unkilled by design: the finish on the clock computed as the
     double difference reads the same today; the code states the limit instead of relying on that.
   - Open: not run in the game (a Domination ending on time at a start the old arithmetic read short; the result
-    panel should show `10:00`). This branch carries the Team Deathmatch fix; merging it merges both. A first runner
-    pass from a worktree nested under `.claude\worktrees` was invalid (its workers had no `../Redeploy` or
-    `../_decompiled` beside them) and was stopped; its six worker worktrees were removed again.
+    panel should show `10:00`). The tree of `master` after the merge is the tree of `23a01766`, so the runner pass
+    above covers it. A first runner pass from a worktree nested under `.claude\worktrees` was invalid (its workers
+    had no `../Redeploy` or `../_decompiled` beside them) and was stopped; its six worker worktrees were removed again.
 - **Development, 2026-12-17: a Team Deathmatch that ends on its time limit keeps its rewards (issue 5). Branch
   `fix/tdm-time-limit-reward` (`7f0f2354` and document commits, from `master` `3d902a16`), worktree
-  `D:\SPT41\Development\ArenaMode-burst`; not merged, not pushed. Run once in the game on 2026-12-18; the released
-  0.8.0 client is back in place.**
+  `D:\SPT41\Development\ArenaMode-burst`; merged into `master` (`6dbdb798`) on the owner's "Ja, mergen", not pushed.
+  Run once in the game on 2026-12-18; the released 0.8.0 client is back in place.**
   The owner's "vollen umfang umsetzen, erstmal noch kein release (kommt einfach mit dem nächsten update)" on the plan
   for [issue 5](https://github.com/maschine34675/ArenaMode/issues/5). Record with the arithmetic, the share table and
   the open points: [TDM-TIME-LIMIT-REWARD-20261217.md](reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md).
