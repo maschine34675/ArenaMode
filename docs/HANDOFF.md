@@ -12,6 +12,32 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-18: a death in the frame of the time limit no longer costs the rewards. Branch
+  `fix/time-limit-death-edge` (from `master` `337daab2`), worktree
+  `D:\SPT41\Development\ArenaMode\.claude\worktrees\musing-taussig-117c43`; not merged, not pushed, nothing installed,
+  not run in the game.**
+  The owner's "Ja, komplett umsetzen" on the plan for open point (1) of the Team Deathmatch entry below. Record:
+  [TIME-LIMIT-DEATH-REWARD-20261218.md](reports/2026-12/TIME-LIMIT-DEATH-REWARD-20261218.md).
+  - What: `RewardCaptureBuffer.TimeDeath` decides for all four paths of `ArenaRewardCapture` what happens to a death from
+    the limit on. Scoring rules: left out. `TeamElimination`: recorded at the limit while the round runs, left out after
+    the result. A give-up there voids the run (the mode refuses it first, so this is a guard). Client only; the server's
+    reward code and the wire are those of 0.8.0.
+  - Found on the way: the fallback (`PendingDeaths`) also caught the kills the kill path had left out, because EFT
+    reports the kill inside `Player.OnDead` and `DeathPatch` queues the body after it. Any death in that window could
+    cost the match, not only an unreported one.
+  - Evidence: `RewardRuntimeTests.TimeLimit.cs` (18 tests through the real coordinator; 16 fail when deaths keep their
+    own time), `tools/RewardClientChecks` 76 assertions and 27 faults (the capture's anchors moved from `Verify.ps1` into
+    the program, readable through `ARENA_REWARD_CAPTURE_SOURCE`).
+    Runner `-ChangedSince master`: 67 steps and the suite, 68 of 68 (5,417 tests, the 3 known skips); after the last
+    edits to documents and text checks RewardClientChecks and VerificationRunnerChecks again, 2 of 2. The runner and the
+    client build need a checkout beside `../Redeploy`; a worktree under `.claude\worktrees` has none, so both ran in a
+    temporary sibling worktree.
+  - Review: two adversarial readers and a third over the result; nothing that pays more than the mode decided comes
+    from the change. Applied: the points listed in the record.
+  - Open: (1) PvP Team Arena followers are registered on the wrong side in a kill, which voids the run; own task. (2)
+    Solo Tactical pays a win when the last opponent dies between the last tick before the limit and the limit, where the
+    mode calls a loss (existed before). (3) An own death right after a kill-limit finish is still refused (existed
+    before). (4) Merge and push are the owner's word.
 - **Development, 2026-12-18: the Domination result time at the time limit. Merged into `master` (`350d2492`, from
   `fix/domination-time-limit-elapsed` `23a01766`, which branched from `fix/tdm-time-limit-reward` `eadd5e07`) on the
   owner's "Ja, mergen", right after the Team Deathmatch fix below; worktree `D:\SPT41\Development\ArenaMode-domclock`;
@@ -93,7 +119,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Open: (1) A death stamped exactly at the limit still makes the server refuse the run
     (`event-after-time-limit`); three capture paths can produce one within a frame of the finish (`PendingDeaths`
     fallback, `LocalForfeit`, the local-victim branch of `Kill`). Unpaid before as well, except one narrow case the
-    record names. It needs its own decision: the capture is shared by every mode. (2) `DominationMatchPolicy` has
+    record names. Changed on `fix/time-limit-death-edge`, the top entry. (2) `DominationMatchPolicy` has
     the same rounding in its result time, display only (changed on `fix/domination-time-limit-elapsed`, the entry
     above). (3) No reply was posted on the issue; merge, push and the
     reply are the owner's word. No release: it ships with the next update.

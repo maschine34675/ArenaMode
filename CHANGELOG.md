@@ -20,13 +20,19 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   started it was about one in four. The match clock now reads exactly the limit after such an end, never above it while
   the match is live and never runs backwards, and the reward report states the full limit. The result panel shows the
   full time as well (it could read one second short, `09:59`). A kill reported in the very frame the limit passed could
-  void the reward run through a clock reading above the limit; that is closed with it. Not changed: a death recorded in
-  the very frame the clock runs out can still make the server refuse that match's rewards. Matches already played are
-  not paid afterwards. No reward in Deathmatch, Tactical, Domination, Gun Game or Zombies was affected. Reported with an
-  in-game proof in [issue 5](https://github.com/maschine34675/ArenaMode/issues/5). Checked offline and run once in the
+  void the reward run through a clock reading above the limit; that is closed with it. Matches already played are
+  not paid afterwards. The rounding affected no reward in Deathmatch, Tactical, Domination, Gun Game or Zombies.
+  Reported with an in-game proof in [issue 5](https://github.com/maschine34675/ArenaMode/issues/5). Checked offline and run once in the
   game on SPT-GPU-2: one match with a 5 minute limit, on a start that the old arithmetic reads one millisecond short,
   ended on the limit, showed `05:00` and was paid (one kill and the win).
   [Record](docs/reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md)
+- **A death in the very frame the time runs out no longer costs the match its rewards.** In Team Deathmatch and
+  Deathmatch with a time limit, and in Tactical without the capture point, the server could refuse the whole match
+  because of one such death, kills included ("Arena rewards: the final result was not accepted (event-after-time-limit)"
+  in the log). Such a death is now treated the way the mode treated it: it no longer counts once the match or round is
+  decided by the clock, and in Tactical with a squad it counts as a death when the survivors are compared. This is rare
+  (the death has to fall into one frame) and was found in the code, not in a report. A 0.8.0 server accepts it. Checked
+  offline; not run in the game. [Record](docs/reports/2026-12/TIME-LIMIT-DEATH-REWARD-20261218.md)
 - **A Domination match that ends on its time limit shows the full time.** Depending on the moment the match began, the
   result panel and the time on the score line could show one second less than the limit (`09:59` for 10 minutes): the
   result time was read back from a rounded clock stamp, the same rounding as in the Team Deathmatch entry above. It is
