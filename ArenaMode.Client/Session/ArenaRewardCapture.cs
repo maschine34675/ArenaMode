@@ -31,7 +31,7 @@ internal static class ArenaRewardCapture
     private static bool _lastActive, _stopFrozen, _warned, _delivered;
     private static string _finalJson;
     private static bool _hooksReady;
-    private static readonly Dictionary<long, (int Round, bool Administrative)> PendingDeaths = new();
+    private static readonly Dictionary<long, (int Round, bool Administrative, bool Live)> PendingDeaths = new();
 
     internal static void Enable()
     {
@@ -112,7 +112,7 @@ internal static class ArenaRewardCapture
                 if (_buffer.KnowsActor(pending.Key) && !_buffer.KnowsDeath(pending.Key))
                 {
                     if (pending.Value.Administrative) _buffer.Invalidate();
-                    else _buffer.Death(pending.Key, null, "Environment", _buffer.Current.ObservedDurationMilliseconds);
+                    else if (TryTimeDeath(pending.Value.Live, out long at)) _buffer.Death(pending.Key, null, "Environment", at);
                 }
             }
             PendingDeaths.Clear();
@@ -147,6 +147,7 @@ internal static class ArenaRewardCapture
             else if (player.ProfileId == _game.ProfileId) side = "Friendly";
             else if (_match.Mode is TeamDeathmatchMode team)
             { if (!team.TryRewardSide(player, out side)) return; }
+            else if (_match.Mode is TacticalMode) side = _buffer.FixedRosterSide(ArenaHitHistory.BodyId(player));
             else if (_match.Mode is ZombieMode zombies && zombies.IsRewardFriendly(player)) side = "Friendly";
             else side = "Opponent";
         }
@@ -173,9 +174,13 @@ internal static class ArenaRewardCapture
                     _lastAt = Time.time;
                     if (state.Elapsed >= 0) _activeSeconds = state.Elapsed;
                     _buffer.Advance(Milliseconds(_activeSeconds));
-                    long? lastKiller = CreditedKiller(kill, AliveInWorld(kill.KillerBodyId));
-                    _buffer.Death(kill.VictimBodyId, lastKiller, lastKiller.HasValue ? "Combat" : "Environment",
-                        _buffer.Current.ObservedDurationMilliseconds);
+                    // From the limit on the clock has decided the result, not this
+                    // death (RewardCaptureBuffer.TimeDeath).
+                    if (TryTimeDeath(live: false, out long lastAt))
+                    {
+                        long? lastKiller = CreditedKiller(kill, AliveInWorld(kill.KillerBodyId));
+                        _buffer.Death(kill.VictimBodyId, lastKiller, lastKiller.HasValue ? "Combat" : "Environment", lastAt);
+                    }
                     Observe();
                     return;
                 }
@@ -189,10 +194,7 @@ internal static class ArenaRewardCapture
             Observe();
             var round = _buffer.Current;
             if (round == null || round.Closed) return;
-            var at = round.ObservedDurationMilliseconds;
-            bool inclusive = _selection.Rule == "TeamElimination";
-            if (_selection.TimeLimitMilliseconds > 0 && (inclusive
-                ? at > _selection.TimeLimitMilliseconds : at >= _selection.TimeLimitMilliseconds)) return;
+            if (!TryTimeDeath(live: true, out long at)) return;
             // A spawn may be killed in the same frame before the normal poll.
             // Resolve the exact wrapper identity, never a reused profile slot.
             // The killer is registered here only while alive: a dead body still on the list (the one frame
@@ -218,8 +220,28 @@ internal static class ArenaRewardCapture
         if (_buffer == null || _stopFrozen || _buffer.Packet.Final || player == null) return;
         Observe();
         Register(player, "Friendly");
-        _buffer.Death(ArenaHitHistory.BodyId(player), null, "LocalForfeit",
-            _buffer.Current?.ObservedDurationMilliseconds ?? 0);
+        long at = _buffer.Current?.ObservedDurationMilliseconds ?? 0;
+        // The mode refuses a give-up from the limit on (TryBeginLocalGiveUp ends the match on its clock first),
+        // so one captured there means the capture and the mode disagree about the time. It must not be dropped:
+        // the mode scored it for the opponents, and without it a draw would be paid as a win.
+        if (RewardCaptureBuffer.TimeDeath(_selection.Rule, _selection.TimeLimitMilliseconds, at, live: true) != RewardDeathTiming.Keep)
+        { Invalidate("a give-up was captured at or past the time limit"); return; }
+        _buffer.Death(ArenaHitHistory.BodyId(player), null, "LocalForfeit", at);
+    }
+
+    /// <summary>
+    /// Whether a death observed now is recorded, and at which time: RewardCaptureBuffer.TimeDeath with the rule and
+    /// the limit frozen at the start. A give-up asks the same rule but is never left out, see LocalForfeit.
+    /// </summary>
+    private static bool TryTimeDeath(bool live, out long at)
+    {
+        at = _buffer.Current.ObservedDurationMilliseconds;
+        switch (RewardCaptureBuffer.TimeDeath(_selection.Rule, _selection.TimeLimitMilliseconds, at, live))
+        {
+            case RewardDeathTiming.Keep: return true;
+            case RewardDeathTiming.AtLimit: at = _selection.TimeLimitMilliseconds; return true;
+            default: return false;
+        }
     }
 
     internal static void NoticeLocalDeath(Player player)
@@ -227,16 +249,21 @@ internal static class ArenaRewardCapture
         if (_buffer == null || _stopFrozen || _buffer.Packet.Final || player == null) return;
         // Delay the environment fallback until the next observation: the native
         // aggressor callback can still arrive synchronously later in this frame.
-        QueueDeath(player, administrative: false);
+        // Whether the round was still running is DeathPatch's to say: it reads the
+        // mode before Player.OnDead, this notice comes after it.
+        QueueDeath(player, administrative: false, live: false);
     }
 
-    private static void QueueDeath(Player player, bool administrative)
+    private static void QueueDeath(Player player, bool administrative, bool live)
     {
         if (_buffer?.Current == null || _stopFrozen || _buffer.Packet.Final || _buffer.Current.Closed) return;
         long body = ArenaHitHistory.BodyId(player);
         if (_buffer.KnowsDeath(body)) return;
         if (!_buffer.KnowsActor(body)) Register(player);
-        if (_buffer.KnowsActor(body)) PendingDeaths[body] = (_buffer.Current.Number, administrative);
+        if (!_buffer.KnowsActor(body)) return;
+        // A later notice of the same death never takes back that its round was running.
+        live |= PendingDeaths.TryGetValue(body, out var queued) && queued.Round == _buffer.Current.Number && queued.Live;
+        PendingDeaths[body] = (_buffer.Current.Number, administrative, live);
     }
 
     // A killer that is dead (EFT unregisters a body one frame after its death, Player.OnDeadCoroutine ->
@@ -378,7 +405,9 @@ internal static class ArenaRewardCapture
             {
                 bool administrative = ArenaAdministrativeDeathGate.IsActive(__instance.ProfileId)
                     && !__instance.IsYourPlayer; // Local Give up has its own confirmed callback.
-                QueueDeath(__instance, administrative);
+                // A kill the deadline dropped comes by here again (EFT reports it inside OnDead):
+                // Observe asks the deadline once more.
+                QueueDeath(__instance, administrative, live: true);
             }
             catch (Exception e) { _buffer?.Invalidate(); Warn("a native death could not be captured", e); }
         }

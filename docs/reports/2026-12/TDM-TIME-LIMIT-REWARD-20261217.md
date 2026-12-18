@@ -220,6 +220,9 @@ the signature, token and key values hidden), and the installation hashes before 
   not measured; the reporter's six endings that were not short all paid. Not changed here: making
   these paths follow the kill path changes what the capture reports in every mode and needs its
   own decision and review.
+  Changed afterwards (2026-12-18, [TIME-LIMIT-DEATH-REWARD-20261218.md](TIME-LIMIT-DEATH-REWARD-20261218.md)).
+  Two statements above are corrected there: the fallback also caught the kills that the normal
+  path had left out, and a give-up cannot reach the limit.
 - **The Domination result time** has the same display artefact (`DominationMatchPolicy` casts the
   double deadline to float and subtracts the float start). Domination pays by kills only and its
   reader never lets the reported time go down, so no reward depends on it. Not changed here.

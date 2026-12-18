@@ -42,6 +42,8 @@ Not run: a payout into this run (the local player made no kill; the payout path 
 residual case named in REWARDS-RESULTS). Also observed, not examined: the profile's runs 7 and 8 of
 2026-11-08 18:40 and 18:46 (another session's Tactical team-arena runs) are `run-not-completed` in
 `decisions/`; whether that was this issue (Tactical has rounds too) or a left raid is open.
+(Answered 2026-12-18: neither. The capture classed a PitFireTeam follower as an opponent in a kill,
+[PFT-FOLLOWER-REWARD-SIDE-20261218.md](../2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md).)
 Evidence: the host's BepInEx log of the Arena session process
 `BepInEx\logs\LogOutput-SPT-GPU-2-2026-11-09_10-21-08.log` (lines 17501 to 18441), the server day
 log `spt-SPT-GPU-2-20261109.log`, and the claim and decision files named above.

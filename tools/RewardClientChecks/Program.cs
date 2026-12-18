@@ -1,7 +1,9 @@
 using ArenaMode.Session;
 using System;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 internal static class Program
 {
@@ -99,6 +101,160 @@ internal static class Program
         var noContest = Fresh(); noContest.Invalidate(); noContest.Death(2, 1, "Combat", 500);
         Check(noContest.Finish().State == "NoContest", "A later valid kill erased the no-contest outcome");
 
+        FixedRosterSides();
+        DeathDeadline();
+        CaptureCallSites();
         Console.WriteLine($"REWARD_CLIENT_CHECKS passed={_assertions} failed=0");
+    }
+
+    // Tactical with a PitFireTeam squad (2026-12-18): the roster registers a follower as friendly, and every kill
+    // registers its victim and its living killer again. The second answer has to be the roster's, or the first kill
+    // or death of a follower voids the whole run.
+    private static void FixedRosterSides()
+    {
+        const string Follower = "cccccccccccccccccccccccc";
+        static RewardCaptureBuffer Squad() { var b = Fresh(); b.Register(3, Follower, "Friendly", 0); return b; }
+        // ArenaRewardCapture.Kill for two bodies of the roster; the local player (body 1) is known by its profile.
+        static RewardCaptureBuffer Kill(RewardCaptureBuffer b, long victim, long killer, long at)
+        {
+            foreach (var actor in b.Current.Actors.Where(x => x.Body == victim || x.Body == killer).ToArray())
+                b.Register(actor.Body, actor.ParticipantId, actor.Body == 1 ? "Friendly" : b.FixedRosterSide(actor.Body), b.Current.ObservedDurationMilliseconds);
+            b.Death(victim, killer, "Combat", at);
+            return b;
+        }
+
+        var kill = Kill(Squad(), victim: 2, killer: 3, at: 500);
+        Check(kill.Packet.State == "Completed" && kill.Current.Deaths.Single().KillerBody == 3, "A follower's kill voided the run");
+        var death = Kill(Squad(), victim: 3, killer: 2, at: 500);
+        Check(death.Packet.State == "Completed" && death.Current.Deaths.Single().VictimBody == 3, "A follower's death voided the run");
+        Check(Kill(Squad(), victim: 2, killer: 1, at: 500).Packet.State == "Completed", "A kill by the local player voided the squad's run");
+        // The killer may be dead by then: a grenade of the opponent the follower shot.
+        Check(Kill(kill, victim: 1, killer: 2, at: 700).Packet.State == "Completed", "The local player's death voided the squad's run");
+        Check(kill.Current.Actors.Count == 3 && kill.Current.Actors.Select(x => x.Side).SequenceEqual(new[] { "Friendly", "Opponent", "Friendly" }),
+            "A kill changed the roster");
+        Check(Squad().FixedRosterSide(77) == "Opponent", "A body outside the roster was not an opponent");
+    }
+
+    // The deadline of a recorded death (2026-12-18), against the server's rule in RewardResultValidator: no death at
+    // or past the limit under a scoring rule, none past it under TeamElimination. The settlement of what the buffer
+    // then sends is in ArenaMode.Tests/RewardRuntimeTests.TimeLimit.cs.
+    private static void DeathDeadline()
+    {
+        const long limit = 60000;
+        // The time the journal gets, null for a death that is left out.
+        static long? Recorded(string rule, long at, bool live, long limit) => RewardCaptureBuffer.TimeDeath(rule, limit, at, live) switch
+        {
+            RewardDeathTiming.Keep => at,
+            RewardDeathTiming.AtLimit => limit,
+            _ => null
+        };
+        foreach (bool live in new[] { true, false })
+        {
+            foreach (string rule in new[] { "TeamScore", "FreeForAllScore", "LocalTarget", "SoloElimination" })
+            {
+                Check(Recorded(rule, limit - 1, live, limit) == limit - 1, "A scoring round lost a death before its limit");
+                Check(Recorded(rule, limit, live, limit) == null && Recorded(rule, limit + 12, live, limit) == null,
+                    "A scoring round reported a death at or past its limit");
+            }
+            Check(Recorded("TeamElimination", limit - 1, live, limit) == limit - 1, "A team round lost a death before its limit");
+            foreach (string rule in new[] { "KillsOnly", "TeamScore", "FreeForAllScore", "LocalTarget", "TeamElimination" })
+                Check(Recorded(rule, 86400000, live, 0) == 86400000, "A round without a limit lost a death");
+        }
+        Check(Recorded("TeamElimination", limit, true, limit) != null && Recorded("TeamElimination", limit + 8, true, limit) != null,
+            "A body that died in the running team round was reported as a survivor");
+        Check(Recorded("TeamElimination", limit, true, limit) == limit && Recorded("TeamElimination", limit + 8, true, limit) == limit,
+            "A team death kept a time past the limit");
+        Check(Recorded("TeamElimination", limit, false, limit) == null && Recorded("TeamElimination", limit + 8, false, limit) == null,
+            "A death after the team result was reported");
+    }
+
+    // ArenaRewardCapture.cs needs the game's types, so its call sites are pinned as text: whole statement blocks,
+    // without comments and with every run of white space as one space. The file comes from
+    // ARENA_REWARD_CAPTURE_SOURCE when a source fault supplies a copy.
+    private static void CaptureCallSites()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "AGENTS.md"))) root = Directory.GetParent(root)?.FullName ?? throw new InvalidOperationException("Repository missing");
+        string source = File.ReadAllText(Environment.GetEnvironmentVariable("ARENA_REWARD_CAPTURE_SOURCE")
+            ?? Path.Combine(root, "ArenaMode.Client/Session/ArenaRewardCapture.cs")).Replace("\r\n", "\n");
+        source = Regex.Replace(source, @"/\*.*?\*/|//[^\n]*", "", RegexOptions.Singleline);
+        static string Flat(string text) => Regex.Replace(text, @"\s+", " ");
+        // From the signature to the closing brace in the column of the member.
+        string Member(string signature, string indent = "    ")
+        {
+            int start = source.IndexOf("\n" + indent + signature, StringComparison.Ordinal);
+            int end = start < 0 ? -1 : source.IndexOf("\n" + indent + "}\n", start, StringComparison.Ordinal);
+            if (end < 0 || source.IndexOf("\n" + indent + signature, start + 1, StringComparison.Ordinal) >= 0)
+                throw new InvalidOperationException("FAIL: Capture member missing or ambiguous: " + signature);
+            return Flat(source.Substring(start, end + indent.Length + 2 - start));
+        }
+        string observe = Member("internal static void Observe()"), kill = Member("internal static void Kill(ArenaKill kill)");
+
+        // The two fatal-event paths take the credit from the world's living bodies (issue 2).
+        Check(kill.Contains("long? lastKiller = CreditedKiller(kill, AliveInWorld(kill.KillerBodyId));")
+            && kill.Contains("if (body == kill.KillerBodyId && alive) killerAlive = true; "
+                + "if (body == kill.VictimBodyId || body == kill.KillerBodyId && alive) Register(player); } "
+                + "long? killer = CreditedKiller(kill, killerAlive);")
+            && Member("private static bool AliveInWorld(long body)").Contains("return player.HealthController?.IsAlive == true;"),
+            "A kill no longer takes its credit from the living bodies");
+        // Tactical takes the side of a body in a kill from its roster, which every observation hands over with the
+        // sides it was built with (FixedRosterSides). The other modes classify a body themselves.
+        Check(Member("private static void Register(Player player, string explicitSide = null, bool initialRoster = false)").EndsWith(
+                "{ if (player == null || _buffer?.Current == null) return; "
+                + "string side = explicitSide; if (side == null) { "
+                + "if (_selection.Rule == \"FreeForAllScore\") side = \"Individual\"; "
+                + "else if (player.ProfileId == _game.ProfileId) side = \"Friendly\"; "
+                + "else if (_match.Mode is TeamDeathmatchMode team) { if (!team.TryRewardSide(player, out side)) return; } "
+                + "else if (_match.Mode is TacticalMode) side = _buffer.FixedRosterSide(ArenaHitHistory.BodyId(player)); "
+                + "else if (_match.Mode is ZombieMode zombies && zombies.IsRewardFriendly(player)) side = \"Friendly\"; "
+                + "else side = \"Opponent\"; } "
+                + "_buffer.Register(ArenaHitHistory.BodyId(player), player.ProfileId, side, initialRoster ? 0 : _buffer.Current.ObservedDurationMilliseconds); }")
+            && observe.Contains("foreach (var actor in state.FixedRoster) Register(actor.Player, actor.Side, true);"),
+            "A Tactical kill no longer takes the side from the roster");
+        // Issue 5: a round that ended on its time limit reaches the server with at least the full limit.
+        Check(observe.Contains("_buffer.Advance(Math.Max(Milliseconds(_activeSeconds), state.MinimumElapsedMilliseconds));"),
+            "The observation lost the lower bound of a time-limit finish");
+
+        // Every recorded death asks the deadline rule, with the rule and the limit the run was started with.
+        Check(Member("private static bool TryTimeDeath(bool live, out long at)").EndsWith("{ at = _buffer.Current.ObservedDurationMilliseconds; "
+                + "switch (RewardCaptureBuffer.TimeDeath(_selection.Rule, _selection.TimeLimitMilliseconds, at, live)) { "
+                + "case RewardDeathTiming.Keep: return true; "
+                + "case RewardDeathTiming.AtLimit: at = _selection.TimeLimitMilliseconds; return true; "
+                + "default: return false; } }"),
+            "The capture no longer turns the deadline rule into the recorded time");
+        Check(Regex.Matches(source, @"\.Death\(").Count == 4, "A death is recorded on a path these checks do not know");
+        Check(observe.Contains("if (pending.Value.Administrative) _buffer.Invalidate(); "
+                + "else if (TryTimeDeath(pending.Value.Live, out long at)) _buffer.Death(pending.Key, null, \"Environment\", at); } } "
+                + "PendingDeaths.Clear();"),
+            "A death without a kill report no longer obeys the deadline");
+        Check(kill.Contains("_buffer.Advance(Milliseconds(_activeSeconds)); if (TryTimeDeath(live: false, out long lastAt)) { "
+                + "long? lastKiller = CreditedKiller(kill, AliveInWorld(kill.KillerBodyId)); "
+                + "_buffer.Death(kill.VictimBodyId, lastKiller, lastKiller.HasValue ? \"Combat\" : \"Environment\", lastAt); } Observe(); return; }"),
+            "The own death after the result no longer obeys the deadline");
+        Check(kill.Contains("{ PendingDeaths.Remove(kill.VictimBodyId); var state = ArenaRewardModeState.Read(_match.Mode);")
+            && kill.Contains("Observe(); var round = _buffer.Current; if (round == null || round.Closed) return; if (!TryTimeDeath(live: true, out long at)) return; bool killerAlive = false;")
+            && kill.Contains("_buffer.Death(kill.VictimBodyId, killer, killer.HasValue ? \"Combat\" : \"Environment\", at); }")
+            && !Regex.IsMatch(kill, @"\bat\s*[-+]?="),
+            "A kill no longer obeys the deadline");
+        // A give-up scored for the opponents: past the deadline it voids the run, it is never just left out.
+        Check(Member("internal static void LocalForfeit(Player player)").EndsWith(" Observe(); Register(player, \"Friendly\"); "
+                + "long at = _buffer.Current?.ObservedDurationMilliseconds ?? 0; "
+                + "if (RewardCaptureBuffer.TimeDeath(_selection.Rule, _selection.TimeLimitMilliseconds, at, live: true) != RewardDeathTiming.Keep) "
+                + "{ Invalidate(\"a give-up was captured at or past the time limit\"); return; } "
+                + "_buffer.Death(ArenaHitHistory.BodyId(player), null, \"LocalForfeit\", at); }"),
+            "A give-up past the deadline no longer voids the run");
+        // Whether a queued death belongs to the running round is what DeathPatch read before the native death.
+        Check(Member("private static void Prefix(Player __instance, out bool __state)", "        ")
+                .EndsWith("{ __state = false; if (_buffer == null || _stopFrozen || _buffer.Packet.Final || _match == null "
+                    + "|| _game?.Status != GameStatus.Started) return; "
+                    + "try { __state = ArenaRewardModeState.Read(_match.Mode).Active; } catch { _buffer.Invalidate(); } }")
+            && Member("private static void Postfix(Player __instance, bool __state, bool __runOriginal)", "        ") is var postfix
+            && postfix.Contains("{ if (!__state || !__runOriginal || __instance?.HealthController?.IsAlive != false) return; try {") && postfix.Contains("QueueDeath(__instance, administrative, live: true);")
+            && Regex.Matches(source, @"\bQueueDeath\(").Count == 3
+            && Member("internal static void NoticeLocalDeath(Player player)").EndsWith(" QueueDeath(player, administrative: false, live: false); }")
+            && Member("private static void QueueDeath(Player player, bool administrative, bool live)").EndsWith(" if (!_buffer.KnowsActor(body)) return; "
+                + "live |= PendingDeaths.TryGetValue(body, out var queued) && queued.Round == _buffer.Current.Number && queued.Live; "
+                + "PendingDeaths[body] = (_buffer.Current.Number, administrative, live); }"),
+            "A queued death no longer knows whether its round was running");
     }
 }

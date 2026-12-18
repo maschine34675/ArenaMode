@@ -5,6 +5,9 @@ using System.Linq;
 
 namespace ArenaMode.Session;
 
+/// <summary>What happens to a fatal event of a given time, see <see cref="RewardCaptureBuffer.TimeDeath"/>.</summary>
+internal enum RewardDeathTiming { Keep, AtLimit, Drop }
+
 /// <summary>Bounded plain-data journal. Never retains a Player or client profile.</summary>
 internal sealed class RewardCaptureBuffer
 {
@@ -88,6 +91,37 @@ internal sealed class RewardCaptureBuffer
     /// </summary>
     internal long? CreditedKiller(long? killer, bool aliveInWorld)
         => killer.HasValue && !aliveInWorld && !_actors.ContainsKey(killer.Value) ? null : killer;
+
+    /// <summary>
+    /// The deadline of a recorded death, for every path that records one. The server accepts no death at or past
+    /// the limit under a scoring rule and none past it under TeamElimination; a single one makes it reject the
+    /// final report ("event-after-time-limit"), and the whole run is unpaid. What happens to a death from the limit
+    /// on follows what the mode decided:
+    /// <list type="bullet">
+    /// <item>TeamScore, FreeForAllScore, LocalTarget, SoloElimination: from the limit on the mode settles the
+    /// round by its clock before it counts anything else, so the death is dropped. Moving it below the limit
+    /// would report a death the mode did not count, and the last opponent's would become an elimination
+    /// win.</item>
+    /// <item>TeamElimination: the mode counts the survivors when its timer expires, so a body that died while the
+    /// round was still running (<paramref name="live"/>) is recorded at the limit, the last time the server
+    /// accepts. Dropping it would report a dead body as a survivor, and a draw could be paid as a win. A death
+    /// after the result was not counted by the mode and is dropped.</item>
+    /// </list>
+    /// Without a limit (0, as in every KillsOnly round) every death keeps its time.
+    /// </summary>
+    internal static RewardDeathTiming TimeDeath(string rule, long limitMilliseconds, long atMilliseconds, bool live)
+    {
+        if (limitMilliseconds <= 0 || atMilliseconds < limitMilliseconds) return RewardDeathTiming.Keep;
+        return rule == "TeamElimination" && live ? RewardDeathTiming.AtLimit : RewardDeathTiming.Drop;
+    }
+
+    /// <summary>
+    /// The side of a body under a fixed roster. Tactical names every body and its side when a round goes live, so a
+    /// later fatal event takes the side from there instead of working it out a second time: a second answer made a
+    /// PitFireTeam follower an opponent, and <see cref="Register"/> voids a run in which a known body changes its
+    /// side. A body the roster does not name is an opponent.
+    /// </summary>
+    internal string FixedRosterSide(long body) => _actors.TryGetValue(body, out var actor) ? actor.Side : "Opponent";
 
     internal bool KnowsActor(long body) => _actors.ContainsKey(body);
     internal bool KnowsDeath(long body) => _deaths.ContainsKey(body);
