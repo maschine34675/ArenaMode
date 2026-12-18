@@ -15,8 +15,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 - **Development, 2026-12-18: Tactical with a PitFireTeam squad keeps its rewards when a follower kills or dies. Merged
   into `master` (`564bcad0`, from `claude/zealous-merkle-5b111a` `07fdf7df`, on top of `fix/time-limit-death-edge`
   `1efe396a`, the entry below) on the owner's "Ja, lokal mergen"; worktree
-  `D:\SPT41\Development\ArenaMode\.claude\worktrees\zealous-merkle-5b111a`; not pushed, nothing installed, not run in
-  the game.**
+  `D:\SPT41\Development\ArenaMode\.claude\worktrees\zealous-merkle-5b111a`; pushed on 2026-12-18 (`dev/master`
+  `3d902a16..6b9336dd`) on the owner's "dann pushen", nothing installed, not run in the game.**
   The owner's "Ja, umsetzen" on the plan for open point (1) of the entry below. Record:
   [PFT-FOLLOWER-REWARD-SIDE-20261218.md](reports/2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md).
   - What: a kill registers its victim and its living killer again, and `ArenaRewardCapture.Register` classed a follower as
@@ -31,12 +31,12 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Review: two adversarial readers; no defect caused by the change. Applied: the points listed in the record.
   - Open: (1) a run in the game, with the capture point on and off, up to the payout. (2) With the point off, a second
     death between the deciding one and the mode's next tick makes the server refuse the report (one frame, existed
-    before). (3) The push is the owner's word. The tree of `master` after the merge is the tree of `07fdf7df`, so the
-    runner pass above covers it.
+    before). The tree of `master` after the merge is the tree of `07fdf7df`, so the runner pass above covers what
+    was pushed.
 - **Development, 2026-12-18: a death in the frame of the time limit no longer costs the rewards. Branch
   `fix/time-limit-death-edge` (`1efe396a`, from `master` `337daab2`), worktree
   `D:\SPT41\Development\ArenaMode\.claude\worktrees\musing-taussig-117c43`; merged into `master` with the entry above
-  (`564bcad0`), not pushed, nothing installed, not run in the game.**
+  (`564bcad0`), pushed with it, nothing installed, not run in the game.**
   The owner's "Ja, komplett umsetzen" on the plan for open point (1) of the Team Deathmatch entry below. Record:
   [TIME-LIMIT-DEATH-REWARD-20261218.md](reports/2026-12/TIME-LIMIT-DEATH-REWARD-20261218.md).
   - What: `RewardCaptureBuffer.TimeDeath` decides for all four paths of `ArenaRewardCapture` what happens to a death from
@@ -58,11 +58,11 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - Open: (1) PvP Team Arena followers are registered on the wrong side in a kill, which voids the run; fixed in the
     entry above. (2) Solo Tactical pays a win when the last opponent dies between the last tick before the limit and the
     limit, where the mode calls a loss (existed before). (3) An own death right after a kill-limit finish is still
-    refused (existed before). (4) The push is the owner's word.
+    refused (existed before).
 - **Development, 2026-12-18: the Domination result time at the time limit. Merged into `master` (`350d2492`, from
   `fix/domination-time-limit-elapsed` `23a01766`, which branched from `fix/tdm-time-limit-reward` `eadd5e07`) on the
   owner's "Ja, mergen", right after the Team Deathmatch fix below; worktree `D:\SPT41\Development\ArenaMode-domclock`;
-  not pushed, nothing installed, not run in the game.**
+  pushed with the entries above, nothing installed, not run in the game.**
   The owner's request to harden the Domination result time against the float32 rounding fixed for Team Deathmatch:
   open point (2) of the entry below and the second point of its record's "Open".
   - What: `DominationMatchPolicy` drops the float stamp `FinishedAt` and keeps the played time as a duration
@@ -99,8 +99,9 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     had no `../Redeploy` or `../_decompiled` beside them) and was stopped; its six worker worktrees were removed again.
 - **Development, 2026-12-17: a Team Deathmatch that ends on its time limit keeps its rewards (issue 5). Branch
   `fix/tdm-time-limit-reward` (`7f0f2354` and document commits, from `master` `3d902a16`), worktree
-  `D:\SPT41\Development\ArenaMode-burst`; merged into `master` (`6dbdb798`) on the owner's "Ja, mergen", not pushed.
-  Run once in the game on 2026-12-18; the released 0.8.0 client is back in place.**
+  `D:\SPT41\Development\ArenaMode-burst`; merged into `master` (`6dbdb798`) on the owner's "Ja, mergen", pushed with
+  the entries above. Run once in the game on 2026-12-18; the released 0.8.0 client is back in place. Issue 5 is
+  answered and closed.**
   The owner's "vollen umfang umsetzen, erstmal noch kein release (kommt einfach mit dem nächsten update)" on the plan
   for [issue 5](https://github.com/maschine34675/ArenaMode/issues/5). Record with the arithmetic, the share table and
   the open points: [TDM-TIME-LIMIT-REWARD-20261217.md](reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md).
@@ -142,8 +143,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     fallback, `LocalForfeit`, the local-victim branch of `Kill`). Unpaid before as well, except one narrow case the
     record names. Changed on `fix/time-limit-death-edge`, its entry above. (2) `DominationMatchPolicy` has
     the same rounding in its result time, display only (changed on `fix/domination-time-limit-elapsed`, the entry
-    above). (3) No reply was posted on the issue; merge, push and the
-    reply are the owner's word. No release: it ships with the next update.
+    above). (3) The reply on the issue was posted and the issue closed on 2026-12-18, on the owner's "die antwort
+    im issue posten und schließen". No release: it ships with the next update.
 - **Development, 2026-12-13: `-ChangedSince` selects newly registered steps. Merged into `master` (`ceb0249c`, from
   `fix/changedsince-new-steps` rebased onto `e6910b9b`) on the owner's "Ja, mergen"; pushed on "Ja, pushen" (`dev/master` `6ef3b0f8..26ccb2cf`), nothing installed.**
   The owner's "Ja, beheben" for the gap the wrapper dedup below left open. Worktree
