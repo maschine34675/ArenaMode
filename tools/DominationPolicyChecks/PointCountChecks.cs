@@ -95,7 +95,7 @@ internal static class PointCountChecks
                 Need(cap.Phase == TdmMatchPhase.Finished && cap.FriendlyScore == 7 && cap.OpponentScore == 0
                     && cap.Result == TdmMatchResult.Won && cap.Reason == "Score limit reached",
                     "authored count reaches the unscaled score limit exactly");
-                Near(cap.FinishedAt, 8f + 7f / count, "authored count cap clips actual per point income time");
+                Near(cap.Elapsed(30), 5f + 7f / count, "authored count cap clips actual per point income time");
                 var frozen = cap.Points.ToArray();
                 cap.Advance(31, Occupants(count, usec ? 0 : 1, usec ? 1 : 0), !usec);
                 Need(cap.FriendlyScore == 7 && cap.Points.SequenceEqual(frozen),
@@ -103,18 +103,18 @@ internal static class PointCountChecks
             }
             var deadline = Live(count, score: 0, time: 7);
             deadline.Advance(30, Occupants(count, 0, 1), true);
-            Need(deadline.FinishedAt == 10 && deadline.BearScore == 2 * count && deadline.Result == TdmMatchResult.Lost,
+            Need(deadline.Elapsed(30) == 7 && deadline.BearScore == 2 * count && deadline.Result == TdmMatchResult.Lost,
                 "authored count keeps deadline and loss accounting");
             var captureDeadline = Live(count, score: 0, time: 5);
             captureDeadline.Advance(20, Occupants(count, 1, 0), true);
-            Need(captureDeadline.FinishedAt == 8 && captureDeadline.UsecScore == 0 && captureDeadline.Result == TdmMatchResult.Draw,
+            Need(captureDeadline.Elapsed(20) == 5 && captureDeadline.UsecScore == 0 && captureDeadline.Result == TdmMatchResult.Draw,
                 "authored count capture at deadline cannot score retroactively");
         }
 
         var twoPointTie = Live(2, score: 4);
         twoPointTie.Advance(25, new[] { new DominationOccupancy(1, 0), new DominationOccupancy(0, 1) }, true);
         Need(twoPointTie.UsecScore == 4 && twoPointTie.BearScore == 4
-            && twoPointTie.Result == TdmMatchResult.Draw && twoPointTie.FinishedAt == 12,
+            && twoPointTie.Result == TdmMatchResult.Draw && twoPointTie.Elapsed(25) == 9,
             "two point match preserves simultaneous scoring tie");
         var split = Live(2);
         split.Advance(8, new[] { new DominationOccupancy(1, 0), new DominationOccupancy(0, 1) }, true);
@@ -154,7 +154,7 @@ internal static class PointCountChecks
                         "one point owner remains equivalent under padding and partition");
                     Near(one.Points[0].CaptureProgress, equivalent.Points[0].CaptureProgress,
                         "one point progress remains equivalent under padding and partition");
-                    Near(one.FinishedAt, equivalent.FinishedAt,
+                    Near(one.Elapsed(now), equivalent.Elapsed(now),
                         "one point finish time remains equivalent under padding and partition");
                 }
             }

@@ -36,7 +36,17 @@ $matchFaults = @(
     @{ Name='terminal-not-frozen'; Find='Phase != TdmMatchPhase.Live || !ValidTime(now)'; Replace='(Phase != TdmMatchPhase.Live && Phase != TdmMatchPhase.Finished) || !ValidTime(now)'; Failure='terminal state and local result cannot change' },
     @{ Name='clock-integrated-twice'; Find='double duration = end - _lastAdvancedAt;'; Replace='double duration = end - StartedAt;'; Failure='live scores map to selected local faction' },
     @{ Name='gap-not-rebased'; Find='_lastAdvancedAt = end;'; Replace='_lastAdvancedAt += DominationPolicy.MaxStepSeconds;'; Failure='sampling resumes from rebased time after long gap' },
-    @{ Name='local-faction-reversed'; Find='_localUsec = localUsec;'; Replace='_localUsec = !localUsec;'; Failure='live scores map to selected local faction' }
+    @{ Name='local-faction-reversed'; Find='_localUsec = localUsec;'; Replace='_localUsec = !localUsec;'; Failure='live scores map to selected local faction' },
+    # 2026-12-18, the result time at the time limit (issue 5's defect, found in Team Deathmatch). finish-stamp-arithmetic
+    # is the defect itself: the finish read back from the float32 stamp of the deadline.
+    @{ Name='finish-stamp-arithmetic'; Find='_finishedElapsed = scoreReached ? (float)(when - StartedAt) : TimeLimitSeconds;'; Replace='_finishedElapsed = Math.Max(0f, (float)when - StartedAt);'; Failure='a time-limit finish reads exactly the limit at any start time' },
+    @{ Name='score-finish-stamp-arithmetic'; Find='scoreReached ? (float)(when - StartedAt)'; Replace='scoreReached ? Math.Max(0f, (float)when - StartedAt)'; Failure='a score limit reached on the deadline reads the full limit' },
+    @{ Name='finish-ignores-score-time'; Find='_finishedElapsed = scoreReached ? (float)(when - StartedAt) : TimeLimitSeconds;'; Replace='_finishedElapsed = TimeLimitSeconds;'; Failure='score result uses correct faction and actual finish time' },
+    @{ Name='live-clock-uncapped'; Find='return TimeLimitSeconds > 0 ? Math.Min(played, TimeLimitSeconds) : played;'; Replace='return played;'; Failure='the live clock never reads above the time limit' },
+    @{ Name='live-cap-without-limit'; Find='return TimeLimitSeconds > 0 ? Math.Min(played, TimeLimitSeconds) : played;'; Replace='return Math.Min(played, TimeLimitSeconds);'; Failure='a match without a time limit keeps an uncapped clock' },
+    @{ Name='score-finish-needs-limit'; Find='_finishedElapsed = scoreReached ? (float)(when - StartedAt) : TimeLimitSeconds;'; Replace='_finishedElapsed = scoreReached && TimeLimitSeconds > 0 ? (float)(when - StartedAt) : TimeLimitSeconds;'; Failure='a score finish without a time limit keeps the time it was reached at' },
+    @{ Name='live-clock-negative'; Find='float played = Math.Max(0f, now - StartedAt);'; Replace='float played = now - StartedAt;'; Failure='a backward or invalid clock sample reads no played time' },
+    @{ Name='live-clock-invalid-time'; Find=': Phase == TdmMatchPhase.Live && ValidTime(now) ? LiveElapsed(now) : 0f;'; Replace=': Phase == TdmMatchPhase.Live ? LiveElapsed(now) : 0f;'; Failure='a backward or invalid clock sample reads no played time' }
 )
 foreach ($fault in $matchFaults) { $fault.Path = $matchSource; $fault.Property = 'MatchSource' }
 $faults += $matchFaults

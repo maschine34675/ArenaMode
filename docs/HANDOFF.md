@@ -12,6 +12,43 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-18: the Domination result time at the time limit. Branch `fix/domination-time-limit-elapsed`
+  (from `fix/tdm-time-limit-reward` `eadd5e07`, which is not merged into `master`), worktree
+  `D:\SPT41\Development\ArenaMode-domclock`; not merged, not pushed, nothing installed, not run in the game.**
+  The owner's request to harden the Domination result time against the float32 rounding fixed for Team Deathmatch:
+  open point (2) of the entry below and the second point of its record's "Open".
+  - What: `DominationMatchPolicy` drops the float stamp `FinishedAt` and keeps the played time as a duration
+    (`_finishedElapsed`). A finish on the time limit reads exactly `TimeLimitSeconds` (the stamp read one ulp beside
+    it, 599.99994 s for 600 s, shown `09:59`), a point-limit finish the difference of the two double stamps rounded
+    once (its real time, never above the limit), and the live clock is capped at the limit. Client only. The reward
+    reader (`ReadDominationRewardState`: KillsOnly, Limit 0, high-water mark) and the capture are unchanged; only
+    their input moves: a finish on the clock reads the limit instead of one ulp beside it, and a reading up to one
+    frame past the limit is now the limit.
+  - The live clock, checked as asked: it could read above the limit in the frame the deadline passed, before the
+    mode's tick finishes the match (`LocalForfeit`, a `ScorePanel` refresh that runs earlier in the frame, by the
+    length of a hitch). No payout depends on it (KillsOnly has no deadline rule, the reader's high-water mark absorbs
+    the step back), and the HUD truncates to whole seconds, so only a hitch of a second or more showed `10:01` and
+    then `10:00`. Capped anyway, as in Team Deathmatch: one clock that never reads above the limit and never runs
+    backwards on a time-limit finish. `DominationRuntime.Tick`'s own float deadline test fires no later than the
+    policy's double one for a float clock, so its 0.2 s throttle never delays the finish. Unchanged: a point-limit
+    finish still steps the live clock back to the analytic crossing (within one 0.2 s sample), as before.
+  - Evidence: `tools/DominationPolicyChecks` 96,699 assertions (was 21,596): the issue 5 reporter's starts and a
+    walk over 18,000 start/limit pairs, both finish branches of `Advance`, a point limit crossed on the deadline, the
+    live clock past the deadline; 39 faults rejected, eight of them new (`finish-stamp-arithmetic` is the defect
+    itself). Against the base source the checks fail at "the live clock never reads above the time limit"; with only
+    the finish put back to the stamp, at "a time-limit finish reads exactly the limit at any start time". Runner
+    `-ChangedSince master` (Team Deathmatch fix included): 81 steps and the suite, 82 of 82 (5,399 tests, the 3 known
+    skips). Its first pass failed only `tools/AirPitChecks/NegativeControls.ps1`: the new worktree lacked the
+    gitignored `artifacts/pft-installed` (with `pft-100-contracts` and `optional-mod-releases`), now copied from
+    `ArenaMode-burst`. Logs under `artifacts/domination-time-limit-20261218/` (not tracked).
+  - Review: two adversarial readers (policy and every reader of the clock; tests and faults). No defect. Applied:
+    two comment wordings, checks and faults for a backward or invalid clock sample and for a point-limit finish
+    without a time limit. One equivalent fault stays unkilled by design: the finish on the clock computed as the
+    double difference reads the same today; the code states the limit instead of relying on that.
+  - Open: not run in the game (a Domination ending on time at a start the old arithmetic read short; the result
+    panel should show `10:00`). This branch carries the Team Deathmatch fix; merging it merges both. A first runner
+    pass from a worktree nested under `.claude\worktrees` was invalid (its workers had no `../Redeploy` or
+    `../_decompiled` beside them) and was stopped; its six worker worktrees were removed again.
 - **Development, 2026-12-17: a Team Deathmatch that ends on its time limit keeps its rewards (issue 5). Branch
   `fix/tdm-time-limit-reward` (`7f0f2354` and document commits, from `master` `3d902a16`), worktree
   `D:\SPT41\Development\ArenaMode-burst`; not merged, not pushed. Run once in the game on 2026-12-18; the released
@@ -56,7 +93,8 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     (`event-after-time-limit`); three capture paths can produce one within a frame of the finish (`PendingDeaths`
     fallback, `LocalForfeit`, the local-victim branch of `Kill`). Unpaid before as well, except one narrow case the
     record names. It needs its own decision: the capture is shared by every mode. (2) `DominationMatchPolicy` has
-    the same rounding in its result time, display only. (3) No reply was posted on the issue; merge, push and the
+    the same rounding in its result time, display only (changed on `fix/domination-time-limit-elapsed`, the entry
+    above). (3) No reply was posted on the issue; merge, push and the
     reply are the owner's word. No release: it ships with the next update.
 - **Development, 2026-12-13: `-ChangedSince` selects newly registered steps. Merged into `master` (`ceb0249c`, from
   `fix/changedsince-new-steps` rebased onto `e6910b9b`) on the owner's "Ja, mergen"; pushed on "Ja, pushen" (`dev/master` `6ef3b0f8..26ccb2cf`), nothing installed.**

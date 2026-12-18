@@ -21,9 +21,13 @@ attacked owned point while scoring continues. Every owned/unopposed point pays
 one point per second, with fractional contributions retained per team. A step
 that completes a capture pays only for its remainder after capture.
 
-The match defaults to 200 points or ten minutes and shares only phase/result
+The match defaults to 300 points or ten minutes and shares only phase/result
 enums and the three-second readiness countdown with TDM. Either limit may be
-zero to disable it. Income changes slope only when points finish capturing, so
+zero to disable it. The played time is a duration, never rebuilt from two float
+stamps: a finish on the time limit reads exactly the limit at any start time, a
+score finish the time it was reached at, and the live clock is capped at the
+limit (2026-12-18; the float32 stamp read one unit in the last place beside the
+limit, the defect issue 5 found in Team Deathmatch). Income changes slope only when points finish capturing, so
 the score-limit crossing is solved analytically from fractional team income.
 Only that prefix changes points/scores. Equal simultaneous crossings draw; a
 score crossing exactly at the deadline uses the score-limit reason. The player's
