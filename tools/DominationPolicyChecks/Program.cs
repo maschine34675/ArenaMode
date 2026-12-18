@@ -236,37 +236,39 @@ win.Advance(8, new[] { U(), U(), B() }, false);
 win.Advance(30, new[] { U(), U(), B() }, false);
 Need(win.Phase == TdmMatchPhase.Finished && win.UsecScore == 5 && win.BearScore == 2,
     "lifecycle freezes on exact score crossing");
-Need(win.FinishedAt == 10.5f && win.Elapsed(100) == 7.5f && win.Result == TdmMatchResult.Lost
+Need(win.Elapsed(100) == 7.5f && win.Result == TdmMatchResult.Lost
     && win.Reason == "Score limit reached", "score result uses correct faction and actual finish time");
 var finalView = win.Points.ToArray();
 win.Advance(31, new[] { B(), B(), U() }, true);
 win.UpdateStart(31, false);
 Need(win.Points.SequenceEqual(finalView) && win.FriendlyScore == 2 && win.OpponentScore == 5
-    && win.Result == TdmMatchResult.Lost && win.FinishedAt == 10.5f, "terminal state and local result cannot change");
+    && win.Result == TdmMatchResult.Lost && win.Elapsed(31) == 7.5f, "terminal state and local result cannot change");
 var draw = Live(4);
 draw.Advance(25, new[] { U(), B(), E() }, true);
-Need(draw.Result == TdmMatchResult.Draw && draw.UsecScore == 4 && draw.BearScore == 4 && draw.FinishedAt == 12,
+Need(draw.Result == TdmMatchResult.Draw && draw.UsecScore == 4 && draw.BearScore == 4 && draw.Elapsed(25) == 9,
     "simultaneous terminal crossings draw");
 var timed = Live(100, 7);
 timed.Advance(30, new[] { U(), U(), B() }, true);
 Need(timed.Result == TdmMatchResult.Won && timed.UsecScore == 4 && timed.BearScore == 2
-    && timed.FinishedAt == 10 && timed.Reason == "Time limit reached", "deadline clips capture and income before result");
+    && timed.Elapsed(30) == 7 && timed.Reason == "Time limit reached", "deadline clips capture and income before result");
 var captureDeadline = Live(100, 5);
 captureDeadline.Advance(20, new[] { U(), U(), U() }, true);
 Need(captureDeadline.Result == TdmMatchResult.Draw && captureDeadline.UsecScore == 0
-    && captureDeadline.FinishedAt == 8, "capture completing at deadline pays nothing");
+    && captureDeadline.Elapsed(20) == 5, "capture completing at deadline pays nothing");
 var sameDeadline = Live(4, 7);
 sameDeadline.Advance(30, new[] { U(), U(), B() }, true);
-Need(sameDeadline.FinishedAt == 10 && sameDeadline.UsecScore == 4
+Need(sameDeadline.Elapsed(30) == 7 && sameDeadline.UsecScore == 4
     && sameDeadline.Reason == "Score limit reached", "simultaneous score and time limit has deterministic reason");
 var noScoreLimit = Live(0, 20);
 noScoreLimit.Advance(23, new[] { U(), U(), U() }, true);
-Need(noScoreLimit.UsecScore == 45 && noScoreLimit.FinishedAt == 23
+Need(noScoreLimit.UsecScore == 45 && noScoreLimit.Elapsed(23) == 20
     && noScoreLimit.Reason == "Time limit reached", "disabled score limit retains deadline accounting");
 var noTimeLimit = Live(2, 0);
 noTimeLimit.Advance(9, new[] { U(), U(), U() }, true);
 Need(noTimeLimit.UsecScore == 2 && noTimeLimit.Result == TdmMatchResult.Won,
     "disabled time limit still stops at objective threshold");
+// Three points captured after five seconds earn three a second: two points 2/3 s later.
+Near(noTimeLimit.Elapsed(9), 5f + 2f / 3f, "a score finish without a time limit keeps the time it was reached at");
 var stall = Live(200, 100);
 stall.Advance(40, new[] { U(), U(), U() }, true);
 Need(stall.Phase == TdmMatchPhase.Live && stall.Points.All(x => x.OwnerUsec == null)
@@ -275,12 +277,84 @@ stall.Advance(45, new[] { U(), U(), U() }, true);
 stall.Advance(46, new[] { U(), U(), U() }, true);
 Need(stall.UsecScore == 3, "sampling resumes from rebased time after long gap");
 stall.Advance(140, new[] { U(), U(), U() }, true);
-Need(stall.Phase == TdmMatchPhase.Finished && stall.FinishedAt == 103 && stall.UsecScore == 3,
+Need(stall.Phase == TdmMatchPhase.Finished && stall.Elapsed(140) == 100 && stall.UsecScore == 3,
     "long gap still honors actual match deadline");
 var atomicMatch = Live();
 Throws<ArgumentException>(() => atomicMatch.Advance(10, new[] { U() }, true), "invalid match sample rejected");
 atomicMatch.Advance(10, new[] { U(), U(), B() }, true);
 Need(atomicMatch.UsecScore == 4 && atomicMatch.BearScore == 2, "invalid sample cannot consume match clock");
+
+// The played time at the time limit (2026-12-18; issue 5 found the same defect in Team Deathmatch). The finish used
+// to be the float32 stamp (float)(StartedAt + limit), read back as FinishedAt - StartedAt. The first two starts are
+// the issue 5 reporter's: there that difference read one unit in the last place short of the limit (299.99997 s,
+// 599.99994 s, shown as 04:59 and 09:59 on the result panel). 1023.11273 read 300.00006 s and 3109.47632 exactly 900 s.
+// The finish branches of Advance are a gap longer than MaxStepSeconds and a sampled step; a score finish takes a third.
+DominationOccupancy[] heldOne = { U(), E(), E() };
+foreach (var (start, seconds) in new[] { (491.508942f, 300), (1537.88831f, 600), (1023.11273f, 300), (3109.47632f, 900) })
+{
+    foreach (float late in new[] { 0.016f, 0.5f, 100f })
+    {
+        var gap = Live(0, seconds, start);
+        float overdue = start + seconds + late;
+        // A give-up, a HUD refresh or a hitch reads the clock in the frame the deadline passed, before the runtime's
+        // tick finishes the match.
+        Need(gap.Phase == TdmMatchPhase.Live && gap.Elapsed(overdue) == seconds, "the live clock never reads above the time limit");
+        float lastLive = gap.Elapsed(overdue);
+        gap.Advance(overdue, new[] { C(), E(), E() }, true);
+        Need(gap.Phase == TdmMatchPhase.Finished && gap.Reason == "Time limit reached" && gap.Elapsed(9000) == seconds,
+            "a time-limit finish reads exactly the limit at any start time");
+        Need(gap.Elapsed(9000) >= lastLive, "a time-limit finish never turns the clock back");
+    }
+    // Sampled every 0.2 s like the runtime, with and without a score limit (one point each, never reached).
+    foreach (int scoreLimit in new[] { 0, 1000 })
+    {
+        var walk = Live(scoreLimit, seconds, start);
+        float now = start, lastLive = 0f;
+        while (walk.Phase == TdmMatchPhase.Live)
+        {
+            now += .2f;
+            lastLive = walk.Elapsed(now);
+            Need(lastLive <= seconds, "the live clock never reads above the time limit");
+            walk.Advance(now, new[] { U(), B(), C() }, true);
+        }
+        Need(walk.Reason == "Time limit reached" && walk.Result == TdmMatchResult.Draw && walk.Elapsed(9000) == seconds,
+            "a time-limit finish reads exactly the limit at any start time");
+        Need(walk.Elapsed(9000) >= lastLive, "a time-limit finish never turns the clock back");
+    }
+    // One held point earns one point a second after its five second capture: limit - 5 points cross on the deadline.
+    var onDeadline = Live(seconds - 5, seconds, start);
+    float t = start;
+    while (onDeadline.Phase == TdmMatchPhase.Live) { t += 20f; onDeadline.Advance(t, heldOne, true); }
+    Need(onDeadline.Reason == "Score limit reached" && onDeadline.UsecScore == seconds - 5 && onDeadline.Elapsed(9000) == seconds,
+        "a score limit reached on the deadline reads the full limit");
+    var beforeDeadline = Live(100, seconds, start);
+    t = start;
+    while (beforeDeadline.Phase == TdmMatchPhase.Live) { t += 20f; beforeDeadline.Advance(t, heldOne, true); }
+    Need(beforeDeadline.Reason == "Score limit reached" && beforeDeadline.Elapsed(9000) == 105f,
+        "a score finish before the deadline keeps the time it was reached at");
+}
+// A walk over starts and limits, finished through the gap branch (a 1 s limit through the sampled one). It must
+// contain starts the stamp arithmetic read short, or it would pass against the defect.
+var clockRandom = new Random(20261218);
+int readShortBefore = 0;
+foreach (int seconds in new[] { 1, 60, 299, 300, 600, 900, 1800, 3600, 7200 })
+for (int i = 0; i < 2000; i++)
+{
+    float start = (float)(30d + clockRandom.NextDouble() * 20000d);
+    if ((float)((double)start + seconds) - start < seconds) readShortBefore++;
+    var match = Live(0, seconds, start);
+    float overdue = start + seconds + .02f;
+    Need(match.Elapsed(overdue) == seconds, "the live clock never reads above the time limit");
+    match.Advance(overdue, new[] { C(), E(), E() }, true);
+    Need(match.Phase == TdmMatchPhase.Finished && match.Elapsed(9000) == seconds,
+        "a time-limit finish reads exactly the limit at any start time");
+}
+Need(readShortBefore > 0, "the walk contains starts the stamp arithmetic read short");
+var open = Live(0, 0, 100);
+Need(open.Elapsed(100000) == 99900, "a match without a time limit keeps an uncapped clock");
+foreach (var clock in new[] { open, Live(0, 600, 100) })
+    Need(clock.Elapsed(99) == 0 && clock.Elapsed(-1f) == 0 && clock.Elapsed(float.NaN) == 0
+        && clock.Elapsed(float.PositiveInfinity) == 0, "a backward or invalid clock sample reads no played time");
 
 for (int trial = 0; trial < 100; trial++)
 {
@@ -296,7 +370,7 @@ for (int trial = 0; trial < 100; trial++)
         now += quarters / 4f;
         Need(coarse.UsecScore == fine.UsecScore && coarse.BearScore == fine.BearScore
             && coarse.Phase == fine.Phase && coarse.Result == fine.Result, "lifecycle partition preserves scores and terminal result");
-        Near(coarse.FinishedAt, fine.FinishedAt, "lifecycle partition preserves finish time");
+        Near(coarse.Elapsed(now), fine.Elapsed(now), "lifecycle partition preserves finish time");
         for (int point = 0; point < 3; point++)
         {
             Need(coarse.Points[point].OwnerUsec == fine.Points[point].OwnerUsec, "capped partition preserves owners");

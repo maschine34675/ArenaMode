@@ -27,6 +27,12 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   game on SPT-GPU-2: one match with a 5 minute limit, on a start that the old arithmetic reads one millisecond short,
   ended on the limit, showed `05:00` and was paid (one kill and the win).
   [Record](docs/reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md)
+- **A Domination match that ends on its time limit shows the full time.** Depending on the moment the match began, the
+  result panel and the time on the score line could show one second less than the limit (`09:59` for 10 minutes): the
+  result time was read back from a rounded clock stamp, the same rounding as in the Team Deathmatch entry above. It is
+  now exactly the limit after such an end, the match clock never reads above the limit while the match is live, and a
+  match that ends on its point limit keeps the time it was reached at. Display only: Domination pays by kills, and no
+  reward depended on the result time. Checked offline; not run in the game.
 
 ## [0.8.0] - 2026-12-12
 

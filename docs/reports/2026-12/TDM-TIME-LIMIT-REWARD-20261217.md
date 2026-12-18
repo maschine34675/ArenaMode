@@ -223,6 +223,8 @@ the signature, token and key values hidden), and the installation hashes before 
 - **The Domination result time** has the same display artefact (`DominationMatchPolicy` casts the
   double deadline to float and subtracts the float start). Domination pays by kills only and its
   reader never lets the reported time go down, so no reward depends on it. Not changed here.
+  Changed afterwards on the branch `fix/domination-time-limit-elapsed` (2026-12-18; the handoff
+  has the details): the Domination played time is a duration as well.
 - Matches refused before this change are not paid afterwards: the server keeps no accepted result
   for them.
 - **The game's runtime.** The offline tests run on .NET with strict float32. That the game
