@@ -2,8 +2,9 @@
 
 [Issue 5](https://github.com/maschine34675/ArenaMode/issues/5) (opened 2026-12-17 against 0.8.0):
 a Team Deathmatch that ends on its time limit can pay nothing. The report is correct. This is the
-record of the check, the change, its review and what stays open. State: checked offline and
-reviewed; the change has not been run in the game.
+record of the check, the change, its review and what stays open. State: checked offline,
+reviewed, and run once in the game on 18 December: one match on a start that the old
+arithmetic reads one millisecond short was paid.
 
 Two words used below. The *reader* is the part of a mode that hands its clock and result to the
 reward capture (`ReadRewardState`, in `ArenaRewardModeState.cs`). A *floor* is a lower bound a
@@ -129,6 +130,73 @@ and in the index line. Not applied: guards for the paths under Open. A second pa
 texts and the last edits (two readers, cross-checked) found no wrong number and no code defect,
 only wording, which is corrected.
 
+## Run in the game
+
+Run once, on 18 December 2026 on SPT-GPU-2: the client of this branch (`0.8.0+af4bad04`, built
+without deploying, against Core 1.0.28) in place of the installed 0.8.0 client; server and Core
+as installed (`0.8.0+5c32be5b`, Core `1.0.28+50c3df04`). `af4bad04` is the head of the branch;
+from `7f0f2354`, the commit of the checks above, the client's code differs in comments only. One
+game process, two Team Deathmatch matches on Factory, 4v4, no kill limit, time limit 5 minutes.
+The local player was invulnerable and was placed, aimed and fired through the test tooling; one
+kill in each match.
+
+Rewards are paid when the server starts, not at the end of a match. Two words for that path: the
+*delegation* is the signed record of a run (what the server authorised at the start and what the
+client reported at the end), stored once the client's final report is accepted; the *decision* is
+what the server makes of it at its next start, a verdict and the amounts.
+
+| | Match 1 | Match 2 |
+|---|---|---|
+| Profile rewards | off, as found | on |
+| `StartedAt` read in the game | 57.6021957 s | 495.425079 s |
+| The old arithmetic for that start, recomputed | 300,000 ms, accepted | 299,999 ms, refused |
+| Finish | "Time limit reached", `TimedOut` | "Time limit reached", `TimedOut` |
+| Clock after the finish | 300.0 s, result panel `05:00` | 300.0 s, result panel `05:00` |
+| Reward capture, observed duration | not running | 300,000 ms |
+| Result | defeat, 7 : 10 | victory, 14 : 8 |
+
+Match 2 is the case of the issue. Its start lies in the same window as the 491.508942 s the
+reporter of the issue measured, and the old arithmetic, recomputed in float32 from the
+`StartedAt` read in the game, gives the finish stamp 795.42505 and 299.99997 s. That a 0.8.0
+client is refused on such a start was not repeated here; it is the reporter's measurement. With
+this build the server accepted the client's final report: `/arenamode/rewards/capture` answered,
+the capture marked the report delivered, and no Warning followed. The delegation names
+300,000 ms observed of a 300,000 ms limit and the local player's kill at 16,924 ms; its kills
+across the two teams count 14 and 8, the score of the result panel. At the next server start the
+decision read `validated-result`, 1 eligible kill, 1 round win, 11,000 RUB and 1,100 XP. The
+server log says "Arena reward: 11000 RUB delivered by mail; 1100 XP credited." and the rewards
+menu "Last payout: 11,000 ₽ by mail; 1,100 XP already credited." The mod logged no Warning and no
+Error in the client process, and the server log of the day holds no line that names Arena at
+Warning level or above.
+
+Match 1 shows less. Profile rewards were off on the test profile, so the capture did not run. It
+shows the finish alone (reason, `TimedOut`, the clock at 300.0 s, `05:00`), and on a start the
+old arithmetic reads exact as well: with a 300 s limit no start below 212 s reads short, because
+start plus limit stays below 512 s.
+
+Not shown by this run: a 0.8.0 client on such a start; a finish by kill limit, a kill in the
+deadline frame, a death at the limit; a limit other than 5 minutes; Domination. It is one process
+with one start of the kind the old arithmetic reads short.
+
+The game's clock ran behind the process's own run time: the first match went live at 57.6 s of
+that clock about 85 s into the process, the second at 495.4 s about 540 s in. The minutes in the
+share table are minutes of the game's clock, not of a wall clock.
+
+Afterwards the 0.8.0 client is back, byte-identical on the build machine and on the host.
+`com.maschine.ArenaMode.cfg` is byte-identical to its copy from before the run: starting the
+matches had changed `Match/GameMode` and `Team Deathmatch/KillLimit`, and both were set back.
+Profile rewards are off again as found (the revision counter of the consent went from 19 to 21).
+Game and server are stopped. Kept by the run: the payout in the test profile and the reward
+records of the run. One more file differs from before:
+`user/mods/ArenaMode/config/client-settings.json`, the server's mirror of the client settings,
+which is rewritten with a time stamp whenever a client reports its settings. It has its old
+size, and its entries for the two settings read the restored values; the other entries were not
+compared one by one.
+
+Evidence under `artifacts/issue5-tdm-time-limit-20261217/native/` (not tracked): the readings
+with the recomputation, the two result screenshots, the delegation and the decision (copies with
+the signature, token and key values hidden), and the installation hashes before and after.
+
 ## Open
 
 - **A death stamped exactly at the limit** still makes the server refuse the run
@@ -159,8 +227,7 @@ only wording, which is corrected.
   for them.
 - **The game's runtime.** The offline tests run on .NET with strict float32. That the game
   computes the old arithmetic the same way is shown by the reporter's in-game values. For the new
-  code it is reasoned, not measured: decision and reading come from one expression, and the
-  stored limit is exact in float32.
-- **Not run in the game.** The test host was in use for another release check on 17 December. The
-  open run: a Team Deathmatch on time with this build, the final reward report accepted, the
-  result time at the full limit.
+  code the one run in the game measured two finishes (clock 300.0 s; in the second the capture
+  at 300,000 ms), one of them on a start the old arithmetic reads short. Beyond those it is
+  reasoned: decision and reading come from one expression, and the stored limit is exact in
+  float32. What the run does not show is listed in its section.

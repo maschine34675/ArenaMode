@@ -13,8 +13,9 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 ## Released and installed
 
 - **Development, 2026-12-17: a Team Deathmatch that ends on its time limit keeps its rewards (issue 5). Branch
-  `fix/tdm-time-limit-reward` (`7f0f2354` and a wording commit, from `master` `3d902a16`), worktree
-  `D:\SPT41\Development\ArenaMode-burst`; not merged, not pushed, nothing installed, not run in the game.**
+  `fix/tdm-time-limit-reward` (`7f0f2354` and document commits, from `master` `3d902a16`), worktree
+  `D:\SPT41\Development\ArenaMode-burst`; not merged, not pushed. Run once in the game on 2026-12-18; the released
+  0.8.0 client is back in place.**
   The owner's "vollen umfang umsetzen, erstmal noch kein release (kommt einfach mit dem nächsten update)" on the plan
   for [issue 5](https://github.com/maschine34675/ArenaMode/issues/5). Record with the arithmetic, the share table and
   the open points: [TDM-TIME-LIMIT-REWARD-20261217.md](reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md).
@@ -39,16 +40,24 @@ numbering unchanged, only their links and document paths re-rooted for the new l
     expression (`Played`), two reporter starts missing from the test data, the fault `RewardFloorIgnoresTimeout`,
     wording in comments, record, changelog and index line. A second pass over the final texts and the last edits (two
     readers, cross-checked): no wrong number, no code defect, wording corrected.
-  - Open: (1) Not run in the game: the GPU host was in use by another session's release check on the shared
-    installation, so no development build was installed. The run still owed: a Team Deathmatch on time with this
-    build, the final reward report accepted, the result time at the full limit. Only some starts are ones the old
-    arithmetic lost (the record's table), so read `StartedAt` and say which kind the run was. (2) A death stamped
-    exactly at the limit still makes the server refuse the run (`event-after-time-limit`); three capture paths can
-    produce one within a frame of the finish (`PendingDeaths` fallback, `LocalForfeit`, the local-victim branch of
-    `Kill`). Unpaid before as well, except one narrow case the record names. It needs its own decision: the capture
-    is shared by every mode. (3) `DominationMatchPolicy` has the same rounding in its result time, display only.
-    (4) No reply was posted on the issue; merge, push and the reply are the owner's word. No release: it ships with
-    the next update.
+  - Run in the game, once, 2026-12-18 (SPT-GPU-2, client `0.8.0+af4bad04` in place of the installed 0.8.0 client;
+    Factory, 4v4, 5 minute limit, no kill limit): a match whose live clock started at 495.425079 s, a start that the
+    old arithmetic, recomputed in float32, reads as 299,999 ms, ended on the limit with the clock at 300.0 s
+    (`05:00`). The server accepted the report (300,000 ms observed) and paid it when it next started (rewards are
+    paid at a server start): `validated-result`, 1 kill, 1 win, 11,000 RUB by mail and 1,100 XP. A first match (start
+    57.6021957 s, exact under the old arithmetic too) ran with profile rewards off and shows the finish only.
+    Afterwards the 0.8.0 client and `com.maschine.ArenaMode.cfg` were restored byte-identical, profile rewards
+    switched off again as found, game and server stopped. What stays changed: the test profile keeps the payout, and
+    `config/client-settings.json` (the server's mirror of the client settings, rewritten at every client report)
+    differs and was not compared entry by entry. Not shown: a 0.8.0 client on such a start, a kill-limit finish, a
+    death at the limit, other limits. Evidence under `artifacts/issue5-tdm-time-limit-20261217/native/` (not
+    tracked).
+  - Open: (1) A death stamped exactly at the limit still makes the server refuse the run
+    (`event-after-time-limit`); three capture paths can produce one within a frame of the finish (`PendingDeaths`
+    fallback, `LocalForfeit`, the local-victim branch of `Kill`). Unpaid before as well, except one narrow case the
+    record names. It needs its own decision: the capture is shared by every mode. (2) `DominationMatchPolicy` has
+    the same rounding in its result time, display only. (3) No reply was posted on the issue; merge, push and the
+    reply are the owner's word. No release: it ships with the next update.
 - **Development, 2026-12-13: `-ChangedSince` selects newly registered steps. Merged into `master` (`ceb0249c`, from
   `fix/changedsince-new-steps` rebased onto `e6910b9b`) on the owner's "Ja, mergen"; pushed on "Ja, pushen" (`dev/master` `6ef3b0f8..26ccb2cf`), nothing installed.**
   The owner's "Ja, beheben" for the gap the wrapper dedup below left open. Worktree

@@ -23,8 +23,10 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   void the reward run through a clock reading above the limit; that is closed with it. Not changed: a death recorded in
   the very frame the clock runs out can still make the server refuse that match's rewards. Matches already played are
   not paid afterwards. No reward in Deathmatch, Tactical, Domination, Gun Game or Zombies was affected. Reported with an
-  in-game proof in [issue 5](https://github.com/maschine34675/ArenaMode/issues/5). Checked offline; not yet run in the
-  game. [Record](docs/reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md)
+  in-game proof in [issue 5](https://github.com/maschine34675/ArenaMode/issues/5). Checked offline and run once in the
+  game on SPT-GPU-2: one match with a 5 minute limit, on a start that the old arithmetic reads one millisecond short,
+  ended on the limit, showed `05:00` and was paid (one kill and the win).
+  [Record](docs/reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md)
 
 ## [0.8.0] - 2026-12-12
 
