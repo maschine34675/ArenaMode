@@ -12,9 +12,14 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Development, 2026-12-23: SPT 4.1.7 admitted. Branch `fix/spt-417-reviewed` from `master` `da2377c1`, worktree
-  `D:\SPT41\Development\ArenaMode-spt417`; nothing installed, not run in the game.** The owner's "ja, fang mit der
-  ArenaMode-Sperre an". Record: [SPT-417-NATIVE-REVIEW-20261223.md](reviews/SPT-417-NATIVE-REVIEW-20261223.md).
+- **Development, 2026-12-23: the launcher carries the ArenaMode emblem. Merged into `master` from
+  `feature/launcher-exe-icon` (`22374a68` of 2026-11-30) on the owner's "auch die noch offene branch
+  feature/launcher-exe-icon mergen".** The helper embeds `ArenaMode.Session/Launcher.ico` (16 to 256 pixels, from
+  `assets/thumbnail.png`); the profile picker takes its title-bar icon from its own executable and falls back to the
+  default icon. A development build of it was installed on 2026-11-30 and looked at in Explorer and in the open picker;
+  the 0.8.0 release helper, without the icon, replaced it on 2026-12-12.
+- **Development, 2026-12-23: SPT 4.1.7 admitted. Merged into `master` (`366886b5`, from `fix/spt-417-reviewed`
+  `7b021bf6`) on the owner's "ja, mergen".** The owner's "ja, fang mit der ArenaMode-Sperre an". Record: [SPT-417-NATIVE-REVIEW-20261223.md](reviews/SPT-417-NATIVE-REVIEW-20261223.md).
   - What: 0.4.0 to 0.8.0 refuse every Arena raid on 4.1.7, not only the rewards, and the owner's installation is on 4.1.7.
     `ReviewedNativeVersions` lists 4.1.6.0 and 4.1.7.0 for all three gates; 4.1.7's keepalive writer takes the update
     gate; SPT's in-raid flag is cleared after an Arena raid; the texts no longer promise "4.1.x".

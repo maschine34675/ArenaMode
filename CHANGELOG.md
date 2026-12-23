@@ -60,6 +60,8 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   now exactly the limit after such an end, the match clock never reads above the limit while the match is live, and a
   match that ends on its point limit keeps the time it was reached at. Display only: Domination pays by kills, and no
   reward depended on the result time. Checked offline; not run in the game.
+- **The ArenaMode launcher shows the ArenaMode emblem** as its file icon in Windows and in the title bar of the profile
+  picker, instead of the default program icon.
 
 ## [0.8.0] - 2026-12-12
 
