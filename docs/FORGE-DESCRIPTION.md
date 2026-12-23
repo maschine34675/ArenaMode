@@ -1,4 +1,4 @@
-<!-- ArenaMode description draft of 0.8.0 (Redeploy.Core 1.0.28, identical to the copy in Redeploy 1.1.4). Post it only together with the 0.8.0 package. Keep it short: lists and test details belong in the repository, this text links to them. -->
+<!-- ArenaMode description draft of 0.8.1 (Redeploy.Core 1.0.28, identical to the copy in Redeploy 1.1.4). Post it only together with the 0.8.1 package. Keep it short: lists and test details belong in the repository, this text links to them. -->
 ## {.tabset}
 
 ### Overview
@@ -97,7 +97,7 @@ The complete feature list is in the repository's
   1–4 PitFireTeam companions first if using a squad mode. With PitFireTeam installed, a
   start right after a raid waits for its saving instead of showing the cancel dialog.
 - Over a session Arena manages the memory of worn-gear models itself (Performance >
-  *Release Raid Models*). Changes of 0.8.0:
+  *Release Raid Models*). Changes of 0.8.1:
   [CHANGELOG](https://github.com/maschine34675/ArenaMode/blob/master/CHANGELOG.md).
 
 Default controls:

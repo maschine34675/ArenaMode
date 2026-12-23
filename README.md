@@ -1,11 +1,11 @@
 # ArenaMode
 
-**0.8.0 for SPT 4.1.6** (4.1.7 needs the next release) — fast arena matches against AI, with instant respawns,
+**0.8.1 for SPT 4.1.6 and 4.1.7** — fast arena matches against AI, with instant respawns,
 equipment kits and six modes. Select **ARENA** beside PMC and Scav. Single-player;
 **Fika is not supported**.
 
-[Download](https://github.com/maschine34675/ArenaMode/releases/tag/v0.8.0) ·
-[Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE-0.8.0.md) ·
+[Download](https://github.com/maschine34675/ArenaMode/releases/tag/v0.8.1) ·
+[Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE-0.8.1.md) ·
 [Full feature inventory](docs/FEATURES.md)
 
 ## Modes
@@ -31,7 +31,7 @@ follow your selection; your saved PMC faction stays unchanged.
   Skybridge. It requires your own supported Arena installation. Equator excludes
   PitFireTeam Zombies. Team DM and Domination score/timer monitors need
   ArenaMapPort 0.4.0 or newer; 0.3.0 works without monitors.
-- ArenaMode 0.8.0 is made for **ArenaMapPort 1.0.0**, which adds Fort
+- ArenaMode 0.8.0 and 0.8.1 are made for **ArenaMapPort 1.0.0**, which adds Fort
   (`arena_prison`) and Skybridge (`arena_railwaystation`) to the seven earlier
   maps. With ArenaMapPort 0.7.0 Fort and Skybridge are not offered and everything
   else works as with ArenaMode 0.7.0. With 0.6.0 Block is not offered either, and
@@ -104,11 +104,11 @@ match HUD and session indicators stay within their own Arena contexts.
 ## Install or update
 
 1. Close EFT and SPT. Back up your profile and customized Arena files.
-2. Extract **ArenaMode-0.8.0.zip** into the SPT installation root, merging
+2. Extract **ArenaMode-0.8.1.zip** into the SPT installation root, merging
    `BepInEx/` and `SPT_Runtime/`.
 3. Keep one copy of each Arena DLL and **Redeploy.Core 1.0.28**. This shared
    library is included; the standalone Redeploy mod is optional. Redeploy 1.1.4
-   ships the same Core. ArenaMode 0.8.0 refuses to start with an older Core
+   ships the same Core. ArenaMode 0.8.1 refuses to start with an older Core
    (1.0.27 or older), and you should never replace a newer Core with an older
    copy.
 4. Start SPT and EFT, then select **ARENA**, or use the direct start below.
@@ -228,15 +228,16 @@ modes, all four ported maps, direct entry/return and standalone Redeploy on two
 hosts. It covers representative short scenarios, not every mod combination,
 full Tactical match, Gun Game ladder or long Zombie session.
 
-Before the native check of the 0.8.0 release binaries, the session log archive,
-the server warning for a weapon without a magazine (the check was loaded in 25
-raids and stayed silent) and the shipped 1 to 16 range of the bundle setting had
-not run in the game. No PitFireTeam squad has run on Block, Fort or Skybridge,
+ArenaMode accepts only SPT versions whose server was read for the profile
+protection: 4.1.6 and 4.1.7. On any other version Arena refuses to start a raid
+until a release names it; versions 0.4.0 to 0.8.0 accept 4.1.6 only. A flea offer
+of yours that expires during a match comes back with the next server start
+([review](docs/reviews/SPT-417-NATIVE-REVIEW-20261223.md)). No PitFireTeam squad has run on Block, Fort or Skybridge,
 and Gun Game, Deathmatch above eight and a match played to its result have not
 run on Fort or Skybridge. One EFT crash occurred with the bundle limit at 32 on
 a slower host; the cause was not found, and the setting now ends at 16. What the
 release binaries themselves ran is in the native release check of the
-[release notes](docs/RELEASE-0.8.0.md).
+[release notes](docs/RELEASE-0.8.1.md).
 
 A single native BotFirstAid exception occurred at one round end without a hang;
 its exact cause remains unresolved and it did not recur in the final check.

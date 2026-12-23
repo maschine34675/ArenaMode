@@ -1,6 +1,6 @@
 # Dependencies, integrations and distribution
 
-Whitelist reviewed 2026-12-12 for ArenaMode 0.8.0.
+Whitelist reviewed 2026-12-12 for ArenaMode 0.8.0; 0.8.1 ships the same list.
 The versions below identify the builds reviewed for each integration. Newer versions are attempted
 with a warning and the same mandatory API checks. This is not a blanket
 compatibility guarantee. Loading together does not establish compatibility
@@ -10,17 +10,17 @@ for every feature.
 
 | Component | Requirement |
 |---|---|
-| SPT 4.1.6 or 4.1.7 | Including the BepInEx/client components supplied with SPT. Any other version is refused, because the profile protection is bound to reviewed server versions; 0.4.0 to 0.8.0 accept 4.1.6 only ([review](reviews/SPT-417-NATIVE-REVIEW-20261223.md)). GPU checks used SPT 4.1.6; 4.1.7 was checked on an isolated server, not yet in the game. |
+| SPT 4.1.6 or 4.1.7 | Including the BepInEx/client components supplied with SPT. Any other version is refused, because the profile protection is bound to reviewed server versions; 0.4.0 to 0.8.0 accept 4.1.6 only ([review](reviews/SPT-417-NATIVE-REVIEW-20261223.md)). GPU checks up to 0.8.0 used SPT 4.1.6; 4.1.7 was first checked on an isolated server, and what ran on it in the game is in the native release check of [0.8.1](RELEASE-0.8.1.md). |
 | ArenaMode client and server | Both components and their required data/assets belong in the package. |
-| `maschine-Redeploy.Core.dll` | Direct runtime dependency. ArenaMode 0.8.0 bundles/requires **1.0.28**, shared byte-for-byte with Redeploy 1.1.4 (see below); the driver disables itself with a startup error when Core 1.0.27 or older is installed. Older releases used their own earlier Core versions. Shared optional-mod body replacement protection arrived in 1.0.9. Ship the exact Core built and verified for the Arena package, keeping one copy. This is a library, not the complete Redeploy mod. |
+| `maschine-Redeploy.Core.dll` | Direct runtime dependency. ArenaMode 0.8.1 bundles/requires **1.0.28**, shared byte-for-byte with Redeploy 1.1.4 (see below); the driver disables itself with a startup error when Core 1.0.27 or older is installed. Older releases used their own earlier Core versions. Shared optional-mod body replacement protection arrived in 1.0.9. Ship the exact Core built and verified for the Arena package, keeping one copy. This is a library, not the complete Redeploy mod. |
 
-ArenaMode 0.8.0 stamps **Core 1.0.28**. This includes active
+ArenaMode 0.8.1 stamps **Core 1.0.28**. This includes active
 DynamicMaps 1.3.0 quest/key subscriptions, standalone Advanced Movement 1.0.1
 outgoing movement-state cleanup and WTT Armory 2.0.5 player/Hyperburst rebinding.
 1.0.28 adds Realism Common Lib 0.1.0 controller ownership for FOV Fix 5.0.1 and
 selective Tarkova Cola 4.0.0 body-state cleanup. Standalone and Arena body changes
 passed the [bounded native checks](reports/2026-11/COLA-FOV-NATIVE-20261122.md);
-the published 0.6.0 bundle (Core 1.0.24) is superseded by the 0.7.0 and 0.8.0 bundles (both Core 1.0.28).
+the published 0.6.0 bundle (Core 1.0.24) is superseded by the 0.7.0, 0.8.0 and 0.8.1 bundles (all Core 1.0.28).
 
 The main client declares SPT Core, PFT, SAIN, BigBrain, DynamicMaps, Continuous
 Healing, Continuous Load Ammo and Recoil Rework Legacy as soft load-order dependencies.
@@ -30,7 +30,7 @@ their body-replacement fixes are implemented there for both Arena and standalone
 Redeploy. Published Arena 0.2.1's older bundle does not include these additions.
 Magazine Check Interrupt's floating-panel correction additionally requires
 **Core 1.0.12**; Radar and Simple Crosshair handovers require **Core 1.0.13**.
-The 0.8.0 package requires **Core 1.0.28** (0.7.0 also 1.0.28, 0.6.0 required 1.0.24). Core 1.0.14 added ImpactCue and
+The 0.8.1 package requires **Core 1.0.28** (0.7.0 and 0.8.0 also 1.0.28, 0.6.0 required 1.0.24). Core 1.0.14 added ImpactCue and
 Enemy Markers handovers; 1.0.15 added Quick Cancel, PiP Disabler and the bounded
 Amand camera correction. Core 1.0.16/1.0.17 also support Redeploy's own-Scav
 continuation, and 1.0.18 hands Recoil Rework Legacy and FOV Fix over to that
@@ -48,7 +48,7 @@ are unchanged. Redeploy's `docs/CHANGELOG.md` and its
 Core 1.0.21 to 1.0.23 were never released on their own: ArenaMode 0.6.0 and Redeploy 1.1.3
 were the first releases that carried them. Core 1.0.25 to 1.0.27 were not released on
 their own either; ArenaMode 0.7.0 and Redeploy 1.1.4 are the first releases that carry
-them together with 1.0.28; ArenaMode 0.8.0 ships the same Core. 1.0.25 introduced VisualAssist's
+them together with 1.0.28; ArenaMode 0.8.0 and 0.8.1 ship the same Core. 1.0.25 introduced VisualAssist's
 grenade-preview body handoff. The earlier 0.6.0 package required 1.0.24. Core keeps its independent
 version line; the public Redeploy client/server release is 1.1.4. Keep one copy of the
 shared library.
@@ -404,9 +404,9 @@ the asset notices. Readable documents are under
 `BepInEx/plugins/maschine-ArenaMode/docs/`, with UI provenance under `docs/licenses/ui/`.
 Building from source requires the adjacent public
 [Redeploy repository](https://github.com/maschine34675/Redeploy); its exact source
-revision is recorded in the package manifest. ArenaMode 0.8.0 bundles Core
+revision is recorded in the package manifest. ArenaMode 0.8.1 bundles Core
 1.0.28, identical to the library in Redeploy 1.1.4. See
-[release notes](RELEASE-0.8.0.md) and [native coverage](reports/2026-10/RELEASE-SWEEP-20261029.md).
+[release notes](RELEASE-0.8.1.md) and [native coverage](reports/2026-10/RELEASE-SWEEP-20261029.md).
 
 The 18 previously extracted EFT Arena UI graphics have been replaced in the
 current source by eight generated realistic weapon-category images, six original

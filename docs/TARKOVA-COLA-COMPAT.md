@@ -1,13 +1,13 @@
 # Tarkova Cola compatibility — updated 2026-12-12
 
-The whitelist reviews **4.0.2** on both sides (ArenaMode 0.8.0). It retains the
+The whitelist reviews **4.0.2** on both sides (ArenaMode 0.8.0 and 0.8.1). It retains the
 4.0.0 reward catalog. Redeploy.Core 1.0.28 can still emit its independent
 body-compatibility warning above 4.0.0. Avoid **4.1.3** in Arena pending protection
 of the new Mule Send route and review of transient APEX state across body changes.
 The [release review](reports/2026-12/WHITELIST-FORGE-AUDIT-20261212.md) also
 describes the upstream profile migration on server startup.
 
-ArenaMode 0.7.0 and 0.8.0 include the **4.0.0** reward catalog with the separate 2.2.1
+ArenaMode 0.7.0 to 0.8.1 include the **4.0.0** reward catalog with the separate 2.2.1
 and 3.0.1 catalogs, so old receipts and plans keep their meaning. V4's six added perk
 trees and changed goals are covered; removed synergy state remains intact without
 creating new v4 rewards. Tombstone's deferred item offering is excluded from Arena,

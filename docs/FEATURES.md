@@ -1,6 +1,6 @@
 # ArenaMode — complete feature inventory
 
-Source inventory of **ArenaMode 0.8.0** (2026-12-12; 0.7.0 inventory of 2026-11-22, 0.6.0 inventory of 2026-11-15, Block added 2026-11-21; Fort and Skybridge added 2026-11-29, merged into `master` the same day), including Block, Fort, Skybridge, Chop Shop, Iceberg, the crowd
+Source inventory of **ArenaMode 0.8.1** (2026-12-23, no new features against 0.8.0 of 2026-12-12; 0.7.0 inventory of 2026-11-22, 0.6.0 inventory of 2026-11-15, Block added 2026-11-21; Fort and Skybridge added 2026-11-29, merged into `master` the same day), including Block, Fort, Skybridge, Chop Shop, Iceberg, the crowd
 reactions, Domination, direct session start, profile recovery and the current
 compatibility additions.
 This lists implemented behavior, including smaller changes accumulated during development. It is not

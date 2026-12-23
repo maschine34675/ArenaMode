@@ -41,7 +41,7 @@ Marks in the lists below: *(superseded)* means a newer document replaces this on
 - [Logging levels and developer diagnostics](LOGGING.md)
 - [Zombie recovery, planning and native wave tests](reports/2026-11/GPU-ZOMBIE-FLOW-20261115.md)
 - [Deferred Arena design work](FUTURE-WORK.md)
-- [Forge description, eight tabs (draft of 0.8.0)](FORGE-DESCRIPTION.md)
+- [Forge description, eight tabs (draft of 0.8.1)](FORGE-DESCRIPTION.md)
 
 ### Specifications and contracts
 
@@ -67,6 +67,7 @@ Marks in the lists below: *(superseded)* means a newer document replaces this on
 
 ### Release notes
 
+- [ArenaMode 0.8.1 release notes](RELEASE-0.8.1.md)
 - [ArenaMode 0.8.0 release notes](RELEASE-0.8.0.md)
 - [ArenaMode 0.7.0 release notes](RELEASE-0.7.0.md)
 - [ArenaMode 0.6.0 release notes](RELEASE-0.6.0.md)

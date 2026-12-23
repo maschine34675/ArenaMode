@@ -8,7 +8,14 @@ adapters were subsequently removed or moved to Redeploy.Core, as noted under
 0.2.0. See [Dependencies and compatibility](docs/DEPENDENCIES.md) for the current
 state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
-## Unreleased
+## [0.8.1] - 2026-12-23
+
+ArenaMode 0.8.1 is needed on **SPT 4.1.7**, where no earlier version can start an Arena raid. It also runs on
+SPT 4.1.6. Besides that it corrects rewards that were lost at a time limit and with a PitFireTeam squad. Nothing changes
+in settings, maps or kits, the shared **Core 1.0.28** is the one of 0.7.0 and 0.8.0, and there is no new Redeploy
+release with this one. Where an entry below says what was run in the game, it describes development builds before the
+release; what the release binaries themselves ran is in the native release check of the
+[release notes](docs/RELEASE-0.8.1.md).
 
 - **Arena runs on SPT 4.1.7.** Every version from 0.4.0 to 0.8.0 accepts only SPT 4.1.6: on 4.1.7 no Arena raid can be
   started ("Arena profile protection unavailable") and no rewards are paid. Arena protects your profile by pausing what
@@ -19,7 +26,7 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   match does not count towards SPT's connected time, because the profile goes back to its state before the match. SPT's
   own profile page also no longer believes you are still in a raid after an Arena match. A flea offer of yours that
   expires during a match comes back with the next server start, not at once. SPT 4.1.0 to 4.1.5 are not supported and
-  have not been since 0.4.0; the texts said "4.1.x". Checked on an isolated 4.1.7 server, not in the game.
+  have not been since 0.4.0; the texts said "4.1.x". Checked on an isolated 4.1.7 server before the release.
   [Record](docs/reviews/SPT-417-NATIVE-REVIEW-20261223.md)
 - **A Team Deathmatch that ends on its time limit no longer loses its rewards to a rounding error.** Such a match could
   end without any reward, kills included: depending on the moment the match began, its played time was reported one
@@ -43,7 +50,7 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   in the log). Such a death is now treated the way the mode treated it: it no longer counts once the match or round is
   decided by the clock, and in Tactical with a squad it counts as a death when the survivors are compared. This is rare
   (the death has to fall into one frame) and was found in the code, not in a report. A 0.8.0 server accepts it. Checked
-  offline; not run in the game. [Record](docs/reports/2026-12/TIME-LIMIT-DEATH-REWARD-20261218.md)
+  offline. [Record](docs/reports/2026-12/TIME-LIMIT-DEATH-REWARD-20261218.md)
 - **Tactical with a PitFireTeam squad now pays its rewards when the followers fight.** The first kill or death of a
   follower made the whole match unpaid, your own kills included; the rewards menu then read "Last Arena match: no
   rewards (no contest or incomplete combat evidence)." The reward record listed a follower as a friend at the start of
@@ -52,14 +59,14 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   point off a round won by the squad pays its bonus, also when a follower finishes it. Kills by followers still pay
   nothing. Solo Tactical and Zombies with a squad were not affected. Matches already played are not paid afterwards. A
   0.8.0 server accepts it. Found in the code and confirmed with the recorded results of eight test matches; checked
-  offline, not run in the game.
+  offline before the release.
   [Record](docs/reports/2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md)
 - **A Domination match that ends on its time limit shows the full time.** Depending on the moment the match began, the
   result panel and the time on the score line could show one second less than the limit (`09:59` for 10 minutes): the
   result time was read back from a rounded clock stamp, the same rounding as in the Team Deathmatch entry above. It is
   now exactly the limit after such an end, the match clock never reads above the limit while the match is live, and a
   match that ends on its point limit keeps the time it was reached at. Display only: Domination pays by kills, and no
-  reward depended on the result time. Checked offline; not run in the game.
+  reward depended on the result time. Checked offline before the release.
 - **The ArenaMode launcher shows the ArenaMode emblem** as its file icon in Windows and in the title bar of the profile
   picker, instead of the default program icon.
 

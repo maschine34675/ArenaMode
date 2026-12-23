@@ -156,7 +156,7 @@ liegen seit dem 12.11. in den Teamtaschen; ArenaMode deaktiviert die Extraktion,
 
 Block (ArenaMapPort-ID `arena_yard`, Arenas eigener Name; mit dem Customs-Areal Yard hat die Karte nichts zu tun)
 braucht einen ArenaMapPort-Build, der diese Karte mitbringt. Das ist ArenaMapPort 0.7.0 (22.11.2026); ArenaMapPort
-0.6.0 hat kein Block. ArenaMode 0.8.0 ist für ArenaMapPort 1.0.0 gebaut (Block ist seit ArenaMapPort 0.7.0
+0.6.0 hat kein Block. ArenaMode 0.8.0 und 0.8.1 sind für ArenaMapPort 1.0.0 gebaut (Block ist seit ArenaMapPort 0.7.0
 enthalten, ebenso in 1.0.0); ArenaMode erkennt die Karte nur an der
 vorhandenen, aktivierten Location, nie an der Version. Ohne einen solchen Build wird die Karte nicht angeboten, alles
 andere läuft mit 0.6.0 wie mit ArenaMode 0.6.0. Alle Modi sind freigegeben, auch Tactical und
