@@ -84,7 +84,7 @@ Ran on the GPU test host SPT-GPU-2 (SPT 4.1.7) with these exact binaries, Redepl
 - A Deathmatch on Factory started, which 0.8.0 refuses on 4.1.7; death and respawn worked.
 - Domination and Team Deathmatch on Factory ran to a time limit of 120 s. Both report the full time, and
   the won Team Deathmatch paid 11,000 RUB and 1,100 XP after the next server start.
-- Two Tactical matches on Factory with two PitFireTeam followers. In the first a follower scored four
+- Two Tactical matches on Factory with two PitFireTeam followers. In the first the followers scored four
   kills and the server still accepted the match; without an own kill it paid nothing, as intended. In the
   second three own kills in a lost match paid 3,000 RUB and 300 XP.
 - A separate Arena session was entered and left through the 0.8.1 helper, with a Team Deathmatch on
@@ -92,11 +92,13 @@ Ran on the GPU test host SPT-GPU-2 (SPT 4.1.7) with these exact binaries, Redepl
 - An ordinary Factory raid ran with a Redeploy respawn.
 
 Across the first three Arena matches, the separate session included, the profile file changed in two
-timestamps only. No warning or error from ArenaMode, ArenaMapPort, Redeploy or Core on the client.
+timestamps only. No warning or error from ArenaMode, ArenaMapPort, Redeploy or Core on the client;
+one ArenaMode warning on the server, about a bot's vanilla G36 without a magazine.
 
-Not run in the game: SPT 4.1.6, Zombies, Gun Game, an own kill and a follower's kill in the same match,
-a follower's death, a Tactical round won with a squad, Tactical without the capture point, a death in the
-frame the time runs out, 10v10, Block and Fort, and rewards earned in a separate session. Record:
+Not run in the game: SPT 4.1.6, Zombies, Gun Game, an own kill and a follower's kill in the same
+match, a follower's death, a Tactical round won with a squad, Tactical without the capture point, a
+Deathmatch that ends on its time limit, a death in the frame the time runs out, the new emblem in
+the profile picker, 10v10, Block and Fort, and rewards earned in a separate session. Record:
 [GPU-RELEASE-081-20261223.md](https://github.com/maschine34675/ArenaMode/blob/master/docs/reports/2026-12/GPU-RELEASE-081-20261223.md).
 
 ## Package checks

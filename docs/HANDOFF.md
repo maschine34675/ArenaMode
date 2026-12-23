@@ -13,11 +13,12 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 ## Released and installed
 
 - **Release 0.8.1, 2026-12-23: prepared, not published.** On the owner's "ja, mergen, beide im Spiel testen und
-  Releases vorbereiten". Local tag `v0.8.1` on the build commit `2cd03a96` (version commit `d56753cf`, record commit
-  after it); nothing pushed. ZIP SHA-256 `8499eb1d…026b0385`, in `artifacts\release-081-20261223\package\` of the main
+  Releases vorbereiten". Local tag `v0.8.1` on the build commit `2cd03a96` (version commit `d56753cf`, record commits
+  after it), `release/0.8.1` fast-forwarded into the local `master`; nothing pushed.
+  ZIP SHA-256 `8499eb1d…026b0385`, in `artifacts\release-081-20261223\package\` of the main
   checkout. Gate: full register with `-NoCache` on `d56753cf`, 188 of 188; delta on the build commit passed. Native on
   SPT 4.1.7: [GPU-RELEASE-081-20261223](reports/2026-12/GPU-RELEASE-081-20261223.md). Installed on the development
-  machine and the GPU hosts.
+  machine and SPT-GPU-2; the second test host was not reachable.
   - Open, all after the owner's go: VirusTotal scan and its table in `docs/RELEASE-0.8.1.md`, the push of `master` and
     the tag, the GitHub release; the Forge upload is the owner's.
   - Seen in the run, not changed: the default whitelist lists ArenaMapPort 1.0.0 as reviewed while 1.0.1 is installed
