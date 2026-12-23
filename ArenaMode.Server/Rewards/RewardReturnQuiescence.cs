@@ -2,8 +2,10 @@ using System.Reflection;
 using HarmonyLib;
 using Microsoft.AspNetCore.Http;
 using SPTarkov.Server.Core.DI;
+using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Servers;
 using SPTarkov.Server.Core.Services.Hosted;
+using SPTarkov.Server.Core.Services.Profile;
 
 namespace ArenaMode.Server.Rewards;
 
@@ -150,7 +152,7 @@ internal static class RewardReturnQuiescence
         string stage = "native-version";
         try
         {
-            if (typeof(HttpServer).Assembly.GetName().Version != new Version(4, 1, 6, 0))
+            if (!ReviewedNativeVersions.Contains(typeof(HttpServer).Assembly.GetName().Version))
                 throw new NotSupportedException();
             stage = "http-contract";
             var target = typeof(HttpServer).GetMethod(nameof(HttpServer.HandleRequestAsync), BindingFlags.Public | BindingFlags.Instance,
@@ -161,6 +163,8 @@ internal static class RewardReturnQuiescence
                 null, [typeof(CancellationToken)], null);
             if (execute?.ReturnType != typeof(Task)) throw new MissingMethodException();
             _ = ResolveComponentField(typeof(SPTStartupHostedService));
+            stage = "keepalive-contract";
+            var keepAlive = ResolveKeepAliveWriter(typeof(ProfileActivityService), typeof(HttpServer).Assembly.GetName().Version);
             stage = "update-patch";
             // The actual Harmony build cannot rewrite this native MoveNext exception region.
             // Patch its small async ENTRY instead, before it starts the native dispatcher.
@@ -170,6 +174,8 @@ internal static class RewardReturnQuiescence
                 prefix: new HarmonyMethod(typeof(RewardReturnQuiescence), nameof(Prefix)),
                 postfix: new HarmonyMethod(typeof(RewardReturnQuiescence), nameof(Postfix)),
                 finalizer: new HarmonyMethod(typeof(RewardReturnQuiescence), nameof(Finalizer)));
+            stage = "keepalive-patch";
+            if (keepAlive is not null) PatchKeepAlive(harmony, keepAlive);
             _dispatcherInstalled = true;
             ArenaContext.Logger?.Debug("[ArenaMode] Automatic reward return: waiting for native callback registration.");
             return true;
@@ -217,6 +223,21 @@ internal static class RewardReturnQuiescence
             .Where(field => field.FieldType == typeof(IEnumerable<IOnUpdate>)).ToArray();
         if (fields.Length != 1) throw new MissingFieldException();
         return fields[0];
+    }
+
+    /// <summary>
+    /// Since 4.1.7 every client keepalive adds the connected seconds to the live profile (info.totalInGame), on the
+    /// request path and therefore outside the update callbacks. Between the restore of an Arena raid's profile and the
+    /// comparison with the saved file that one write would make the two differ for good: every retry saves the same
+    /// restored profile again and compares it with the same detached witness. It is a background profile writer like
+    /// the update callbacks and takes the same gate. 4.1.6 has no such method and wrote nothing here.
+    /// </summary>
+    internal static MethodInfo? ResolveKeepAliveWriter(Type activity, Version? version)
+    {
+        var writer = activity.GetMethod("AddKeepAlive", BindingFlags.Public | BindingFlags.Instance, null, [typeof(MongoId)], null);
+        if (writer is null)
+            return version < new Version(4, 1, 7, 0) ? null : throw new MissingMethodException();
+        return writer.ReturnType == typeof(void) && !writer.IsAbstract ? writer : throw new MissingMethodException();
     }
 
     internal static IOnUpdate[] ReadComponents(FieldInfo field, object dispatcher)
@@ -275,6 +296,29 @@ internal static class RewardReturnQuiescence
         if (lease is not null) return true;
         result = Task.FromResult(false);
         return false;
+    }
+
+    internal static void PatchKeepAlive(Harmony harmony, MethodInfo writer) => harmony.Patch(writer,
+        prefix: new HarmonyMethod(typeof(RewardReturnQuiescence), nameof(KeepAlivePrefix)),
+        finalizer: new HarmonyMethod(typeof(RewardReturnQuiescence), nameof(KeepAliveFinalizer)));
+
+    private static bool KeepAlivePrefix(out IDisposable? __state)
+    {
+        __state = null;
+        return !Enabled || TryEnterKeepAlive(Updates, out __state);
+    }
+
+    // One skipped keepalive loses no time: SPT adds the whole gap with the next one (they come every 140 s, gaps count
+    // up to 300 s). After two in a row, when a raid end keeps failing, SPT drops that gap. The connected time of the
+    // match itself is not kept either way: the restore brings back the value from when the raid was armed.
+    internal static bool TryEnterKeepAlive(RewardReturnRequestGate gate, out IDisposable? lease)
+        => (lease = gate.TryEnter()) is not null;
+
+    // The native method is synchronous, so its lease ends here on every way out.
+    private static Exception? KeepAliveFinalizer(Exception? __exception, IDisposable? __state)
+    {
+        __state?.Dispose();
+        return __exception;
     }
 
     private static void UpdatePostfix(ref Task<bool> __result, IDisposable? __state)

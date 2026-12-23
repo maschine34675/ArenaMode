@@ -130,7 +130,7 @@ internal static class RewardStartupFiles
             throw new RewardDataException("profile-not-confirmed-clean");
     }
 
-    // SPT 4.1.6 CreateProfileService uses new Inraid(), serialized as {}.
+    // SPT 4.1.6 and 4.1.7 CreateProfileService uses new Inraid(), serialized as {}.
     // Its load router only supplies "none"/"none" when the whole object was
     // absent. Both native idle forms are valid; a non-idle member still refuses
     // settlement. This shape check never replaces snapshot/run recovery proof.

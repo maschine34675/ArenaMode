@@ -62,7 +62,7 @@ the server. All units below use the same GUID on both sides.
 
 | Tier | GUID | Client | Server | Reviewed version |
 |---|---|---|---|---|
-| platform (code) | `com.SPT.core`, `com.SPT.custom`, `com.SPT.debugging`, `com.SPT.singleplayer` | yes | - | 4.1.6 |
+| platform (code) | `com.SPT.core`, `com.SPT.custom`, `com.SPT.debugging`, `com.SPT.singleplayer` | yes | - | 4.1.7 (4.1.6 gets no version note either; the policy hash carries 4.1.7) |
 | platform (code) | `com.bepis.bepinex.configurationmanager` | yes | - | any |
 | platform (code) | every GUID starting with `com.fika.` | yes | - | never filtered |
 | arena (code) | `com.maschine.ArenaMode` | yes | yes | this build |

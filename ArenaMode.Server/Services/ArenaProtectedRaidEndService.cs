@@ -1,3 +1,4 @@
+using System.Reflection;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Common;
@@ -27,6 +28,7 @@ public sealed class ArenaProtectedRaidEndService(
     MatchBotDetailsCacheService matchBotDetailsCacheService,
     RagfairConfig ragfairConfig,
     HideoutConfig hideoutConfig,
+    ProfileActivityService profileActivity,
     ArenaSessionService sessions,
     ProfileSnapshotService snapshots,
     JsonUtil json,
@@ -81,7 +83,7 @@ public sealed class ArenaProtectedRaidEndService(
             {
                 // Background callbacks are drained before the actual swap,
                 // including when the out-of-raid update interval is restored.
-                ResetNonProfileLifecycle();
+                ResetNonProfileLifecycle(sessionId);
                 await SaveRestoredProfileAsync(sessionId, "raid-end", transactionTimeout.Token);
                 await backupService.InitializeAsync(transactionTimeout.Token);
 
@@ -119,12 +121,28 @@ public sealed class ArenaProtectedRaidEndService(
     /// faults. The token-bound failed-start route uses the same cleanup as a
     /// completed Arena end before it releases the protected session.
     /// </summary>
-    public void ResetNonProfileLifecycle()
+    public void ResetNonProfileLifecycle(MongoId sessionId)
     {
         botLootCacheService.ClearCache();
         matchBotDetailsCacheService.ClearCache();
         ragfairConfig.RunIntervalSeconds = ragfairConfig.RunIntervalValues.OutOfRaid;
         hideoutConfig.RunIntervalSeconds = hideoutConfig.RunIntervalValues.OutOfRaid;
+        ClearInRaidFlag(profileActivity, sessionId);
+    }
+
+    // Since 4.1.7 the native start flags the profile as in a raid and the native end, which Arena replaces, clears it.
+    // Only SPT's profile editor reads the flag: left set, it refuses to push edits to the running game. In memory only,
+    // so a missing or failing method is no reason to fail a raid end. The referenced 4.1.0 package does not have it.
+    private static readonly MethodInfo? SetInRaid = typeof(ProfileActivityService)
+        .GetMethod("SetInRaid", BindingFlags.Public | BindingFlags.Instance, null, [typeof(MongoId), typeof(bool)], null);
+
+    internal static void ClearInRaidFlag(ProfileActivityService activity, MongoId sessionId)
+    {
+        try { SetInRaid?.Invoke(activity, [sessionId, false]); }
+        catch (Exception exception)
+        {
+            ArenaContext.Logger?.Debug($"[ArenaMode] SPT's in-raid flag was not cleared ({exception.GetType().Name}).");
+        }
     }
 
     public async Task PersistRestoredProfileAfterFailedStartAsync(MongoId sessionId)
@@ -133,7 +151,7 @@ public sealed class ArenaProtectedRaidEndService(
             ProtectedEndTimeout);
         await RestoreAndPersistAsync(sessionId, async () =>
         {
-            ResetNonProfileLifecycle();
+            ResetNonProfileLifecycle(sessionId);
             await SaveRestoredProfileAsync(sessionId, "failed-start", transactionTimeout.Token);
             ArenaRewardLifecycle.Persisted(sessionId, string.Empty, recoveryOnly: true);
             snapshots.CompleteRestoredPersistence(sessionId);

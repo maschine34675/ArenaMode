@@ -436,7 +436,8 @@ namespace ArenaMode.Shared.Session
                 if (direct[i] != null)
                 {
                     string reviewed = direct[i].ReviewedVersion(side);
-                    if (!string.IsNullOrEmpty(reviewed) && ArenaWhitelistPolicy.VersionDiffers(unit.Version, reviewed))
+                    if (!string.IsNullOrEmpty(reviewed) && ArenaWhitelistPolicy.VersionDiffers(unit.Version, reviewed)
+                        && !(direct[i].Tier == ArenaWhitelistTier.Platform && ArenaSessionContract.IsReviewedSptVersion(unit.Version)))
                     {
                         string warning = unit.DisplayName + ": version " + DescribeVersion(unit.Version)
                             + " differs from reviewed " + reviewed;

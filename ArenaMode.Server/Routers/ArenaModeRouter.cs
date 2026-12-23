@@ -369,7 +369,7 @@ public sealed class ArenaModeRouter : StaticRouter
                 if (ArenaContext.ProtectedRaidEnd == null)
                     throw new InvalidOperationException(
                         "ordinary lifecycle cleanup service is unavailable");
-                ArenaContext.ProtectedRaidEnd.ResetNonProfileLifecycle();
+                ArenaContext.ProtectedRaidEnd.ResetNonProfileLifecycle(sessionId);
             }
             catch (Exception ex)
             {

@@ -254,7 +254,7 @@ internal static class RewardResultValidator
     {
         if (value is null || value.Length > 192 || !ArenaMode.Shared.Protocol.HasNativeEndIdentity(value, armToken)) return false;
         var prefix = value[..^(ArenaMode.Shared.Protocol.NativeEndIdentitySeparator.Length + armToken.Length)];
-        // Installed SPT 4.1.6 uses "location.PlayerSide unixTimestamp". The
+        // Installed SPT 4.1.6 and 4.1.7 use "location.PlayerSide unixTimestamp". The
         // space before its decimal timestamp is native, not an Arena delimiter.
         return prefix.Length <= 128 && Regex.IsMatch(prefix, "\\A[A-Za-z0-9_.:-]+(?: [0-9]{1,19})?\\z");
     }

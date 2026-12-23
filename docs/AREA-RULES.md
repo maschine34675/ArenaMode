@@ -162,6 +162,9 @@ save plus full disk/RAM readback (through the captured write pipeline when anoth
 see above), exact process exit and no forced normal-server kill.
 A failed final save retains the quiesced process/RAM for an explicit retry; never
 resume native StartAsync, clear native save hashes or replace its live profiles.
+Every native writer on a live profile must be behind the update or request gate, also one on the request path:
+SPT 4.1.7's keepalive is (docs/reviews/SPT-417-NATIVE-REVIEW-20261223.md). `ReviewedNativeVersions` is the one
+list of admitted server versions; a version outside it refuses Arena raids, not only rewards.
 
 ### From the handoff (snapshot of 2026-10-29)
 
@@ -171,7 +174,7 @@ Native save/readback and request/update quiescence precede shutdown; failures
 preserve live RAM. Legacy schema 1/2 retain the older live-server fallback only
 when no offline capability was issued. New
 startup allocations preserve intervening normal progress; existing allocations
-and payment history must never be reset/rebased. Native SPT 4.1.6 idle
+and payment history must never be reset/rebased. Native SPT 4.1.6 and 4.1.7 idle
 `inraid: {}` and the space before its raid timestamp are intentional formats.
 
 *(handoff lines 341-346)*

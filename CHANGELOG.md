@@ -10,6 +10,17 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
 ## Unreleased
 
+- **Arena runs on SPT 4.1.7.** Every version from 0.4.0 to 0.8.0 accepts only SPT 4.1.6: on 4.1.7 no Arena raid can be
+  started ("Arena profile protection unavailable") and no rewards are paid. Arena protects your profile by pausing what
+  SPT writes in the background, and it does that only on server versions that were read for it. 4.1.7 was compared with
+  4.1.6 and is admitted now. One thing had to be added for it: since 4.1.7 SPT writes your connected time into the
+  profile every few minutes. If that had happened in the moment Arena saves the restored profile, the end of the raid
+  would have hung until the server was restarted. That write now waits for the next time. The time you spend in an Arena
+  match does not count towards SPT's connected time, because the profile goes back to its state before the match. SPT's
+  own profile page also no longer believes you are still in a raid after an Arena match. A flea offer of yours that
+  expires during a match comes back with the next server start, not at once. SPT 4.1.0 to 4.1.5 are not supported and
+  have not been since 0.4.0; the texts said "4.1.x". Checked on an isolated 4.1.7 server, not in the game.
+  [Record](docs/reviews/SPT-417-NATIVE-REVIEW-20261223.md)
 - **A Team Deathmatch that ends on its time limit no longer loses its rewards to a rounding error.** Such a match could
   end without any reward, kills included: depending on the moment the match began, its played time was reported one
   millisecond short of the limit, and the server did not take the round as finished. The only signs were "No reward for

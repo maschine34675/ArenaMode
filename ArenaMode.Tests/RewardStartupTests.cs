@@ -306,7 +306,12 @@ public sealed class RewardStartupTests
             new(typeof(ArenaRewardStartup), typeof(IOnLoad), 0),
             new(typeof(Watermark), typeof(IOnLoad), 0)
         };
-        Assert.Null(ArenaRewardStartup.GetAdmissionFailure(new(4, 1, 6, 0), "SPT.Server", f.Root, f.Root, 0, callbacks, false));
+        foreach (var reviewed in new Version[] { new(4, 1, 6, 0), new(4, 1, 7, 0) })
+            Assert.Null(ArenaRewardStartup.GetAdmissionFailure(reviewed, "SPT.Server", f.Root, f.Root, 0, callbacks, false));
+        // A neighbour of a reviewed version is not reviewed: neither the next hotfix nor another revision or a missing version.
+        foreach (var unknown in new Version?[] { new(4, 1, 5, 0), new(4, 1, 8, 0), new(4, 1, 7, 1), new(4, 1, 7), null })
+            Assert.Equal("unreviewed-native-startup-version",
+                ArenaRewardStartup.GetAdmissionFailure(unknown, "SPT.Server", f.Root, f.Root, 0, callbacks, false));
         if (mutation == "early-callback") callbacks.Insert(0, new(typeof(RewardStartupTests), typeof(IOnLoad), 0));
         if (mutation == "unlisted") callbacks.RemoveAt(0);
         var failure = ArenaRewardStartup.GetAdmissionFailure(mutation == "native-version" ? new(4, 2, 0, 0) : new(4, 1, 6, 0),

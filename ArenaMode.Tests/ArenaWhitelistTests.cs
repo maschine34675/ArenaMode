@@ -673,7 +673,7 @@ public sealed class ArenaWhitelistTests
         {
             Assert.True(policy.IsAllowedPlugin(guid), guid);
             Assert.False(policy.IsAllowedServerMod(guid), guid + " is a client plugin, not a server mod");
-            Assert.Equal("4.1.6", policy.ReviewedVersion(guid, ArenaWhitelistSide.Client));
+            Assert.Equal("4.1.7", policy.ReviewedVersion(guid, ArenaWhitelistSide.Client));
         }
 
         Assert.True(policy.IsAllowedPlugin("com.bepis.bepinex.configurationmanager"));
@@ -814,7 +814,7 @@ public sealed class ArenaWhitelistTests
             }
             """);
 
-        Assert.Equal("4.1.6", policy.ReviewedVersion("com.SPT.core", ArenaWhitelistSide.Client));
+        Assert.Equal("4.1.7", policy.ReviewedVersion("com.SPT.core", ArenaWhitelistSide.Client));
         Assert.Null(policy.ReviewedVersion("com.maschine.ArenaMode", ArenaWhitelistSide.Server));
         Assert.Equal(ArenaWhitelistTier.Platform, policy.FindPatcher("spt-prepatch.dll")!.Tier);
         Assert.Null(policy.ReviewedVersion("com.fika.core", ArenaWhitelistSide.Client));
@@ -1461,7 +1461,7 @@ public sealed class ArenaWhitelistTests
         var decision = ArenaWhitelistDecision.Evaluate(policy, ArenaWhitelistSide.Client, new[]
         {
             Unit("me.sol.sain", "SAIN", "4.5.2"),
-            Unit("com.SPT.core", "SPT.Core", "4.1.7"),
+            Unit("com.SPT.core", "SPT.Core", "4.1.8"),
             Unit("com.maschine.UiBridge", "UiBridge", "9.9.9"),                       // reviewed: any
             Unit("com.acidphantasm.progressivebotsystem", "APBS", "0.0.1"),           // client: no reviewed version
         });
@@ -1471,8 +1471,37 @@ public sealed class ArenaWhitelistTests
         Assert.Equal(new[]
         {
             "SAIN: version 4.5.2 differs from reviewed 4.5.1",
-            "SPT.Core: version 4.1.7 differs from reviewed 4.1.6",
+            "SPT.Core: version 4.1.8 differs from reviewed 4.1.7",
         }, decision.Warnings.ToArray());
+    }
+
+    // Every reviewed SPT version is free of a note, not only the newest one, and only for SPT's own units.
+    [Theory]
+    [InlineData("4.1.5", true)]
+    [InlineData("4.1.6", false)]
+    [InlineData("4.1.7", false)]
+    [InlineData("4.1.7.0", false)]
+    [InlineData("4.1.8", true)]
+    [InlineData("", true)]
+    public void EveryReviewedSptVersionIsFreeOfAVersionNote(string installed, bool warns)
+    {
+        var decision = ArenaWhitelistDecision.Evaluate(Load(SmallDefault), ArenaWhitelistSide.Client, new[]
+        {
+            Unit("com.SPT.core", "SPT.Core", installed),
+            Unit("me.sol.sain", "SAIN", "4.1.6"), // an SPT version number on another mod is no reviewed version
+        });
+        Assert.Equal(2, decision.Allowed.Count);
+        Assert.Equal(warns ? 2 : 1, decision.Warnings.Count);
+        Assert.Contains("SAIN: version 4.1.6 differs from reviewed 4.5.1", decision.Warnings);
+        Assert.Equal(warns ? 2 : 1, decision.VersionDifferences.Count);
+    }
+
+    [Fact]
+    public void TheVersionNotesAndTheServerGatesNameTheSameReviewedSptVersions()
+    {
+        Assert.Equal(ArenaSessionContract.SptReviewedVersions,
+            ArenaMode.Server.Rewards.ReviewedNativeVersions.All.Select(version => version.ToString(3)));
+        Assert.Equal(ArenaSessionContract.SptReviewedVersion, ArenaSessionContract.SptReviewedVersions[^1]);
     }
 
     [Theory]
@@ -2850,7 +2879,7 @@ public sealed class ArenaWhitelistTests
         // Same units and the same hash as the default file without the four code-defined entries.
         Assert.Equal(DescribeEntries(baseline.Entries), DescribeEntries(policy.Entries));
         Assert.Equal(baseline.Hash, policy.Hash);
-        Assert.Equal("4.1.6", policy.ReviewedVersion("com.SPT.core", ArenaWhitelistSide.Client));
+        Assert.Equal("4.1.7", policy.ReviewedVersion("com.SPT.core", ArenaWhitelistSide.Client));
         Assert.Equal(ArenaWhitelistTier.Platform, policy.FindPatcher("spt-prepatch.dll")!.Tier);
         Assert.Equal(ArenaWhitelistTier.Platform, policy.FindPlugin("com.fika.headless", ArenaWhitelistSide.Client)!.Tier);
         Assert.False(policy.IsAllowedServerMod("com.SPT.core"));
@@ -3215,8 +3244,8 @@ public sealed class ArenaWhitelistTests
         // The user's denied names are canonical-text lines in a whitelist as well. Both values were cross-checked with an
         // independent FNV-1a implementation of the documented text (the same one that reproduces the pins above). Same
         // rule: change them only on purpose, together with the spec.
-        Assert.Equal("493905767f8ef4eb", Load(EmptyDefault, """{ "schema": 1, "deny": [ "com.example.bad", "Bad.dll" ] }""").Hash);
-        Assert.Equal("6ee0d57aa28ee15f", Load(WithDefaultDeny(EmptyDefault, "com.example.bad", "Bad.dll"),
+        Assert.Equal("e86b588433aa4d8b", Load(EmptyDefault, """{ "schema": 1, "deny": [ "com.example.bad", "Bad.dll" ] }""").Hash);
+        Assert.Equal("81488508540527ff", Load(WithDefaultDeny(EmptyDefault, "com.example.bad", "Bad.dll"),
             """{ "schema": 1, "deny": [ "com.example.other" ] }""").Hash);
     }
 
@@ -3244,7 +3273,7 @@ public sealed class ArenaWhitelistTests
         // Platform and Arena units are part of the hash. Change them, or the canonical text, and
         // the client, the helper and the arena server stop agreeing across builds: update this
         // value only on purpose, together with the spec.
-        Assert.Equal("3755e0db97983440", Load(EmptyDefault).Hash);
+        Assert.Equal("3755b526155ade00", Load(EmptyDefault).Hash);
     }
 
     [Fact]
@@ -3252,8 +3281,8 @@ public sealed class ArenaWhitelistTests
     {
         // The unlisted line and the denied lines are part of the canonical text. Same rule as the
         // pinned whitelist hash above: change this value only on purpose, together with the spec.
-        Assert.Equal("d909483c706fa307", Load(EmptyDefault, """{ "schema": 1, "unlisted": "allow" }""").Hash);
-        Assert.Equal("660edbd88b08c0e4", Load(EmptyDefault, """{ "schema": 1, "unlisted": "allow", "deny": [ "com.example.bad", "Bad.dll" ] }""").Hash);
+        Assert.Equal("44b06d9f475292c7", Load(EmptyDefault, """{ "schema": 1, "unlisted": "allow" }""").Hash);
+        Assert.Equal("c79c37b4b90e5b84", Load(EmptyDefault, """{ "schema": 1, "unlisted": "allow", "deny": [ "com.example.bad", "Bad.dll" ] }""").Hash);
     }
 
     [Fact]
@@ -3263,8 +3292,8 @@ public sealed class ArenaWhitelistTests
         // deny list was introduced: a default file without one hashes exactly as before. These two values were
         // cross-checked with an independent FNV-1a implementation of the documented text. Same rule: change them
         // only on purpose, together with the spec.
-        Assert.Equal("35a98336da50139b", Load(WithDefaultDeny(EmptyDefault, "com.example.bad", "Bad.dll")).Hash);
-        Assert.Equal("691ca16b33aeb510", Load(WithDefaultDeny(EmptyDefault, "com.example.bad", "Bad.dll"),
+        Assert.Equal("47fc88a1f5f0503b", Load(WithDefaultDeny(EmptyDefault, "com.example.bad", "Bad.dll")).Hash);
+        Assert.Equal("65093599e524f6b0", Load(WithDefaultDeny(EmptyDefault, "com.example.bad", "Bad.dll"),
             """{ "schema": 1, "unlisted": "allow", "deny": [ "com.example.other" ] }""").Hash);
     }
 

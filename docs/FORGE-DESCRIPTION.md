@@ -82,7 +82,7 @@ The complete feature list is in the repository's
 
 ### Setup and controls
 
-- Requires **SPT 4.1.x** (tested on 4.1.6).
+- Requires **SPT 4.1.6 or 4.1.7**. On any other SPT version Arena refuses to start a raid.
 - Close the game and server, then extract the release into the SPT folder containing
   `EscapeFromTarkov.exe`, keeping its directory structure. Client and server are both
   required: the client lands in `BepInEx/plugins/maschine-ArenaMode/` (its session gate in

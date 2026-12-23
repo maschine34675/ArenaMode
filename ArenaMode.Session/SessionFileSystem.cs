@@ -1107,7 +1107,8 @@ namespace ArenaMode.SessionHelper
             // copy switches SPT's own clean-up on (with removeInvalidTradersFromProfile): it deletes those records from the
             // disposable profile copy, which is discarded with the session. Every file the loader reads as the core config is
             // handled; a runtime without one is left as it is, and one without a fixes object fails the build (SPT would not
-            // start on it either).
+            // start on it either). SPT 4.1.7 ignores both members: it sets such content aside in the profile instead
+            // (disabledModdedContent) and no longer marks the profile invalid. They stay for 4.1.6.
             foreach (string configFile in configFiles)
             {
                 string configName = Path.GetFileName(configFile);

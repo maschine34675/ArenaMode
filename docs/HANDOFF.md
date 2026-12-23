@@ -12,6 +12,19 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Development, 2026-12-23: SPT 4.1.7 admitted. Branch `fix/spt-417-reviewed` from `master` `da2377c1`, worktree
+  `D:\SPT41\Development\ArenaMode-spt417`; nothing installed, not run in the game.** The owner's "ja, fang mit der
+  ArenaMode-Sperre an". Record: [SPT-417-NATIVE-REVIEW-20261223.md](reviews/SPT-417-NATIVE-REVIEW-20261223.md).
+  - What: 0.4.0 to 0.8.0 refuse every Arena raid on 4.1.7, not only the rewards, and the owner's installation is on 4.1.7.
+    `ReviewedNativeVersions` lists 4.1.6.0 and 4.1.7.0 for all three gates; 4.1.7's keepalive writer takes the update
+    gate; SPT's in-raid flag is cleared after an Arena raid; the texts no longer promise "4.1.x".
+  - Checked: unit tests, an isolated 4.1.7 server (130 raid ends in a row under constant keepalives; without the new
+    gate the 17th wedged for good), two independent reviews, `Run-ArenaVerification.ps1 -ChangedSince master` (74 of 74 steps).
+  - A fresh worktree lacks the ignored inputs `artifacts/optional-mod-releases`, `artifacts/pft-installed` and
+    `artifacts/pft-100-contracts`; without them SvmCompatChecks and AirPitChecks/NegativeControls fail. Copy them from
+    the main checkout first.
+  - Open: (1) the native cycle on 4.1.7 and a release. (2) The next SPT version switches Arena off again until it is
+    listed; whether the protection may instead accept a newer 4.1.x whose contracts still match is the owner's decision.
 - **Development, 2026-12-18: Tactical with a PitFireTeam squad keeps its rewards when a follower kills or dies. Merged
   into `master` (`564bcad0`, from `claude/zealous-merkle-5b111a` `07fdf7df`, on top of `fix/time-limit-death-edge`
   `1efe396a`, the entry below) on the owner's "Ja, lokal mergen"; worktree

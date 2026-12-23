@@ -93,8 +93,22 @@ namespace ArenaMode.Shared.Session
         /// <summary>Every plugin GUID that starts with this is Fika and is never filtered.</summary>
         public const string FikaGuidPrefix = "com.fika.";
 
-        /// <summary>The SPT version the platform units were reviewed with.</summary>
-        public const string SptReviewedVersion = "4.1.6";
+        /// <summary>The newest SPT version the platform units were reviewed with; a version note names this one.</summary>
+        public const string SptReviewedVersion = "4.1.7";
+
+        /// <summary>
+        /// Every SPT version the platform units were reviewed with: none of them gets a version note. The server's own
+        /// gates have their own list (<c>ReviewedNativeVersions</c>); a test keeps the two equal.
+        /// </summary>
+        public static readonly IReadOnlyList<string> SptReviewedVersions = Array.AsReadOnly(new[] { "4.1.6", SptReviewedVersion });
+
+        /// <summary>True for an installed SPT version of <see cref="SptReviewedVersions"/>, compared as the version notes compare.</summary>
+        public static bool IsReviewedSptVersion(string installed)
+        {
+            foreach (string reviewed in SptReviewedVersions)
+                if (!ArenaWhitelistPolicy.VersionDiffers(installed, reviewed)) return true;
+            return false;
+        }
 
         /// <summary>SPT's own client plugins (platform tier, client only).</summary>
         public static readonly IReadOnlyList<string> SptPlatformGuids = Array.AsReadOnly(new[]

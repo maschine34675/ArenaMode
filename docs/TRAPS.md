@@ -205,6 +205,14 @@ that list switched rewards off for every BetterFlea user for as long as 0.3.0 to
 were installed (maschine34675/ArenaMode#1). Verify such claims in the installed IL
 (`ilspycmd -t <Type> <dll>`), not in the reference source.
 
+**Server: an SPT version pin on the profile protection is a pin on the whole mod.** The gates of
+`RewardReturnQuiescence` began as reward plumbing and later became a condition of the protected raid
+end, and their exact comparison with 4.1.6.0 then refused every Arena raid on 4.1.7. A new SPT version
+needs the review in docs/reviews/SPT-417-NATIVE-REVIEW-20261223.md before it is listed. Look for new writers on the
+live profile outside `IOnUpdate`: 4.1.7's keepalive was one, and a single write between the restore and
+the readback leaves the raid end failing on every retry. Read versions from the installed assemblies;
+the NuGet packages of 4.1.7 say 4.1.5.0.
+
 **The session helper parses the lease with a fixed member count.** `ArenaMode.Session`
 (`HelperOfflineSession.ParseLease`, `Parse(bytes, 17)`) refuses a lease with an added
 member, and the dialog it then shows says "Arena is waiting for SPT to finish saving",
