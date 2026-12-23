@@ -78,8 +78,35 @@ apply to both versions.
 
 ## Native release check
 
-Pending.
+Ran on the GPU test host SPT-GPU-2 (SPT 4.1.7) with these exact binaries, Redeploy 1.1.4, PitFireTeam
+1.1.4 and ArenaMapPort 1.0.1:
+
+- A Deathmatch on Factory started, which 0.8.0 refuses on 4.1.7; death and respawn worked.
+- Domination and Team Deathmatch on Factory ran to a time limit of 120 s. Both report the full time, and
+  the won Team Deathmatch paid 11,000 RUB and 1,100 XP after the next server start.
+- Two Tactical matches on Factory with two PitFireTeam followers. In the first a follower scored four
+  kills and the server still accepted the match; without an own kill it paid nothing, as intended. In the
+  second three own kills in a lost match paid 3,000 RUB and 300 XP.
+- A separate Arena session was entered and left through the 0.8.1 helper, with a Team Deathmatch on
+  Skybridge in it.
+- An ordinary Factory raid ran with a Redeploy respawn.
+
+Across the first three Arena matches, the separate session included, the profile file changed in two
+timestamps only. No warning or error from ArenaMode, ArenaMapPort, Redeploy or Core on the client.
+
+Not run in the game: SPT 4.1.6, Zombies, Gun Game, an own kill and a follower's kill in the same match,
+a follower's death, a Tactical round won with a squad, Tactical without the capture point, a death in the
+frame the time runs out, 10v10, Block and Fort, and rewards earned in a separate session. Record:
+[GPU-RELEASE-081-20261223.md](https://github.com/maschine34675/ArenaMode/blob/master/docs/reports/2026-12/GPU-RELEASE-081-20261223.md).
 
 ## Package checks
 
-Pending.
+Built from `2cd03a96c8f07ac0e580801cf14c5e71a5948714`. ZIP SHA-256:
+`8499eb1d90eb43d269abd927d0398239a41abd4a465380561d48e262026b0385` (7,683,231 bytes, 74 files). The
+bundled Core is byte-identical to the one in Redeploy 1.1.4. The package verifier and the PitFireTeam rule
+(no PitFireTeam binary or payload) passed. Tests in the isolated source snapshot: 5,431 passed, four
+skipped because of their environment. The full offline register ran without its cache on the version
+commit `d56753cf`: 188 of 188 steps, the suite among them (5,432 passed, three skipped). The build commit
+on top of it changes documents only.
+
+VirusTotal: pending.

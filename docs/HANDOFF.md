@@ -1,6 +1,6 @@
 # ArenaMode working handoff
 
-Snapshot: 2026-12-12. Read [AGENTS.md](../AGENTS.md) first, then the
+Snapshot: 2026-12-23. Read [AGENTS.md](../AGENTS.md) first, then the
 [area rules](AREA-RULES.md) for what you touch. This is a compact handoff, not a transcript
 and not a live synchronization channel: verify files, commit IDs, installed artifacts and
 logs before treating a recorded result as current; a new session has no access to the
@@ -12,6 +12,16 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
+- **Release 0.8.1, 2026-12-23: prepared, not published.** On the owner's "ja, mergen, beide im Spiel testen und
+  Releases vorbereiten". Local tag `v0.8.1` on the build commit `2cd03a96` (version commit `d56753cf`, record commit
+  after it); nothing pushed. ZIP SHA-256 `8499eb1d…026b0385`, in `artifacts\release-081-20261223\package\` of the main
+  checkout. Gate: full register with `-NoCache` on `d56753cf`, 188 of 188; delta on the build commit passed. Native on
+  SPT 4.1.7: [GPU-RELEASE-081-20261223](reports/2026-12/GPU-RELEASE-081-20261223.md). Installed on the development
+  machine and the GPU hosts.
+  - Open, all after the owner's go: VirusTotal scan and its table in `docs/RELEASE-0.8.1.md`, the push of `master` and
+    the tag, the GitHub release; the Forge upload is the owner's.
+  - Seen in the run, not changed: the default whitelist lists ArenaMapPort 1.0.0 as reviewed while 1.0.1 is installed
+    (advisory note only).
 - **Development, 2026-12-23: the launcher carries the ArenaMode emblem. Merged into `master` from
   `feature/launcher-exe-icon` (`22374a68` of 2026-11-30) on the owner's "auch die noch offene branch
   feature/launcher-exe-icon mergen".** The helper embeds `ArenaMode.Session/Launcher.ico` (16 to 256 pixels, from
@@ -30,7 +40,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - A fresh worktree lacks the ignored inputs `artifacts/optional-mod-releases`, `artifacts/pft-installed` and
     `artifacts/pft-100-contracts`; without them SvmCompatChecks and AirPitChecks/NegativeControls fail. Copy them from
     the main checkout first.
-  - Open: (1) the native cycle on 4.1.7 and a release. (2) The next SPT version switches Arena off again until it is
+  - Open: (1) the release (the native cycle ran, entry above). (2) The next SPT version switches Arena off again until it is
     listed; whether the protection may instead accept a newer 4.1.x whose contracts still match is the owner's decision.
 - **Development, 2026-12-18: Tactical with a PitFireTeam squad keeps its rewards when a follower kills or dies. Merged
   into `master` (`564bcad0`, from `claude/zealous-merkle-5b111a` `07fdf7df`, on top of `fix/time-limit-death-edge`
