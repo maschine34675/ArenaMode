@@ -16,7 +16,7 @@ namespace ArenaMode.Server.Rewards;
 /// Fresh profiles default to rewards ON at this guarded boundary. Existing
 /// choices/history remain authoritative; this is the only profile payout writer.
 /// Priority <see cref="OnLoadOrder.Watermark"/> (0), the earliest slot SPT runs. Its pre-load runner
-/// (ProgramExtensions.RunPreSptLoadCallbacks in the installed 4.1.6 IL) takes the <see cref="IOnLoad"/>
+/// (ProgramExtensions.RunPreSptLoadCallbacks in the installed 4.1.6 IL, unchanged in 4.1.7) takes the <see cref="IOnLoad"/>
 /// containers with a priority from 0 up to, not including, <see cref="OnLoadOrder.GameCallbacks"/> in the
 /// order of the DI list and runs them one after the other; a negative priority never runs. That list is
 /// a stable sort by priority over the registration order (SPT.Server, Reflection, Web, then the mods by
@@ -463,9 +463,10 @@ public sealed class ArenaRewardStartup(
     internal static string? GetAdmissionFailure(Version? version, string? entryName, string root, string applicationRoot,
         int loadedProfiles, IEnumerable<StartupCallback> callbacks, bool conflictingServer)
     {
-        // The early Program callback was verified against installed 4.1.6. Unknown
-        // platform contracts defer rewards; they do not make Arena unavailable.
-        if (version != new Version(4, 1, 6, 0)) return "unreviewed-native-startup-version";
+        // The early Program callback was verified for the listed versions only. An unknown
+        // platform contract defers rewards here; the same list also decides whether Arena
+        // can be armed at all (RewardReturnQuiescence, which guards the protected raid end).
+        if (!ReviewedNativeVersions.Contains(version)) return "unreviewed-native-startup-version";
         if (entryName is not ("SPT.Server" or "SPT.Server.Linux" or "SPT.Server.Mac")) return "not-native-server-startup";
         if (!string.Equals(RewardStartupFiles.Canonical(root), RewardStartupFiles.Canonical(applicationRoot), RewardStartupFiles.PathComparison))
             return "runtime-root-mismatch";
@@ -476,7 +477,7 @@ public sealed class ArenaRewardStartup(
         return null;
     }
 
-    // What SPT 4.1.6's pre-load runner takes from the DI list, in its run order: the IOnLoad contracts with a priority
+    // What the pre-load runner of SPT 4.1.6 and 4.1.7 takes from the DI list, in its run order: the IOnLoad contracts with a priority
     // from Watermark (0) up to, not including, GameCallbacks (200000). Later priorities run in the hosted service after
     // the profiles are loaded, negative ones never (verified in the installed IL; the version gate above keeps it so).
     internal static List<StartupCallback> PreLoadCallbacks(IEnumerable<StartupCallback> callbacks) =>

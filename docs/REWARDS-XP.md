@@ -53,7 +53,7 @@ Old committed receipts are not repriced or given retroactive XP.
 
 ## Native progression
 
-Installed SPT 4.1.6 and EFT 0.16.9.5 were inspected directly. Payout changes only
+Installed SPT 4.1.6 and EFT 0.16.9.5 were inspected directly; 4.1.7 left these paths unchanged. Payout changes only
 `Info.Experience`; it leaves derived Level, trader loyalty and skills untouched.
 During normal login EFT awaits globals and `/client/trading/api/traderSettings`
 before requesting profiles. Native `TraderHelper.GetAllTraders` calls `LevelUp`,

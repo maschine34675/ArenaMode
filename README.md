@@ -1,6 +1,6 @@
 # ArenaMode
 
-**0.8.0 for SPT 4.1.x** — fast arena matches against AI, with instant respawns,
+**0.8.0 for SPT 4.1.6** (4.1.7 needs the next release) — fast arena matches against AI, with instant respawns,
 equipment kits and six modes. Select **ARENA** beside PMC and Scav. Single-player;
 **Fika is not supported**.
 

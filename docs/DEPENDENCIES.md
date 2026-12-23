@@ -10,7 +10,7 @@ for every feature.
 
 | Component | Requirement |
 |---|---|
-| SPT 4.1.x | Including the BepInEx/client components supplied with SPT. Current GPU checks used SPT 4.1.6. |
+| SPT 4.1.6 or 4.1.7 | Including the BepInEx/client components supplied with SPT. Any other version is refused, because the profile protection is bound to reviewed server versions; 0.4.0 to 0.8.0 accept 4.1.6 only ([review](reviews/SPT-417-NATIVE-REVIEW-20261223.md)). GPU checks used SPT 4.1.6; 4.1.7 was checked on an isolated server, not yet in the game. |
 | ArenaMode client and server | Both components and their required data/assets belong in the package. |
 | `maschine-Redeploy.Core.dll` | Direct runtime dependency. ArenaMode 0.8.0 bundles/requires **1.0.28**, shared byte-for-byte with Redeploy 1.1.4 (see below); the driver disables itself with a startup error when Core 1.0.27 or older is installed. Older releases used their own earlier Core versions. Shared optional-mod body replacement protection arrived in 1.0.9. Ship the exact Core built and verified for the Arena package, keeping one copy. This is a library, not the complete Redeploy mod. |
 

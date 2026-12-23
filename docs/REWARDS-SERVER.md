@@ -59,8 +59,10 @@ Installed evidence was checked independently of the reference source:
 - DI 4.1.6: MVID `3d409546-b961-466b-81b0-6343511b2f4f`;
   component registration is ordered by `TypePriority`.
 
-The consumer therefore admits only the reviewed Core assembly version 4.1.6.0.
-Other SPT versions defer rewards; Arena and ordinary raids remain available.
+The consumer therefore admits only reviewed Core assembly versions (`ReviewedNativeVersions`: 4.1.6.0 and, since
+2026-12-23, 4.1.7.0 with unchanged startup order, see [the 4.1.7 review](reviews/SPT-417-NATIVE-REVIEW-20261223.md)).
+Other SPT versions defer rewards. The same list guards the protected raid end, so on such a version Arena raids are
+refused as well; ordinary raids remain available.
 
 ## Admission and concurrency
 

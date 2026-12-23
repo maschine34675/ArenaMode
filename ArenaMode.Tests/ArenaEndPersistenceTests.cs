@@ -1,5 +1,8 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using ArenaMode.Server.Rewards;
 using ArenaMode.Server.Services;
+using HarmonyLib;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Profile;
 using SPTarkov.Server.Core.Servers;
@@ -181,6 +184,150 @@ public sealed class ArenaEndPersistenceTests
         Assert.True(fixture.Snapshots.HasPendingPersistence(Id));
     }
 
+    // SPT 4.1.7: a client keepalive adds connected time to the live profile. Before it shared the update gate, one
+    // keepalive between the restore and the readback failed the raid end, and so did every retry.
+    [Fact]
+    public async Task KeepAliveInsideTheWindowIsSkippedAndCannotWedgeTheRaidEnd()
+    {
+        var old = new ProfileFixture();
+        Assert.True(old.Snapshots.RestoreSnapshot(Id));
+        old.KeepAlive();
+        for (int attempt = 0; attempt < 3; attempt++)
+            Assert.Equal("return-profile-save-not-confirmed",
+                (await Assert.ThrowsAsync<RewardDataException>(() => old.Save())).Message);
+
+        var fixture = new ProfileFixture();
+        var updates = new RewardReturnRequestGate();
+        var window = new ArenaProfilePersistenceWindow(updates);
+        bool Gated()
+        {
+            if (!RewardReturnQuiescence.TryEnterKeepAlive(updates, out var lease)) { Assert.Null(lease); return false; }
+            using (lease) fixture.KeepAlive();
+            return true;
+        }
+        Assert.True(Gated()); // During the raid it counts, on the profile that the restore replaces.
+        await window.RunAsync(Id.ToString(), () => fixture.Snapshots.HasPendingPersistence(Id),
+            () => fixture.Snapshots.RestoreSnapshot(Id), async () =>
+            {
+                Assert.False(Gated());
+                await fixture.Save();
+                fixture.Snapshots.CompleteRestoredPersistence(Id);
+            }, CancellationToken.None);
+        Assert.Equal(fixture.Expected, fixture.Disk);
+        Assert.Equal(0, updates.Active);
+        Assert.True(Gated());
+        Assert.NotEqual(fixture.Expected, fixture.Serialize());
+    }
+
+    [Fact]
+    public async Task RunningKeepAliveDrainsBeforeTheRestore()
+    {
+        var fixture = new ProfileFixture();
+        var updates = new RewardReturnRequestGate();
+        var window = new ArenaProfilePersistenceWindow(updates);
+        Assert.True(RewardReturnQuiescence.TryEnterKeepAlive(updates, out var running));
+        Task end = window.RunAsync(Id.ToString(), () => fixture.Snapshots.HasPendingPersistence(Id),
+            () => fixture.Snapshots.RestoreSnapshot(Id), async () =>
+            {
+                await fixture.Save();
+                fixture.Snapshots.CompleteRestoredPersistence(Id);
+            }, CancellationToken.None);
+        Assert.True(fixture.Snapshots.HasSnapshot(Id));
+        fixture.KeepAlive();
+        running!.Dispose();
+        await end.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(fixture.Expected, fixture.Disk);
+    }
+
+    [Fact]
+    public void TheKeepAliveWriterIsRequiredFrom417OnAndAbsentBefore()
+    {
+        Version before = new(4, 1, 6, 0), since = new(4, 1, 7, 0);
+        Assert.Null(RewardReturnQuiescence.ResolveKeepAliveWriter(typeof(string), before));
+        Assert.Throws<MissingMethodException>(() => RewardReturnQuiescence.ResolveKeepAliveWriter(typeof(string), since));
+        Assert.Throws<MissingMethodException>(() => RewardReturnQuiescence.ResolveKeepAliveWriter(typeof(OtherKeepAlive), since));
+        Assert.Equal(nameof(NativeKeepAlive.AddKeepAlive),
+            RewardReturnQuiescence.ResolveKeepAliveWriter(typeof(NativeKeepAlive), since)!.Name);
+        // The referenced package itself: the writer is taken whenever it is there, whatever version the assembly
+        // reports (the NuGet package of 4.1.7 says 4.1.5.0, the installed server 4.1.7.0).
+        var native = typeof(SPTarkov.Server.Core.Services.Profile.ProfileActivityService);
+        Assert.Equal(native.GetMethod("AddKeepAlive") is not null, RewardReturnQuiescence.ResolveKeepAliveWriter(native, before) is not null);
+    }
+
+    // The wiring itself: the patched native method is skipped while the gate is held, and its lease ends on every way
+    // out. A leaked lease would let no raid end drain again, a missing patch would bring the stuck raid end back.
+    [Fact]
+    public async Task ThePatchedKeepAliveWriterTakesTheUpdateGateAndAlwaysReturnsItsLease()
+    {
+        var enabled = typeof(RewardReturnQuiescence).GetProperty("Enabled", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? before = enabled.GetValue(null);
+        var harmony = new Harmony("tests.keepalive-gate." + Guid.NewGuid().ToString("N"));
+        var native = new CountingKeepAlive();
+        try
+        {
+            RewardReturnQuiescence.PatchKeepAlive(harmony,
+                RewardReturnQuiescence.ResolveKeepAliveWriter(typeof(CountingKeepAlive), new Version(4, 1, 7, 0))!);
+            enabled.SetValue(null, true);
+            native.AddKeepAlive(Id);
+            Assert.Equal((1, 1), (native.Calls, native.LeasesInside));
+            Assert.Equal(0, RewardReturnQuiescence.Updates.Active);
+
+            native.Fail = true;
+            Assert.Throws<IOException>(() => native.AddKeepAlive(Id));
+            Assert.Equal(2, native.Calls);
+            Assert.Equal(0, RewardReturnQuiescence.Updates.Active);
+
+            native.Fail = false;
+            using (await RewardReturnQuiescence.Updates.HoldAndDrainAsync(new CancellationTokenSource(TimeSpan.FromSeconds(5)).Token))
+                native.AddKeepAlive(Id);
+            Assert.Equal(2, native.Calls);
+            native.AddKeepAlive(Id);
+            Assert.Equal(3, native.Calls);
+            Assert.Equal(0, RewardReturnQuiescence.Updates.Active);
+        }
+        finally
+        {
+            enabled.SetValue(null, before);
+            harmony.UnpatchSelf();
+        }
+    }
+
+    // SPT 4.1.7 sets the content of missing mods aside in the profile (disabledModdedContent). An Arena session leaves
+    // mods out on purpose, so its profile copy regularly carries such a block through snapshot, restore and save. With
+    // the referenced 4.1.0 package the members are unknown extension data, with a 4.1.7 package they are the real model.
+    [Fact]
+    public async Task ContentSetAsideForMissingModsSurvivesSnapshotRestoreAndSave()
+    {
+        var fixture = new ProfileFixture("""
+            "disabledModdedContent":{"items":[{"parentId":"444444444444444444444444","slotId":"hideout","rootId":"555555555555555555555555",
+              "items":[{"_id":"555555555555555555555555","_tpl":"666666666666666666666666","upd":{"StackObjectsCount":2,"Repairable":{"Durability":61.5}},
+              "location":{"x":3,"y":7,"r":"Vertical"}}],"storedAt":1793103836,"note":null}],"traders":{"777777777777777777777777":{"standing":-0.25,"unlocked":true}}},
+            """);
+        Assert.Contains("disabledModdedContent", fixture.Expected);
+        Assert.Contains("61.5", fixture.Expected);
+        fixture.Tick();
+        Assert.True(fixture.Snapshots.RestoreSnapshot(Id));
+        await fixture.Save();
+        Assert.True(RewardRuntimeFiles.ExactSameProfile(fixture.Expected, fixture.Disk));
+    }
+
+    private sealed class NativeKeepAlive { public void AddKeepAlive(MongoId sessionId) { } }
+    private sealed class CountingKeepAlive
+    {
+        internal int Calls, LeasesInside;
+        internal bool Fail;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void AddKeepAlive(MongoId sessionId)
+        {
+            Calls++;
+            LeasesInside = RewardReturnQuiescence.Updates.Active;
+            if (Fail) throw new IOException();
+        }
+    }
+
+    private sealed class OtherKeepAlive { public Task AddKeepAlive(MongoId sessionId) => Task.CompletedTask; }
+
     // A profile-write mod (Pack A Punch) strips data on its way to disk. The raid-end readback accepts that only
     // through the captured pipeline: RAM equals the write's input and the write's output equals the disk text.
     [Fact]
@@ -268,12 +415,12 @@ public sealed class ArenaEndPersistenceTests
         internal readonly string Expected;
         internal string Disk = "{}";
 
-        internal ProfileFixture()
+        internal ProfileFixture(string rootMembers = "")
         {
             // Native converter + real PMC/scav nested model: unlike the old
             // id-only fixture this covers the actual hideout timestamp/resources.
-            _saves.AddProfile(_json.Deserialize<SptProfile>("""
-                {"info":{"id":"abcdefabcdefabcdefabcdef"},"characters":{
+            _saves.AddProfile(_json.Deserialize<SptProfile>("{" + rootMembers + """
+                "info":{"id":"abcdefabcdefabcdefabcdef"},"characters":{
                  "pmc":{"_id":"abcdefabcdefabcdefabcdef","Info":{"Experience":12345},
                  "Inventory":{"items":[{"_id":"111111111111111111111111","_tpl":"222222222222222222222222","upd":{"StackObjectsCount":3}}]},
                  "Hideout":{"sptUpdateLastRunTimestamp":1793103836,"Production":{},"Areas":[],
@@ -294,6 +441,8 @@ public sealed class ArenaEndPersistenceTests
             hideout.SptUpdateLastRunTimestamp += 10;
             if (resources) hideout.HideoutCounters!.FuelCounter += 1;
         }
+        // Any persisted member stands in for info.totalInGame, which the referenced 4.1.0 model does not have.
+        internal void KeepAlive() => _saves.GetProfile(Id).CharacterData!.PmcData!.Info!.Experience += 140;
         internal Task Save(bool write = true) => ArenaProtectedRaidEndService.SaveAndConfirmRestoredAsync(Snapshots, Id,
             _ => { if (write) Disk = Serialize(); return Task.CompletedTask; }, p => _json.Serialize(p)!, () => Disk, CancellationToken.None);
     }

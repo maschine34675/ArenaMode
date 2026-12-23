@@ -252,7 +252,7 @@ ArenaMode $version - $packageLabel
 Arena source: $arenaCommit
 Redeploy.Core $coreVersion source: $coreCommit
 
-Requires SPT 4.1.x (native tests have used 4.1.6).
+Requires SPT 4.1.6 or 4.1.7.
 1. Back up the profile and customized Arena config; close the game and server.
 2. When updating an older installation, remove the old flat copies
    BepInEx/plugins/maschine-ArenaMode.Client.dll and

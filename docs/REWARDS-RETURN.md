@@ -65,8 +65,8 @@ history remain the only payout path.
 
 ## Refusal and recovery
 
-- This adapter reviews Windows/native SPT 4.1.6 with a strictly loopback configured
-  listener. Remote/wildcard hosting, mismatched process identity, missing/expired
+- This adapter reviews Windows/native SPT 4.1.6 and 4.1.7 with a strictly loopback configured
+  listener. The keepalive that writes connected time into the live profile since 4.1.7 takes the update gate. Remote/wildcard hosting, mismatched process identity, missing/expired
   capability or unsupported native contracts retain the old queued-payment path.
 - Native ASP.NET web hosting and cookie-authentication key-ring warmup are reviewed
   alongside SPT's update service; the key-ring service has no shutdown work or player

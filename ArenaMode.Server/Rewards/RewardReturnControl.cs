@@ -161,7 +161,7 @@ internal sealed class RewardReturnControl
     internal static RewardReturnProcess? CurrentProcess(string root)
     {
         if (!OperatingSystem.IsWindows() || !RewardReturnQuiescence.Enabled
-            || typeof(SaveServer).Assembly.GetName().Version != new Version(4, 1, 6, 0)
+            || !ReviewedNativeVersions.Contains(typeof(SaveServer).Assembly.GetName().Version)
             || Assembly.GetEntryAssembly()?.GetName().Name != "SPT.Server"
             || !RewardRuntimeFiles.SameRoot(root, AppContext.BaseDirectory)
             || !RewardRuntimeFiles.SameRoot(root, Directory.GetCurrentDirectory())

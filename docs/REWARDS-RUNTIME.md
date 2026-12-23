@@ -589,8 +589,8 @@ an empty journal and verified profile read-back. Existing history is never reset
 to recover a missing file. Ordinary raids and their loaded profile objects do not
 receive a reward-driven replacement.
 
-The startup boundary is verified for SPT **4.1.6**; other native versions defer
-payment and expose the refusal in the menu. Its native idle `inraid: {}` object
+The startup boundary is verified for SPT **4.1.6 and 4.1.7**; other native versions defer
+payment, expose the refusal in the menu and cannot arm an Arena raid. Its native idle `inraid: {}` object
 is accepted, as are null/absent members and the older `none` values. Active values
 and malformed objects remain refused. This is only a profile-shape check; the
 separate positive restoration proof and unresolved-run guards remain mandatory.
