@@ -12,15 +12,21 @@ numbering unchanged, only their links and document paths re-rooted for the new l
 
 ## Released and installed
 
-- **Release 0.8.1, 2026-12-23: prepared, not published.** On the owner's "ja, mergen, beide im Spiel testen und
-  Releases vorbereiten". Local tag `v0.8.1` on the build commit `2cd03a96` (version commit `d56753cf`, record commits
-  after it), `release/0.8.1` fast-forwarded into the local `master`; nothing pushed.
-  ZIP SHA-256 `8499eb1d…026b0385`, in `artifacts\release-081-20261223\package\` of the main
-  checkout. Gate: full register with `-NoCache` on `d56753cf`, 188 of 188; delta on the build commit passed. Native on
-  SPT 4.1.7: [GPU-RELEASE-081-20261223](reports/2026-12/GPU-RELEASE-081-20261223.md). Installed on the development
-  machine and SPT-GPU-2; the second test host was not reachable.
-  - Open, all after the owner's go: VirusTotal scan and its table in `docs/RELEASE-0.8.1.md`, the push of `master` and
-    the tag, the GitHub release; the Forge upload is the owner's.
+- **Release 0.8.1, 2026-12-23: published on GitHub.** On the owner's "ja, go für beide Releases". Tag `v0.8.1` on the
+  build commit `2cd03a96` (version commit `d56753cf`; the record commits `216e7f13` and `1feb1fc8`, the VirusTotal commit
+  `137c8d52` and this entry's commit after it), `master` and the tag pushed, release
+  <https://github.com/maschine34675/ArenaMode/releases/tag/v0.8.1> with `ArenaMode-0.8.1.zip` (SHA-256
+  `8499eb1d…026b0385`, 74 files, Core 1.0.28) and its `.sha256`; the release body is `docs/RELEASE-0.8.1.md` without its
+  title. The Forge upload is the owner's and open. Gate: full register with `-NoCache` on `d56753cf`, 188 of 188; the
+  deltas on the build commit and on the record commits passed. Native on SPT 4.1.7:
+  [GPU-RELEASE-081-20261223](reports/2026-12/GPU-RELEASE-081-20261223.md). Installed on the development machine and
+  SPT-GPU-2; the second test host was not reachable.
+  - VirusTotal: the five DLLs without a label; the helper with three generic ones (CrowdStrike, Malwarebytes, VirIT),
+    Microsoft's from the 0.8.0 scan not among them. The Core's result is that of 2026-12-12 (same file); the analysis
+    requested again on 2026-12-23 was still queued after an hour. Results, ZIP, gate logs and native evidence are in
+    `artifacts\release-081-20261223\` of the main checkout (ignored).
+  - As with 0.8.0, the release notes at the tag's commit still read "Pending" in their two record sections, and the
+    README inside the ZIP links to that text; the release body and `master` carry the filled ones.
   - Seen in the run, not changed: the default whitelist lists ArenaMapPort 1.0.0 as reviewed while 1.0.1 is installed
     (advisory note only).
 - **Development, 2026-12-23: the launcher carries the ArenaMode emblem. Merged into `master` from
@@ -41,7 +47,7 @@ numbering unchanged, only their links and document paths re-rooted for the new l
   - A fresh worktree lacks the ignored inputs `artifacts/optional-mod-releases`, `artifacts/pft-installed` and
     `artifacts/pft-100-contracts`; without them SvmCompatChecks and AirPitChecks/NegativeControls fail. Copy them from
     the main checkout first.
-  - Open: (1) the release (the native cycle ran, entry above). (2) The next SPT version switches Arena off again until it is
+  - Open: (1) done, released with 0.8.1 (first entry above). (2) The next SPT version switches Arena off again until it is
     listed; whether the protection may instead accept a newer 4.1.x whose contracts still match is the owner's decision.
 - **Development, 2026-12-18: Tactical with a PitFireTeam squad keeps its rewards when a follower kills or dies. Merged
   into `master` (`564bcad0`, from `claude/zealous-merkle-5b111a` `07fdf7df`, on top of `fix/time-limit-death-edge`
