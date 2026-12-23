@@ -3,8 +3,8 @@
 
 ### Overview
 
-ArenaMode adds arena matches against AI to SPT 4.1. Select **ARENA** next to PMC
-and Scav, then choose a mode, map, equipment and mutators in the raid setup menu.
+ArenaMode adds arena matches against AI to SPT 4.1.6 and 4.1.7. Select **ARENA**
+next to PMC and Scav, then choose a mode, map, equipment and mutators in the raid setup menu.
 
 - Six modes: Team DM (the default for new installations), Domination, Gun Game,
   Deathmatch, Tactical (WIP) and Zombies (WIP).

@@ -230,8 +230,9 @@ full Tactical match, Gun Game ladder or long Zombie session.
 
 ArenaMode accepts only SPT versions whose server was read for the profile
 protection: 4.1.6 and 4.1.7. On any other version Arena refuses to start a raid
-until a release names it; versions 0.4.0 to 0.8.0 accept 4.1.6 only. A flea offer
-of yours that expires during a match comes back with the next server start
+until a release names it; versions 0.4.0 to 0.8.0 accept 4.1.6 only. On 4.1.7 a
+flea offer of yours that expires during a match comes back with the next server
+start, and SPT's config presets do not apply in the separate Arena session
 ([review](docs/reviews/SPT-417-NATIVE-REVIEW-20261223.md)). No PitFireTeam squad has run on Block, Fort or Skybridge,
 and Gun Game, Deathmatch above eight and a match played to its result have not
 run on Fort or Skybridge. One EFT crash occurred with the bundle limit at 32 on

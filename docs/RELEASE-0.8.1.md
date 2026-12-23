@@ -27,8 +27,8 @@ and with a PitFireTeam squad. There are no new maps, modes or settings.
   [issue 5](https://github.com/maschine34675/ArenaMode/issues/5).
   [Record](https://github.com/maschine34675/ArenaMode/blob/v0.8.1/docs/reports/2026-12/TDM-TIME-LIMIT-REWARD-20261217.md).
 - **Tactical with a PitFireTeam squad pays its rewards when the followers fight.** The first kill or
-  death of a follower made the whole match unpaid, your own kills included. Now your own kills pay
-  whatever the followers do, and with the capture point off a round won by the squad pays its bonus.
+  death of a follower made the whole match unpaid, your own kills included. Now your own kills also
+  pay when the followers fight, and with the capture point off a round won by the squad pays its bonus.
   Kills by followers still pay nothing. Solo Tactical and Zombies with a squad were not affected.
   [Record](https://github.com/maschine34675/ArenaMode/blob/v0.8.1/docs/reports/2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md).
 - **A death in the very frame the time runs out** no longer costs the match its rewards (Team
@@ -53,6 +53,8 @@ Matches already played are not paid afterwards.
   profile goes back to its state before the match.
 - A flea offer of yours that expires during a match comes back with the next server start, not at
   once. Nothing is lost.
+- SPT 4.1.7's config presets (`user/config-presets`) are not copied into the separate Arena session
+  that START ARENA · RESTART opens; it runs with the plain config files.
 
 The limits of [0.8.0](https://github.com/maschine34675/ArenaMode/blob/v0.8.1/docs/RELEASE-0.8.0.md) apply unchanged.
 
@@ -71,7 +73,8 @@ be replaced with an older one.
 Before the release: the full offline register and the test suite, an isolated SPT 4.1.7 server
 (130 raid ends in a row while SPT wrote the connected time without a pause; without the correction
 the 17th hung), and two independent reviews of the 4.1.7 change. SPT 4.1.6 was not run again in the
-game for this release; the code paths that are new do nothing there.
+game for this release. The code added for 4.1.7 does nothing there; the reward and clock corrections
+apply to both versions.
 
 ## Native release check
 

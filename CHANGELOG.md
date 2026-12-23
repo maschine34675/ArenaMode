@@ -10,7 +10,7 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 
 ## [0.8.1] - 2026-12-23
 
-ArenaMode 0.8.1 is needed on **SPT 4.1.7**, where no earlier version can start an Arena raid. It also runs on
+ArenaMode 0.8.1 is needed on **SPT 4.1.7**, where ArenaMode 0.4.0 to 0.8.0 cannot start an Arena raid. It also runs on
 SPT 4.1.6. Besides that it corrects rewards that were lost at a time limit and with a PitFireTeam squad. Nothing changes
 in settings, maps or kits, the shared **Core 1.0.28** is the one of 0.7.0 and 0.8.0, and there is no new Redeploy
 release with this one. Where an entry below says what was run in the game, it describes development builds before the
@@ -24,6 +24,7 @@ release; what the release binaries themselves ran is in the native release check
   profile every few minutes. If that had happened in the moment Arena saves the restored profile, the end of the raid
   would have hung until the server was restarted. That write now waits for the next time. The time you spend in an Arena
   match does not count towards SPT's connected time, because the profile goes back to its state before the match. SPT's
+  new config presets are not copied into the separate Arena session. SPT's
   own profile page also no longer believes you are still in a raid after an Arena match. A flea offer of yours that
   expires during a match comes back with the next server start, not at once. SPT 4.1.0 to 4.1.5 are not supported and
   have not been since 0.4.0; the texts said "4.1.x". Checked on an isolated 4.1.7 server before the release.
@@ -55,11 +56,11 @@ release; what the release binaries themselves ran is in the native release check
   follower made the whole match unpaid, your own kills included; the rewards menu then read "Last Arena match: no
   rewards (no contest or incomplete combat evidence)." The reward record listed a follower as a friend at the start of
   the round and as an enemy in a kill, and that contradiction voided the match. It has been like that since rewards
-  exist, with the capture point on and off. Now your own kills pay whatever the followers do, and with the capture
+  exist, with the capture point on and off. Now your own kills also pay when the followers fight, and with the capture
   point off a round won by the squad pays its bonus, also when a follower finishes it. Kills by followers still pay
   nothing. Solo Tactical and Zombies with a squad were not affected. Matches already played are not paid afterwards. A
-  0.8.0 server accepts it. Found in the code and confirmed with the recorded results of eight test matches; checked
-  offline before the release.
+  0.8.0 server accepts it. Found in the code and confirmed with the records of eight test matches (the seven in which
+  a follower killed or died had paid nothing); checked offline before the release.
   [Record](docs/reports/2026-12/PFT-FOLLOWER-REWARD-SIDE-20261218.md)
 - **A Domination match that ends on its time limit shows the full time.** Depending on the moment the match began, the
   result panel and the time on the score line could show one second less than the limit (`09:59` for 10 minutes): the
