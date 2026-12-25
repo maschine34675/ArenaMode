@@ -10,6 +10,7 @@
     <ProductionAreaCatalogSource Condition="'$(ProductionAreaCatalogSource)' == ''">../../ArenaMode.Shared/ArenaAreaCatalog.cs</ProductionAreaCatalogSource>
     <ProductionMenuSelectionSource Condition="'$(ProductionMenuSelectionSource)' == ''">../../ArenaMode.Client/Session/ArenaMenuSelection.cs</ProductionMenuSelectionSource>
     <ProductionLocalStartSource Condition="'$(ProductionLocalStartSource)' == ''">../../ArenaMode.Client/Session/ArenaLocalRaidStartedPatch.cs</ProductionLocalStartSource>
+    <ProductionStripTextSource Condition="'$(ProductionStripTextSource)' == ''">../../ArenaMode.Client/Session/ArenaSessionStripText.cs</ProductionStripTextSource>
     <ProductionSessionModeCaptionSource Condition="'$(ProductionSessionModeCaptionSource)' == ''">../../ArenaMode.Client/Session/ArenaSessionModeCaption.cs</ProductionSessionModeCaptionSource>
   </PropertyGroup>
   <ItemGroup>
@@ -27,6 +28,7 @@
     <Compile Include="../../ArenaMode.Client/Session/ArenaAreaSelectionState.cs" Link="Production/ArenaAreaSelectionState.cs" />
     <Compile Include="$(ProductionConditionalMapSource)" Link="Production/ArenaConditionalMapView.cs" />
     <Compile Include="$(ProductionServerClientSource)" Link="Production/ArenaServerClient.cs" />
+    <Compile Include="$(ProductionStripTextSource)" Link="Production/ArenaSessionStripText.cs" />
     <Compile Include="$(ProductionLocalStartSource)" Link="Production/ArenaLocalRaidStartedPatch.cs" />
     <Compile Include="../../ArenaMode.Client/Session/ArenaPostRaidSettleWait.cs" Link="Production/ArenaPostRaidSettleWait.cs" />
     <Compile Include="../../ArenaMode.Client/Session/ArenaTeamSideSelection.cs" Link="Production/ArenaTeamSideSelection.cs" />

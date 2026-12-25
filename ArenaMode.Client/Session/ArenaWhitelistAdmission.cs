@@ -61,8 +61,8 @@ internal static class ArenaWhitelistAdmission
     internal const string StartActionLabel = "START ARENA · RESTART";
     internal const string ReturnActionLabel = "RETURN TO SPT · RESTART";
 
-    /// <summary>The longest the main thread waits for the ping when a screen opens.</summary>
-    private const int ProbeBudgetMilliseconds = 250;
+    /// <summary>The longest the main thread waits for the ping when a screen opens or the session strip asks.</summary>
+    internal const int ProbeBudgetMilliseconds = 250;
 
     private const int MaxNamesListed = 12;
     private const int MaxWarningsListed = 4;
