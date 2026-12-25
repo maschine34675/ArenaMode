@@ -189,6 +189,7 @@ public sealed class SessionEconomyPublishStepTests : IDisposable
         Assert.Equal(SessionEconomyLoadStart.SptSizes, SessionEconomyLoadStart.Describe(_start.Fence));
         Assert.Equal(0, _start.Regenerated);
         Assert.Empty(_start.Builder.Requests);
+        Assert.False(_start.JaegerUnlocked(SessionEconomyLoadStart.Owner));
         Assert.Equal(ArenaShopsOutcome.Nothing, ArenaSessionEconomyOutcome.Shops);
         Assert.Empty(Lines("Info"));
         Assert.Empty(Lines("Warning"));
@@ -203,5 +204,6 @@ public sealed class SessionEconomyPublishStepTests : IDisposable
         Assert.Contains(told, Assert.Single(Lines("Warning")));
         Assert.Equal(ArenaShopsOutcome.Failed, ArenaSessionEconomyOutcome.Shops);
         Assert.Empty(Lines("Info"));
+        Assert.False(_start.JaegerUnlocked(SessionEconomyLoadStart.Owner));
     }
 }

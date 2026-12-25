@@ -2,6 +2,7 @@ using ArenaMode.Server.SessionEconomy;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Eft.Profile;
 using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Models.Spt.Tables;
@@ -27,6 +28,8 @@ public sealed class SessionEconomyLoadStart : IDisposable
         Gate = new FakeGate(() => Owner);
         Fence = Sizes();
         TraderConfig = new TraderConfig { Fence = Fence };
+        Profiles[Owner] = ProfileWithLockedJaeger();
+        ProfileLookup = id => Profiles.GetValueOrDefault(id);
         Built = SessionEconomyShopSets.Valid(new ArenaShopSkip(new MongoId(), "first"), new ArenaShopSkip(new MongoId(), "second"));
         Builder = new FakeBuilder(() => Built);
         foreach (var id in ArenaShopTraders.All.Concat([Traders.REF, Traders.FENCE, Traders.LIGHTHOUSEKEEPER]))
@@ -41,6 +44,8 @@ public sealed class SessionEconomyLoadStart : IDisposable
         }
     }
 
+    internal Dictionary<MongoId, SptProfile> Profiles { get; } = [];
+    internal Func<MongoId, SptProfile?> ProfileLookup { get; set; }
     internal ArenaShopSet Built { get; set; }
     internal FakeBuilder Builder { get; }
     internal TradersTable Table { get; } = new();
@@ -48,8 +53,17 @@ public sealed class SessionEconomyLoadStart : IDisposable
     internal object PublishLogger { get; } = SessionEconomyTestLogger.Create<ArenaShopsPublishStep>();
 
     internal Task Publish()
-        => new ArenaShopsPublishStep(Gate, Settings, Builder, State, Table, Globals,
-            (ISptLogger<ArenaShopsPublishStep>)PublishLogger).OnLoadAsync();
+        => new ArenaShopsPublishStep(Gate, Settings, Builder, State, Table, Globals, null!,
+            (ISptLogger<ArenaShopsPublishStep>)PublishLogger)
+        { LoadedProfile = ProfileLookup }.OnLoadAsync();
+
+    internal static SptProfile ProfileWithLockedJaeger() => new()
+    {
+        ProfileInfo = new(),
+        CharacterData = new() { PmcData = new() { TradersInfo = new() { [Traders.JAEGER] = new TraderInfo { Unlocked = false } } } },
+    };
+
+    internal bool? JaegerUnlocked(MongoId profile) => Profiles[profile].CharacterData!.PmcData!.TradersInfo![Traders.JAEGER].Unlocked;
 
     /// <summary>Both load steps in SPT's order.</summary>
     internal async Task Load()
