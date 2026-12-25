@@ -61,6 +61,7 @@ public static class ArenaServerClient
     private static string _policyHash;
     private static int _pingGeneration;
     private static int? _postRaidSettleMs;
+    private static string _arenaShops;
 
     /// <summary>
     /// Counts completed ping attempts (successful or not). Cached answers derived from the ping, such
@@ -75,6 +76,13 @@ public static class ArenaServerClient
     /// <see cref="RefreshAvailability"/>: a cached value from an earlier ping is a stale countdown.
     /// </summary>
     internal static int? PostRaidSettleRemainingMs => _available == true ? _postRaidSettleMs : null;
+
+    /// <summary>
+    /// What the server did about the Arena shops when it started: <see cref="Protocol.ArenaShopsActive"/>,
+    /// <see cref="Protocol.ArenaShopsFailed"/>, or null when the last ping said nothing usable (switch off,
+    /// no private session, older server, or no successful ping).
+    /// </summary>
+    internal static string ArenaShops => _available == true ? _arenaShops : null;
 
     /// <summary>True when the last successful ping carried the Arena-session fields (a current server).</summary>
     internal static bool SessionFieldsPresent => _available == true && _sessionFieldsPresent;
@@ -219,6 +227,7 @@ public static class ArenaServerClient
         _serverMods = null;
         _policyHash = null;
         _postRaidSettleMs = null;
+        _arenaShops = null;
     }
 
     /// <summary>
@@ -226,7 +235,8 @@ public static class ArenaServerClient
     /// ([{guid,name,version,folder,dependencies}]) and <c>policyHash</c> (string) fields. Anything malformed
     /// is treated as absent, entry by entry: a bad entry is skipped, a field of the wrong type is ignored, and
     /// so is a dependency that is not a non-blank string (<c>dependencies</c> itself is optional: an older
-    /// server omits it) and a <c>policyHash</c> that is not a non-blank string (JSON null included).
+    /// server omits it) and a <c>policyHash</c> that is not a non-blank string (JSON null included). The
+    /// <c>sessionEconomy</c> object counts only with an <c>arenaShops</c> value this client knows.
     /// </summary>
     private static void ReadSessionFields(JObject ping)
     {
@@ -246,6 +256,11 @@ public static class ArenaServerClient
         _postRaidSettleMs = settle is JValue { Value: long raw } && raw > 0 && raw <= int.MaxValue
             ? (int)raw
             : null;
+        // As a JObject or not at all: indexing a number or a string throws, and a throw here would turn a
+        // readable ping into "server unavailable".
+        string shops = ReadText((ping[Protocol.SessionEconomyField] as JObject)?[Protocol.ArenaShopsField]);
+        if (shops is Protocol.ArenaShopsActive or Protocol.ArenaShopsFailed)
+            _arenaShops = shops;
         if (mods == null) return;
 
         var list = new List<ArenaServerModInfo>(Math.Min(mods.Count, MaxServerMods));

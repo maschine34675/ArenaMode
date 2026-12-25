@@ -4,7 +4,7 @@ if (Test-Path variable:PSNativeCommandUseErrorActionPreference) {
 }
 
 # Arena session spec (docs/ARENA-SESSION-20261021.md, sections 7 and 8): the ping's optional
-# arenaInstance/serverMods/policyHash fields and the bounded ping the side screen asks for when it opens.
+# arenaInstance/serverMods/policyHash/sessionEconomy fields and the bounded ping the side screen asks for when it opens.
 # NativeMenuChecks compiles the production ArenaServerClient.cs and executes both
 # (CheckSessionPingFields, CheckBoundedPing). Each mutant below is a copy of that source outside the
 # repository and must fail the NAMED assertion; the production file is hash-checked afterwards.
@@ -44,7 +44,16 @@ $mutants = @(
     @{ Name = 'policy-hash-blank-kept'; From = ' && !string.IsNullOrWhiteSpace(hash.Value<string>())'; To = '';
        Expect = 'a policyHash that is not a non-blank string reads as unknown' },
     @{ Name = 'policy-hash-coerced'; From = 'hash?.Type == JTokenType.String &&'; To = 'hash != null &&';
-       Expect = 'a policyHash that is not a non-blank string reads as unknown' }
+       Expect = 'a policyHash that is not a non-blank string reads as unknown' },
+    @{ Name = 'shops-outcome-ignored'; From = '(ping[Protocol.SessionEconomyField] as JObject)?[Protocol.ArenaShopsField]';
+       To = '(JToken)null'; Expect = 'what the server did about the Arena shops is read from its ping' },
+    @{ Name = 'shops-outcome-kept'; From = '_arenaShops = null;'; To = '';
+       Expect = 'a ping without the sessionEconomy member does not keep the earlier shops outcome' },
+    @{ Name = 'shops-member-indexed-unguarded'; From = '(ping[Protocol.SessionEconomyField] as JObject)?[Protocol.ArenaShopsField]';
+       To = 'ping[Protocol.SessionEconomyField]?[Protocol.ArenaShopsField]';
+       Expect = 'a sessionEconomy member that says nothing usable reads as absent' },
+    @{ Name = 'shops-unknown-value-kept'; From = 'if (shops is Protocol.ArenaShopsActive or Protocol.ArenaShopsFailed)';
+       To = 'if (shops != null)'; Expect = 'a sessionEconomy member that says nothing usable reads as absent' }
 )
 foreach ($mutant in $mutants) {
     $count = ($source.Split([string[]]@($mutant.From), [System.StringSplitOptions]::None)).Count - 1
