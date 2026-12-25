@@ -196,7 +196,8 @@ public static class ArenaServerClient
     /// changes anything (the same effect as a successful <see cref="RefreshAvailability"/>); a timeout or
     /// an unreachable server leaves every cached answer alone, so merely opening a menu can neither
     /// freeze it nor latch an outage. Used where the Arena-session fields of the ping are wanted at
-    /// screen open; the explicit Arena click keeps using <see cref="RefreshAvailability"/>.
+    /// screen open and by the session strip, which needs the shops' outcome; the explicit Arena click keeps using
+    /// <see cref="RefreshAvailability"/>.
     /// </summary>
     internal static bool TryRefreshWithin(int milliseconds)
     {
