@@ -13,10 +13,10 @@ namespace ArenaMode.Server.SessionEconomy;
 /// <param name="SessionEconomy">The "sessionEconomy" section; all switches off when the file gives none.</param>
 /// <param name="ExcludedTemplates">The "excludedTemplates" list as configured (or the default list). Pass it
 /// through <c>ArenaTemplateExclusions.ExclusionSet</c>, which adds the ids no configuration can remove.</param>
-internal sealed record ArenaEarlySettings(ArenaSessionEconomyConfig SessionEconomy, IReadOnlyList<string> ExcludedTemplates);
+public sealed record ArenaEarlySettings(ArenaSessionEconomyConfig SessionEconomy, IReadOnlyList<string> ExcludedTemplates);
 
 /// <summary>The settings of this server start, for the load steps. An interface so that tests can set them.</summary>
-internal interface IArenaEarlySettings
+public interface IArenaEarlySettings
 {
     /// <summary>The same answer for every caller of one server process. Never throws.</summary>
     ArenaEarlySettings Read();
@@ -43,13 +43,11 @@ public sealed class ArenaEarlySettingsReader(ModHelper modHelper, ISptLogger<Are
     private readonly object _sync = new();
     private ArenaEarlySettings? _read;
 
-    ArenaEarlySettings IArenaEarlySettings.Read() => Read();
-
     /// <summary>
     /// The settings of this process. The first call reads the file and keeps the answer; later calls return it
     /// without touching the disk. Side effect: one Warning when the file exists and cannot be read.
     /// </summary>
-    internal ArenaEarlySettings Read()
+    public ArenaEarlySettings Read()
     {
         lock (_sync)
             return _read ??= ReadFile();

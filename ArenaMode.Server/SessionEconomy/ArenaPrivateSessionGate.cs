@@ -9,8 +9,9 @@ namespace ArenaMode.Server.SessionEconomy;
 /// <summary>
 /// The one question every load step of the session economy asks before it does anything: does this server
 /// process own a private Arena session, and for which profile? An interface so that tests can answer it.
+/// Public, like the other contracts of the load steps: SPT's injection needs public constructors.
 /// </summary>
-internal interface IArenaPrivateSessionGate
+public interface IArenaPrivateSessionGate
 {
     /// <summary>
     /// The profile of the private Arena session this server process owns, or null when it owns none. Null
