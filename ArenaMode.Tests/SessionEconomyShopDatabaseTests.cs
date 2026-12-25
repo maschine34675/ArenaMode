@@ -1,0 +1,263 @@
+using System.Text.Json;
+using ArenaMode.Server;
+using ArenaMode.Server.Services;
+using ArenaMode.Server.SessionEconomy;
+using ArenaMode.Shared;
+using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Enums;
+using SPTarkov.Server.Core.Models.Spt.Config;
+using SPTarkov.Server.Core.Models.Spt.Mod;
+
+namespace ArenaMode.Tests;
+
+/// <summary>
+/// The installed database with SPT's own blacklist, and Arena's two private items registered in it, built into
+/// shops once for all the tests that only read them.
+/// </summary>
+public sealed class SessionEconomyShopInstalledDatabase
+{
+    internal SessionEconomyShopWorld? World { get; }
+    internal ArenaShopSet Shops { get; } = null!;
+
+    /// <summary>The database as text before the build, to compare with after it.</summary>
+    internal string Before { get; } = "";
+
+    public SessionEconomyShopInstalledDatabase()
+    {
+        if (RepoFiles.ItemDatabase == null)
+            return;
+
+        var options = WeaponPoolFixture.Options();
+        var database = WeaponPoolFixture.DatabaseDirectory!;
+        var items = WeaponPoolFixture.LoadTemplates();
+        var handbook = JsonSerializer.Deserialize<HandbookBase>(
+            File.ReadAllText(System.IO.Path.Combine(database, "templates", "handbook.json")), options)!;
+        var english = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllText(System.IO.Path.Combine(database, "locales", "global", "en.json")))!;
+        var config = JsonSerializer.Deserialize<ItemConfig>(
+            File.ReadAllText(System.IO.Path.Combine(database, "..", "configs", "item.json")), options)!;
+
+        // As Arena registers them: a clone of the donor under its own name, and no handbook entry.
+        Register(items, english, ArenaMolotovRegistration.Definition(items[new MongoId(ArenaMolotovItem.DonorTemplateId)]));
+        Register(items, english, ArenaTranslocatorRegistration.Definition());
+
+        World = new SessionEconomyShopWorld
+        {
+            Items = items,
+            Handbook = handbook,
+            Presets = WeaponPoolFixture.LoadPresets(),
+            English = english,
+            Blacklist = config.Blacklist,
+            PriceOverrides = config.HandbookPriceOverride,
+            Excluded = new ArenaModeConfig().ExcludedTemplates,
+        };
+        // SPT has filled its price cache before the shops are built; that adds the overridden entries.
+        World.HandbookHelper.GetTemplatePrice(handbook.Items[0].Id);
+        Before = World.Database();
+        Shops = World.Build();
+    }
+
+    private static void Register(
+        Dictionary<MongoId, TemplateItem> items, Dictionary<string, string> english, NewItemFromCloneDetails definition)
+    {
+        Assert.False(definition.AddToHandbook);
+        var clone = new SPTarkov.Server.Core.Utils.Cloners.FastCloner().Clone(items[definition.ItemTplToClone])!;
+        clone.Id = definition.NewId;
+        clone.Parent = definition.ParentId;
+        items[clone.Id] = clone;
+        english[$"{clone.Id} Name"] = definition.Locales["en"].Name!;
+    }
+}
+
+/// <summary>
+/// The rules on the installed database. What is expected is worked out here from the database itself, so that
+/// a content update changes the numbers and not the verdict.
+/// </summary>
+public sealed class SessionEconomyShopDatabaseTests(SessionEconomyShopInstalledDatabase installed)
+    : IClassFixture<SessionEconomyShopInstalledDatabase>
+{
+    private static readonly string[] PlateSlots = ["front_plate", "back_plate", "left_side_plate", "right_side_plate"];
+    private static readonly string[] SoftSlots = ["soft_armor_front", "soft_armor_back", "helmet_top", "helmet_back"];
+
+    private SessionEconomyShopWorld World => installed.World!;
+    private ArenaShopSet Shops => installed.Shops;
+
+    private void NeedsDatabase() => Skip.If(installed.World == null, "real item database required");
+
+    private List<Item> AllRows() => Shops.Assorts.Values.SelectMany(a => a.Items!).ToList();
+
+    private Dictionary<MongoId, MongoId> TraderByItem()
+        => Shops.Assorts.SelectMany(a => a.Value.Items!.Where(i => i.SlotId == "hideout").Select(i => (i.Template, a.Key)))
+            .ToDictionary(x => x.Template, x => x.Key);
+
+    private bool DescendsFrom(MongoId tpl, MongoId type)
+    {
+        for (var depth = 0; depth < 20 && World.Items.TryGetValue(tpl, out var item); depth++)
+        {
+            if (item.Parent == type)
+                return true;
+            tpl = item.Parent;
+        }
+
+        return false;
+    }
+
+    private MongoId TopCategory(MongoId category)
+    {
+        while (World.Handbook.Categories.First(c => c.Id == category).ParentId is { } parent)
+            category = parent;
+        return category;
+    }
+
+    /// <summary>The handbook's items in the categories the shops name, armbands and loose inserts aside.</summary>
+    private HashSet<MongoId> InNamedCategories(params MongoId[] tops) => World.Handbook.Items
+        .Where(e => World.Items.ContainsKey(e.Id) && !DescendsFrom(e.Id, BaseClasses.ARM_BAND)
+                    && !DescendsFrom(e.Id, BaseClasses.BUILT_IN_INSERTS)
+                    && (tops.Contains(TopCategory(e.ParentId)) || e.ParentId == ArenaShopCatalog.Rounds && tops.Contains(e.ParentId)))
+        .Select(e => e.Id).ToHashSet();
+
+    [SkippableFact]
+    public void EveryItemOfTheNamedCategoriesIsSoldOrSkippedWithAReasonAndNothingElse()
+    {
+        NeedsDatabase();
+        var expected = InNamedCategories(ArenaShopCatalog.Weapons, ArenaShopCatalog.WeaponParts, ArenaShopCatalog.Gear,
+            ArenaShopCatalog.SpecialEquipment, ArenaShopCatalog.Rounds, ArenaShopCatalog.Medication, ArenaShopCatalog.Provisions);
+        var sold = TraderByItem().Keys.ToHashSet();
+        var skipped = Shops.Skipped.Select(s => s.Template).ToHashSet();
+
+        Assert.Empty(sold.Intersect(skipped));
+        Assert.Empty(expected.Except(sold).Except(skipped));
+        Assert.Empty(sold.Union(skipped).Except(expected));
+        Assert.True(sold.Count >= 2500, $"only {sold.Count} items sold"); // an empty build passes the set checks
+    }
+
+    [SkippableFact]
+    public void MedicationAndProvisionsAreAtTherapistAndNothingElseIs()
+    {
+        NeedsDatabase();
+        var medical = InNamedCategories(ArenaShopCatalog.Medication, ArenaShopCatalog.Provisions);
+
+        foreach (var (item, trader) in TraderByItem())
+            Assert.Equal(medical.Contains(item), trader == ArenaShopTraders.Therapist);
+        Assert.All(Shops.Assorts.Values, assort => Assert.NotEmpty(assort.Items!));
+    }
+
+    [SkippableFact]
+    public void NeitherArenasItemsNorABlacklistedOnesAreSold()
+    {
+        NeedsDatabase();
+        var rows = AllRows().Select(i => i.Template).ToHashSet();
+
+        Assert.DoesNotContain(new MongoId(ArenaTranslocatorItem.TemplateId), rows);
+        Assert.DoesNotContain(new MongoId(ArenaMolotovItem.TemplateId), rows);
+        Assert.NotEmpty(World.Blacklist);
+        Assert.Empty(rows.Intersect(World.Blacklist));
+        Assert.DoesNotContain(rows, tpl => ArenaTemplateExclusions.ExclusionSet(World.Excluded).Contains(tpl.ToString()));
+        Assert.DoesNotContain(rows, tpl => ArenaTemplateExclusions.IsPlaceholderName(World.English.GetValueOrDefault($"{tpl} Name")));
+        Assert.DoesNotContain(rows, tpl => string.IsNullOrEmpty(World.Items[tpl].Properties!.Prefab?.Path));
+    }
+
+    [SkippableFact]
+    public void NoArmorComesWithPlatesAndEveryOneKeepsItsSoftInserts()
+    {
+        NeedsDatabase();
+        var rows = AllRows();
+        Assert.DoesNotContain(rows, row => PlateSlots.Contains(row.SlotId!.ToLowerInvariant()));
+
+        var traderByItem = TraderByItem();
+        var checkedInserts = 0;
+        foreach (var preset in World.Presets.Values.Where(p => p.Encyclopedia is { } e && traderByItem.ContainsKey(e)))
+        {
+            var root = preset.Items.Single(i => i.ParentId == null);
+            var inserts = preset.Items.Where(i => i.ParentId == root.Id.ToString()
+                && SoftSlots.Contains(i.SlotId!.ToLowerInvariant())).Select(i => i.Template).ToList();
+            var assort = Shops.Assorts[traderByItem[preset.Encyclopedia!.Value]];
+            var sold = assort.Items!.Single(i => i.SlotId == "hideout" && i.Template == preset.Encyclopedia!.Value);
+            var children = assort.Items!.Where(i => i.ParentId == sold.Id.ToString()).Select(i => i.Template).ToList();
+
+            Assert.All(inserts, insert => Assert.Contains(insert, children));
+            checkedInserts += inserts.Count;
+        }
+
+        Assert.True(checkedInserts >= 100, $"only {checkedInserts} soft inserts were checked");
+    }
+
+    [SkippableFact]
+    public void ClassSixPlatesAreAtJaegerAndPraporSellsNoPlate()
+    {
+        NeedsDatabase();
+        var plates = TraderByItem().Where(x => DescendsFrom(x.Key, BaseClasses.ARMOR_PLATE)).ToList();
+        var classSix = plates.Where(x => World.Items[x.Key].Properties!.ArmorClass >= 6).ToList();
+
+        Assert.NotEmpty(classSix);
+        Assert.All(classSix, x => Assert.Equal(Traders.JAEGER, x.Value));
+        Assert.DoesNotContain(plates, x => x.Value == Traders.PRAPOR);
+        Assert.DoesNotContain(plates, x => x.Value == Traders.JAEGER && World.Items[x.Key].Properties!.ArmorClass < 6);
+    }
+
+    [SkippableFact]
+    public void RoundsOfOneCalibreNeverGetWeakerFromOneTraderToTheNext()
+    {
+        NeedsDatabase();
+        var traderByItem = TraderByItem();
+        var rounds = InNamedCategories(ArenaShopCatalog.Rounds).Where(traderByItem.ContainsKey)
+            .Select(tpl => (
+                Caliber: World.Items[tpl].Properties!.Caliber,
+                Tier: ArenaShopTraders.Tiers.ToList().IndexOf(traderByItem[tpl]),
+                Score: ArenaAmmoScore.Of(World.Items[tpl].Properties!).Value))
+            .ToList();
+
+        Assert.True(rounds.Count >= 150, $"only {rounds.Count} rounds sold");
+        foreach (var calibre in rounds.GroupBy(r => r.Caliber))
+        {
+            var byScore = calibre.OrderBy(r => r.Score).ThenBy(r => r.Tier).ToList();
+            Assert.Equal(byScore.Select(r => r.Tier).OrderBy(t => t), byScore.Select(r => r.Tier));
+        }
+    }
+
+    [SkippableFact]
+    public void AWeaponIsSoldOnlyAsItsDefaultPreset()
+    {
+        NeedsDatabase();
+        var withPreset = World.Presets.Values.Where(p => p.Encyclopedia is not null).Select(p => p.Encyclopedia!.Value).ToHashSet();
+        var traderByItem = TraderByItem();
+        var weapons = InNamedCategories(ArenaShopCatalog.Weapons).Where(w => DescendsFrom(w, BaseClasses.WEAPON)).ToList();
+
+        Assert.True(weapons.Count(traderByItem.ContainsKey) >= 130);
+        Assert.All(weapons.Where(w => !withPreset.Contains(w)), w => Assert.False(traderByItem.ContainsKey(w)));
+        Assert.DoesNotContain(Shops.Skipped, s => s.Reason.StartsWith("broken-preset", StringComparison.Ordinal));
+    }
+
+    [SkippableFact]
+    public void NoRowIdIsAPresetIdOrUsedTwice()
+    {
+        NeedsDatabase();
+        var ids = AllRows().Select(i => i.Id).ToList();
+
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        Assert.Empty(ids.Intersect(World.Presets.Keys));
+    }
+
+    [SkippableFact]
+    public void BuildingChangesNothingInTheDatabaseAndSharesNothingWithIt()
+    {
+        NeedsDatabase();
+        Assert.Equal(installed.Before, World.Database());
+
+        // A purchase writes into a row's Upd: none may be an object the presets still hold.
+        var presetObjects = World.Presets.Values.SelectMany(p => p.Items)
+            .SelectMany(i => new object?[] { i, i.Upd }).Where(o => o != null).ToHashSet(ReferenceEqualityComparer.Instance);
+        Assert.DoesNotContain(AllRows(), row => presetObjects.Contains(row) || row.Upd is { } upd && presetObjects.Contains(upd));
+    }
+
+    [SkippableFact]
+    public void ABuildFromAShuffledDatabaseIsTheSame()
+    {
+        NeedsDatabase();
+        var shuffled = SessionEconomyShopShuffle.Of(World, seed: 3);
+        shuffled.HandbookHelper.GetTemplatePrice(shuffled.Handbook.Items[0].Id);
+
+        Assert.Equal(SessionEconomyShopWorld.Text(Shops), SessionEconomyShopWorld.Text(shuffled.Build()));
+    }
+}
