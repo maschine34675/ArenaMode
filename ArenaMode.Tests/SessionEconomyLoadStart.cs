@@ -1,0 +1,101 @@
+using ArenaMode.Server.SessionEconomy;
+using SPTarkov.Common.Models.Logging;
+using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Spt.Config;
+
+namespace ArenaMode.Tests;
+
+/// <summary>
+/// One server start as the Arena shops' load steps see it: the gate, the settings and Fence's configuration,
+/// each replaceable by a test. The outcome the steps report is module state of the process; it is reset here
+/// and restored on disposal, so the classes that use this run in the serial collection.
+/// </summary>
+internal sealed class SessionEconomyLoadStart : IDisposable
+{
+    internal static readonly MongoId Owner = new("e00000000000000000000001");
+
+    private readonly ArenaShopsOutcome _outcome = ArenaSessionEconomyOutcome.Shops;
+    private ArenaShopsFence? _fence;
+
+    internal SessionEconomyLoadStart()
+    {
+        ArenaSessionEconomyOutcome.Shops = ArenaShopsOutcome.Nothing;
+        Gate = new FakeGate(() => Owner);
+        Fence = Sizes();
+        TraderConfig = new TraderConfig { Fence = Fence };
+    }
+
+    public void Dispose() => ArenaSessionEconomyOutcome.Shops = _outcome;
+
+    internal IArenaPrivateSessionGate Gate { get; set; }
+    internal FakeSettings Settings { get; } = new();
+    internal FenceConfig Fence { get; }
+    internal TraderConfig TraderConfig { get; }
+    internal int Regenerated { get; private set; }
+    internal Exception? RegenerationFails { get; set; }
+
+    /// <summary>The singleton both steps share, with SPT's regeneration replaced by a counter.</summary>
+    internal ArenaShopsFence State => _fence ??= new ArenaShopsFence(TraderConfig, null!)
+    {
+        Regenerate = () =>
+        {
+            Regenerated++;
+            if (RegenerationFails is { } failure) throw failure;
+        },
+    };
+
+    internal object FenceLogger { get; } = SessionEconomyTestLogger.Create<ArenaShopsFenceStep>();
+
+    internal Task EmptyFence()
+        => new ArenaShopsFenceStep(Gate, Settings, State,
+            (ISptLogger<ArenaShopsFenceStep>)FenceLogger).OnLoadAsync();
+
+    /// <summary>Six different sizes, so that a value restored into the wrong place shows.</summary>
+    private static FenceConfig Sizes() => new()
+    {
+        ArmorMaxDurabilityPercentMinMax = null!,
+        WeaponDurabilityPercentMinMax = null!,
+        ChancePlateExistsInArmorPercent = null!,
+        ItemStackSizeOverrideMinMax = null!,
+        ItemTypeLimits = null!,
+        PreventDuplicateOffersOfCategory = null!,
+        ItemCategoryRoublePriceLimit = null!,
+        PresetSlotsToRemoveChancePercent = null!,
+        Blacklist = null!,
+        CoopExtractGift = null!,
+        AssortSize = 11,
+        WeaponPresetMinMax = new MinMax<int>(12, 13),
+        EquipmentPresetMinMax = new MinMax<int>(14, 15),
+        DiscountOptions = new DiscountOptions
+        {
+            AssortSize = 16,
+            WeaponPresetMinMax = new MinMax<int>(17, 18),
+            EquipmentPresetMinMax = new MinMax<int>(19, 20),
+        },
+    };
+
+    /// <summary>The six size values as they are now, in one comparable line.</summary>
+    internal static string Describe(FenceConfig fence)
+    {
+        static string Range(MinMax<int> range) => $"{range.Min}-{range.Max}";
+        var discount = fence.DiscountOptions;
+        return $"{fence.AssortSize} {Range(fence.WeaponPresetMinMax)} {Range(fence.EquipmentPresetMinMax)} | "
+            + $"{discount.AssortSize} {Range(discount.WeaponPresetMinMax)} {Range(discount.EquipmentPresetMinMax)}";
+    }
+
+    internal const string SptSizes = "11 12-13 14-15 | 16 17-18 19-20";
+    internal const string Emptied = "0 0-0 0-0 | 0 0-0 0-0";
+
+    internal sealed class FakeGate(Func<MongoId?> answer) : IArenaPrivateSessionGate
+    {
+        public MongoId? OwnedProfile() => answer();
+    }
+
+    internal sealed class FakeSettings : IArenaEarlySettings
+    {
+        internal bool ArenaShops { get; set; } = true;
+        internal IReadOnlyList<string> Excluded { get; set; } = [];
+
+        public ArenaEarlySettings Read() => new(new() { ArenaShops = ArenaShops }, Excluded);
+    }
+}
