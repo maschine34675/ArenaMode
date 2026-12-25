@@ -1,6 +1,4 @@
 using ArenaMode.Server.SessionEconomy;
-using SPTarkov.Common.Models.Logging;
-using SPTarkov.Server.Core.Models.Utils;
 
 namespace ArenaMode.Tests;
 
@@ -21,12 +19,12 @@ public sealed class SessionEconomyGateTests
             // Everything a marker can claim, and no lease: nothing was acquired, so there is no private session.
             File.WriteAllText(Path.Combine(folder, "arena-session.json"),
                 "{\"schema\":1,\"offlineSessionId\":\"0123456789abcdef0123456789abcdef\",\"profileId\":\"0123456789abcdef01234567\"}");
-            var logger = GateLogger.Create();
+            var logger = SessionEconomyTestLogger.Create<ArenaPrivateSessionGate>();
 
             var gate = new ArenaPrivateSessionGate(logger) { Root = () => folder };
 
             Assert.Null(gate.OwnedProfile());
-            Assert.Empty(GateLogger.Warnings(logger));
+            Assert.Empty(SessionEconomyTestLogger.Lines(logger, "Warning"));
         }
         finally { Directory.Delete(folder, true); }
     }
@@ -34,34 +32,14 @@ public sealed class SessionEconomyGateTests
     [Fact]
     public void AFailureWhileAskingIsANoWithOneWarning()
     {
-        var logger = GateLogger.Create();
+        var logger = SessionEconomyTestLogger.Create<ArenaPrivateSessionGate>();
         var gate = new ArenaPrivateSessionGate(logger) { Root = () => throw new UnauthorizedAccessException("denied") };
 
         Assert.Null(gate.OwnedProfile());
         Assert.Null(gate.OwnedProfile());
 
-        var warning = Assert.Single(GateLogger.Warnings(logger));
+        var warning = Assert.Single(SessionEconomyTestLogger.Lines(logger, "Warning"));
         Assert.StartsWith("[ArenaMode] ", warning, StringComparison.Ordinal);
         Assert.Contains("UnauthorizedAccessException", warning, StringComparison.Ordinal);
-    }
-
-    /// <summary>Records what the gate logs; one list per logger, so parallel tests cannot see each other's lines.</summary>
-    public class GateLogger : System.Reflection.DispatchProxy
-    {
-        private readonly List<(string Level, string Text)> _entries = [];
-
-        internal static ISptLogger<ArenaPrivateSessionGate> Create()
-            => Create<ISptLogger<ArenaPrivateSessionGate>, GateLogger>();
-
-        internal static IReadOnlyList<string> Warnings(ISptLogger<ArenaPrivateSessionGate> logger)
-            => ((GateLogger)(object)logger)._entries.Where(e => e.Level == "Warning").Select(e => e.Text).ToList();
-
-        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args)
-        {
-            if (args is { Length: > 0 } && args[0] is string text)
-                _entries.Add((targetMethod!.Name, text));
-            return targetMethod!.ReturnType == typeof(void) || !targetMethod.ReturnType.IsValueType
-                ? null : Activator.CreateInstance(targetMethod.ReturnType);
-        }
     }
 }

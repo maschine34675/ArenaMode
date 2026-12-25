@@ -15,7 +15,7 @@ public sealed partial class RewardOfflineSessionTests
     {
         using var f = new Fixture();
         f.Copy();
-        var logger = SessionEconomyGateTests.GateLogger.Create();
+        var logger = SessionEconomyTestLogger.Create<ArenaPrivateSessionGate>();
         var inPrivate = new ArenaPrivateSessionGate(logger) { Root = () => f.Private + Path.DirectorySeparatorChar };
         var inNormal = new ArenaPrivateSessionGate(logger) { Root = () => f.Root };
 
@@ -31,6 +31,6 @@ public sealed partial class RewardOfflineSessionTests
 
         Assert.True(File.Exists(Path.Combine(f.Private, "arena-session.json")));
         Assert.Null(inPrivate.OwnedProfile());
-        Assert.Empty(SessionEconomyGateTests.GateLogger.Warnings(logger));
+        Assert.Empty(SessionEconomyTestLogger.Lines(logger, "Warning"));
     }
 }

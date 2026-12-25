@@ -53,6 +53,20 @@ public class ArenaModeConfig
     [JsonPropertyName("excludedTemplates")]
     public List<string> ExcludedTemplates { get; set; } = new(Services.ArenaTemplateEligibility.SeededExclusions);
 
+    private ArenaSessionEconomyConfig _sessionEconomy = new();
+
+    /// <summary>
+    /// What a private Arena session changes about the economy. The load steps that act on it run long before
+    /// ConfigLoader, so they read config.json themselves (SessionEconomy.ArenaEarlySettingsReader), not
+    /// ArenaContext.Config. A hand-edited <c>"sessionEconomy": null</c> counts as the default section: the
+    /// key exists, so ConfigStore does not top it up, and the config page binds to the section's members.
+    /// </summary>
+    [JsonPropertyName("sessionEconomy")]
+    public ArenaSessionEconomyConfig SessionEconomy
+    {
+        get => _sessionEconomy;
+        set => _sessionEconomy = value ?? new();
+    }
 
     [JsonPropertyName("maps")]
     public Dictionary<string, ArenaMapConfig> Maps { get; set; } = new()
@@ -193,6 +207,19 @@ public class ArenaModeConfig
         => map != null
            && Maps.TryGetValue(map.ToLowerInvariant(), out var mapConfig)
            && mapConfig.Enabled;
+}
+
+/// <summary>The "sessionEconomy" section of config.json. Every switch is off by default.</summary>
+public class ArenaSessionEconomyConfig
+{
+    /// <summary>
+    /// Arena shops: in a private Arena session, and only there, the shops of Prapor, Therapist, Skier,
+    /// Peacekeeper, Mechanic, Ragman and Jaeger are replaced by Arena's own, at one rouble each. A normal
+    /// server is never changed. Read once when the server starts, so a change takes effect at the next
+    /// Arena start, not in a running one.
+    /// </summary>
+    [JsonPropertyName("arenaShops")]
+    public bool ArenaShops { get; set; } = false;
 }
 
 public class ArenaMapConfig

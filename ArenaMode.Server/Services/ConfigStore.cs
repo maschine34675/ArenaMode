@@ -18,6 +18,10 @@ public enum ConfigResult { Success, Busy, Failure }
 /// mechanism; the next raid picks it up. Values already baked into a running
 /// raid's location clone do NOT change, and cannot: the clone is fixed for the
 /// raid's duration by design.
+///
+/// One consumer cannot wait for this class: the session economy's load steps run before ConfigLoader has
+/// initialized it, and read config.json themselves, read-only and with <see cref="ReadOptions"/>
+/// (SessionEconomy.ArenaEarlySettingsReader).
 /// </summary>
 public static class ConfigStore
 {
@@ -29,7 +33,8 @@ public static class ConfigStore
         WriteIndented = true,
     };
 
-    private static readonly JsonSerializerOptions ReadOptions = new()
+    // Shared with ArenaEarlySettingsReader, so both read the same file the same way.
+    internal static readonly JsonSerializerOptions ReadOptions = new()
     {
         PropertyNameCaseInsensitive = true,
     };
