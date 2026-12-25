@@ -1,6 +1,7 @@
 using ArenaMode.Server.SessionEconomy;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 
 namespace ArenaMode.Tests;
 
@@ -16,6 +17,16 @@ internal static class SessionEconomyShopSets
     internal static ArenaShopSet Valid(params ArenaShopSkip[] skipped)
         => new(ArenaShopTraders.All.Select((trader, shop) => (trader, Shop(shop)))
             .ToDictionary(pair => pair.trader, pair => pair.Item2), skipped);
+
+    /// <summary>A global table that holds no presets.</summary>
+    internal static GlobalTable Globals() => new()
+    {
+        Configuration = null!,
+        LocationInfection = null!,
+        BotPresets = null!,
+        BotWeaponScatterings = null!,
+        ItemPresets = [],
+    };
 
     internal static TraderAssort Shop(int shop) => new()
     {

@@ -1,16 +1,20 @@
 using ArenaMode.Server.SessionEconomy;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Spt.Config;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 
 namespace ArenaMode.Tests;
 
 /// <summary>
-/// One server start as the Arena shops' load steps see it: the gate, the settings and Fence's configuration,
-/// each replaceable by a test. The outcome the steps report is module state of the process; it is reset here
-/// and restored on disposal, so the classes that use this run in the serial collection.
+/// One server start as the Arena shops' load steps see it: the gate, the settings, Fence's configuration, the
+/// builder, the traders and the presets, each replaceable by a test. The outcome the steps report is module
+/// state of the process; it is reset here and restored on disposal, so the classes that use this run in the
+/// serial collection.
 /// </summary>
-internal sealed class SessionEconomyLoadStart : IDisposable
+public sealed class SessionEconomyLoadStart : IDisposable
 {
     internal static readonly MongoId Owner = new("e00000000000000000000001");
 
@@ -23,6 +27,50 @@ internal sealed class SessionEconomyLoadStart : IDisposable
         Gate = new FakeGate(() => Owner);
         Fence = Sizes();
         TraderConfig = new TraderConfig { Fence = Fence };
+        Built = SessionEconomyShopSets.Valid(new ArenaShopSkip(new MongoId(), "first"), new ArenaShopSkip(new MongoId(), "second"));
+        Builder = new FakeBuilder(() => Built);
+        foreach (var id in ArenaShopTraders.All.Concat([Traders.REF, Traders.FENCE, Traders.LIGHTHOUSEKEEPER]))
+        {
+            Table[id] = new Trader
+            {
+                Base = null!,
+                Dialogue = null!,
+                QuestAssort = [],
+                Assort = new TraderAssort { Items = [], BarterScheme = [], LoyalLevelItems = [], NextResupply = 4711 },
+            };
+        }
+    }
+
+    internal ArenaShopSet Built { get; set; }
+    internal FakeBuilder Builder { get; }
+    internal TradersTable Table { get; } = new();
+    internal GlobalTable Globals { get; } = SessionEconomyShopSets.Globals();
+    internal object PublishLogger { get; } = SessionEconomyTestLogger.Create<ArenaShopsPublishStep>();
+
+    internal Task Publish()
+        => new ArenaShopsPublishStep(Gate, Settings, Builder, State, Table, Globals,
+            (ISptLogger<ArenaShopsPublishStep>)PublishLogger).OnLoadAsync();
+
+    /// <summary>Both load steps in SPT's order.</summary>
+    internal async Task Load()
+    {
+        await EmptyFence();
+        await Publish();
+    }
+
+    /// <summary>The assort object of every trader, to compare by reference.</summary>
+    internal Dictionary<MongoId, TraderAssort> Shops() => Table.ToDictionary(pair => pair.Key, pair => pair.Value.Assort);
+
+    internal sealed class FakeBuilder(Func<ArenaShopSet> build) : IArenaShopBuilder
+    {
+        internal List<ArenaShopRequest> Requests { get; } = [];
+        internal Exception? Fails { get; set; }
+
+        public ArenaShopSet Build(ArenaShopRequest request)
+        {
+            Requests.Add(request);
+            return Fails is { } failure ? throw failure : build();
+        }
     }
 
     public void Dispose() => ArenaSessionEconomyOutcome.Shops = _outcome;
