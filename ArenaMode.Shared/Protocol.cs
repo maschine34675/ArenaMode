@@ -35,6 +35,27 @@ public static class Protocol
     public const string PostRaidSettleField = "postRaidSettleMs";
 
     /// <summary>
+    /// Optional object member of the ping: what this server did about the session economy at its start.
+    /// Present only when the server owns a private Arena session and a session economy switch was on;
+    /// absent otherwise (so a normal server's ping is unchanged) and from an older server. It reports the
+    /// outcome, never the setting.
+    /// </summary>
+    public const string SessionEconomyField = "sessionEconomy";
+
+    /// <summary>
+    /// String member of <see cref="SessionEconomyField"/>: <see cref="ArenaShopsActive"/> or
+    /// <see cref="ArenaShopsFailed"/>, absent when the shops switch was off. A client reads any other value
+    /// as absent.
+    /// </summary>
+    public const string ArenaShopsField = "arenaShops";
+
+    /// <summary>The Arena shops replaced the traders' shops of this server process.</summary>
+    public const string ArenaShopsActive = "active";
+
+    /// <summary>The Arena shops could not be published; SPT's own traders are in place.</summary>
+    public const string ArenaShopsFailed = "failed";
+
+    /// <summary>
     /// Solo Tactical: the client reports the round it is in, so the server's gear band follows the
     /// opening rounds (docs/reviews/TACTICAL-OPENING-ROUNDS-20261119.md). Bound to the exact live
     /// session (the SPT session id of the request) and to the arm token.
