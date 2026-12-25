@@ -267,20 +267,14 @@ public class LadderGenerator(
                 continue;
             }
 
-            var pen = p.PenetrationPower ?? 0;
-            var dmg = p.Damage ?? 0;
-            var shots = Math.Max(1d, p.ProjectileCount ?? 1);
-
-            // Ranked on what a round DOES, not on its penetration. Buckshot
-            // throws eight pellets and reads as "penetration 2"; sorting on
-            // penetration alone put the best close-range round in the game at
-            // the bottom of every shotgun's list.
-            var score = pen * 2d + dmg * shots * 0.25d;
+            // Ranked on what a round DOES, not on its penetration alone; the
+            // score is shared with the Arena shops (ArenaAmmoScore).
+            var ballistics = ArenaAmmoScore.Of(p);
 
             if (!byCalibre.TryGetValue(p.Caliber, out var list))
                 byCalibre[p.Caliber] = list = [];
 
-            list.Add(new Round(tpl, pen, dmg, shots, score));
+            list.Add(new Round(tpl, ballistics.Penetration, ballistics.Damage, ballistics.Shots, ballistics.Value));
         }
 
         foreach (var list in byCalibre.Values)

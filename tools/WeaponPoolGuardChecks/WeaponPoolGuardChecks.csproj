@@ -10,6 +10,7 @@
     <Compile Include="$(GuardSource)" Link="Production/ArenaPresetGuard.cs" />
     <Compile Include="$(GeneratorSource)" Link="Production/LadderGenerator.cs" />
     <Compile Include="../../ArenaMode.Server/Services/ArenaWeaponVariants.cs" Link="Production/ArenaWeaponVariants.cs" />
+    <Compile Include="../../ArenaMode.Server/Services/ArenaAmmoScore.cs" Link="Production/ArenaAmmoScore.cs" />
     <Compile Include="../../ArenaMode.Server/Services/ArenaTemplateEligibility.cs" Link="Production/ArenaTemplateEligibility.cs" />
     <Compile Include="../../ArenaMode.Shared/ArenaTemplateExclusions.cs" Link="Production/ArenaTemplateExclusions.cs" />
     <PackageReference Include="SPTarkov.Server.Core" Version="4.1.0" />
