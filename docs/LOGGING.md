@@ -42,6 +42,12 @@ start for that profile (`ArenaRewardStartup.ComposeHistoryWarning`, see
 the GPU-2 test profile paid nothing for a week behind the Debug line `Reward skipped ...
 (invalid-result-history)`. Other per-profile quarantine codes keep that Debug line.
 
+The Arena shops of a private session ([contract](reviews/SESSION-ECONOMY-20261225.md)) write one Info line when they are
+active, with the number of offers and of skipped items. The skipped item IDs are Debug, one line per reason
+(`Arena shops skipped (<reason>): ...`). Shops that could not be published are one Warning with the reason, because the
+player then sees SPT's own traders; so are a Jaeger who stays locked, unreadable settings and an unreadable ownership.
+A normal server start without a private session writes none of these.
+
 The difficulty model follows this rule: the server's gear-band line (`Bot gear band on ...`,
 mode, step and level) and the client's per-spawn level lines are Debug. The step is not an
 Info topic; the only Info line is the one-time `Arena difficulty step set to Reduced from the
