@@ -267,7 +267,9 @@ and Arena with 13 other server mods (ABPS 2.1.0, APBS 2.4.1, ArenaMapPort 1.0.0,
 1.1.0, SAIN 4.5.1, SVM 2.2.3, Skills Extended 3.1.4, TraderModding 2.1.2, UI Fixes 6.0.4, WTT-ContentBackport 2.0.7,
 WTT-ServerCommonLib 3.0.8, spt-realism-common-lib-server 1.0.1). The private ownership was real: Arena's own code
 wrote the lease and the server took it. Only the grant and the request were synthetic, as in the tests. Restock timers
-were shortened to 20 s, Fence's to 15 s; the timings used the normal ones.
+were shortened to 20 s, Fence's to 15 s; the timings used the normal ones. Jaeger's save, the config page, the timings and
+memory were not repeated after the last correction, the ID check on preset parts; everything else was, with the same
+numbers.
 
 | Checked | Result, both mod sets |
 |---|---|
