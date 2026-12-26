@@ -27,8 +27,9 @@ reward startup takes that ownership at priority 0, with rewards on or off, after
 and the folder and holds the normal tree's server lock. The lease also names the one profile of the private tree.
 
 **The marker is not enough.** `ArenaServerInstance.IsArenaInstance` only says that an `arena-session.json` lies in the
-working directory. A marker without an offline session starts an ordinary server, so a file left behind in a normal SPT
-folder would change the real traders and unlock Jaeger in the real profile. Never gate a session economy step on it.
+working directory. A marker without an offline session starts an ordinary server. With a gate on the marker, a file left
+behind in a normal SPT folder would change the real traders and unlock Jaeger in the real profile. Never gate a session
+economy step on it.
 
 No ownership means: do nothing. A failure while asking counts as no ownership, with one Warning for the process.
 
