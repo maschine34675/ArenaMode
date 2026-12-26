@@ -8,7 +8,7 @@ namespace ArenaMode.Server.SessionEconomy;
 /// defect costs the Arena shops and never leaves half of them in the server. Pure: it reads its arguments,
 /// changes nothing and logs nothing.
 /// </summary>
-public static class ArenaShopValidation
+internal static class ArenaShopValidation
 {
     /// <summary>
     /// Why these shops must not be published, or null when they may be.

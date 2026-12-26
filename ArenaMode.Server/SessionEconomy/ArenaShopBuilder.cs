@@ -146,13 +146,13 @@ public sealed class ArenaShopBuilder(
         List<ArenaShopPart> parts)
     {
         var id = template.Id.ToString();
-        var price = ArenaShopRanking.Price(parts.Select(part => handbook.GetValueOrDefault(part.Item.Template)?.Price));
         if (section == ArenaShopSection.Rounds)
         {
             var score = ArenaAmmoScore.Of(template.Properties!).Value;
             return new ArenaShopRankKey(id, "rounds " + template.Properties!.Caliber, "rounds", ArenaShopRankKind.Round, score);
         }
 
+        var price = ArenaShopRanking.Price(parts.Select(part => handbook.GetValueOrDefault(part.Item.Template)?.Price));
         var plate = itemHelper.IsOfBaseclass(template.Id, BaseClasses.ARMOR_PLATE);
         return new ArenaShopRankKey(
             id,

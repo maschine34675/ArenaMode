@@ -49,25 +49,24 @@ public sealed class SessionEconomyPublishStepTests : IDisposable
     public static IEnumerable<object[]> Stages()
     {
         object[] Case(string stage, string told, Action<SessionEconomyLoadStart> breakIt) => [stage, told, breakIt];
-        ArenaShopSet Damaged(SessionEconomyLoadStart s) => s.Built;
 
         yield return Case("build", "builder broke", s => s.Builder.Fails = new InvalidOperationException("builder broke"));
         yield return Case("missing shop", "missing-shop", s => s.Built = s.Built with
         {
             Assorts = s.Built.Assorts.Where(pair => pair.Key != ArenaShopTraders.Therapist).ToDictionary(),
         });
-        yield return Case("empty shop", "empty-shop", s => Damaged(s).Assorts[ArenaShopTraders.Therapist].Items.Clear());
-        yield return Case("bad id", "bad-id", s => Damaged(s).Assorts[ArenaShopTraders.Therapist].Items[1].Id = new MongoId(""));
+        yield return Case("empty shop", "empty-shop", s => s.Built.Assorts[ArenaShopTraders.Therapist].Items.Clear());
+        yield return Case("bad id", "bad-id", s => s.Built.Assorts[ArenaShopTraders.Therapist].Items[1].Id = new MongoId(""));
         yield return Case("duplicate id", "duplicate-id", s =>
-            Damaged(s).Assorts[ArenaShopTraders.Therapist].Items[1].Id = SessionEconomyShopSets.Row(0, 1));
+            s.Built.Assorts[ArenaShopTraders.Therapist].Items[1].Id = SessionEconomyShopSets.Row(0, 1));
         yield return Case("preset id", "preset-id", s => s.Globals.ItemPresets[SessionEconomyShopSets.Row(6, 1)] = null!);
         yield return Case("quest assort id of a trader that keeps its shop", "quest-assort-id", s =>
             s.Table[Traders.REF].QuestAssort["success"] = new() { [SessionEconomyShopSets.Row(6, 1)] = new MongoId() });
         yield return Case("missing parent", "missing-parent", s =>
-            Damaged(s).Assorts[ArenaShopTraders.Therapist].Items[1].ParentId = "nowhere");
-        yield return Case("no price", "no-price", s => Damaged(s).Assorts[ArenaShopTraders.Therapist].BarterScheme.Clear());
+            s.Built.Assorts[ArenaShopTraders.Therapist].Items[1].ParentId = "nowhere");
+        yield return Case("no price", "no-price", s => s.Built.Assorts[ArenaShopTraders.Therapist].BarterScheme.Clear());
         yield return Case("no loyalty level", "no-loyalty-level", s =>
-            Damaged(s).Assorts[ArenaShopTraders.Therapist].LoyalLevelItems.Clear());
+            s.Built.Assorts[ArenaShopTraders.Therapist].LoyalLevelItems.Clear());
         // The last one looked up: shops put in place one by one would already have changed six.
         yield return Case("trader look-up", "is not in the server", s => s.Table.Remove(ArenaShopTraders.Therapist));
         yield return Case("ownership lost", "ownership is gone", s =>

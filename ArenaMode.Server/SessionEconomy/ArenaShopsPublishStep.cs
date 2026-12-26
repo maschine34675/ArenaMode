@@ -13,10 +13,10 @@ namespace ArenaMode.Server.SessionEconomy;
 
 /// <summary>
 /// The second load step of the Arena shops: builds the seven shops, checks them and only then puts them in
-/// place, all seven or none; then it unlocks Jaeger, whose shop is one of them. It acts only when <see cref="ArenaShopsFenceStep"/> did, that is in an owned
-/// private session with the switch on, and it reports what happened in
-/// <see cref="ArenaSessionEconomyOutcome"/>. When nothing is published SPT's traders stay as they are and
-/// Fence gets his stock back.
+/// place, all seven or none; then it unlocks Jaeger, whose shop is one of them. It acts only when
+/// <see cref="ArenaShopsFenceStep"/> did, that is in an owned private session with the switch on, and it
+/// reports what happened in <see cref="ArenaSessionEconomyOutcome"/>. When nothing is published SPT's traders
+/// stay as they are and Fence gets his stock back.
 ///
 /// This changes what traders sell at load time, which Arena otherwise never does. It cannot reach a normal
 /// raid: the gate is the private tree's ownership, not the marker file, and such a server only ever runs Arena

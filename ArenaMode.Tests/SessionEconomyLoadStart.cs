@@ -18,6 +18,10 @@ namespace ArenaMode.Tests;
 public sealed class SessionEconomyLoadStart : IDisposable
 {
     internal static readonly MongoId Owner = new("e00000000000000000000001");
+    internal const string SptSizes = "11 12-13 14-15 | 16 17-18 19-20";
+    internal const string Emptied = "0 0-0 0-0 | 0 0-0 0-0";
+
+    // The state of one start.
 
     private readonly ArenaShopsOutcome _outcome = ArenaSessionEconomyOutcome.Shops;
     private ArenaShopsFence? _fence;
@@ -47,55 +51,18 @@ public sealed class SessionEconomyLoadStart : IDisposable
         }
     }
 
-    internal Dictionary<MongoId, SptProfile> Profiles { get; } = [];
-    internal Func<MongoId, SptProfile?> ProfileLookup { get; set; }
-    internal ArenaShopSet Built { get; set; }
-    internal FakeBuilder Builder { get; }
-    internal TradersTable Table { get; } = new();
-    internal GlobalTable Globals { get; } = SessionEconomyShopSets.Globals();
-    internal object PublishLogger { get; } = SessionEconomyTestLogger.Create<ArenaShopsPublishStep>();
-
-    internal Task Publish()
-        => new ArenaShopsPublishStep(Gate, Settings, Builder, State, Table, Globals, null!,
-            (ISptLogger<ArenaShopsPublishStep>)PublishLogger)
-        { LoadedProfile = ProfileLookup }.OnLoadAsync();
-
-    internal static SptProfile ProfileWithLockedJaeger() => new()
-    {
-        ProfileInfo = new(),
-        CharacterData = new() { PmcData = new() { TradersInfo = new() { [Traders.JAEGER] = new TraderInfo { Unlocked = false } } } },
-    };
-
-    internal bool? JaegerUnlocked(MongoId profile) => Profiles[profile].CharacterData!.PmcData!.TradersInfo![Traders.JAEGER].Unlocked;
-
-    /// <summary>Both load steps in SPT's order.</summary>
-    internal async Task Load()
-    {
-        await EmptyFence();
-        await Publish();
-    }
-
-    /// <summary>The assort object of every trader, to compare by reference.</summary>
-    internal Dictionary<MongoId, TraderAssort> Shops() => Table.ToDictionary(pair => pair.Key, pair => pair.Value.Assort);
-
-    internal sealed class FakeBuilder(Func<ArenaShopSet> build) : IArenaShopBuilder
-    {
-        internal List<ArenaShopRequest> Requests { get; } = [];
-        internal Exception? Fails { get; set; }
-
-        public ArenaShopSet Build(ArenaShopRequest request)
-        {
-            Requests.Add(request);
-            return Fails is { } failure ? throw failure : build();
-        }
-    }
-
-    public void Dispose() => ArenaSessionEconomyOutcome.Shops = _outcome;
-
     internal IArenaPrivateSessionGate Gate { get; set; }
     internal FakeSettings Settings { get; } = new();
     internal FenceConfig Fence { get; }
     internal TraderConfig TraderConfig { get; }
+    internal ArenaShopSet Built { get; set; }
+    internal FakeBuilder Builder { get; }
+    internal TradersTable Table { get; } = new();
+    internal GlobalTable Globals { get; } = SessionEconomyShopSets.Globals();
+    internal Dictionary<MongoId, SptProfile> Profiles { get; } = [];
+    internal Func<MongoId, SptProfile?> ProfileLookup { get; set; }
+    internal object FenceLogger { get; } = SessionEconomyTestLogger.Create<ArenaShopsFenceStep>();
+    internal object PublishLogger { get; } = SessionEconomyTestLogger.Create<ArenaShopsPublishStep>();
     internal int Regenerated { get; private set; }
     internal Exception? RegenerationFails { get; set; }
 
@@ -109,11 +76,45 @@ public sealed class SessionEconomyLoadStart : IDisposable
         },
     };
 
-    internal object FenceLogger { get; } = SessionEconomyTestLogger.Create<ArenaShopsFenceStep>();
+    // The load steps.
 
     internal Task EmptyFence()
         => new ArenaShopsFenceStep(Gate, Settings, State,
             (ISptLogger<ArenaShopsFenceStep>)FenceLogger).OnLoadAsync();
+
+    internal Task Publish()
+        => new ArenaShopsPublishStep(Gate, Settings, Builder, State, Table, Globals, null!,
+            (ISptLogger<ArenaShopsPublishStep>)PublishLogger)
+        { LoadedProfile = ProfileLookup }.OnLoadAsync();
+
+    /// <summary>Both load steps in SPT's order.</summary>
+    internal async Task Load()
+    {
+        await EmptyFence();
+        await Publish();
+    }
+
+    // What a test looks at.
+
+    internal static SptProfile ProfileWithLockedJaeger() => new()
+    {
+        ProfileInfo = new(),
+        CharacterData = new() { PmcData = new() { TradersInfo = new() { [Traders.JAEGER] = new TraderInfo { Unlocked = false } } } },
+    };
+
+    internal bool? JaegerUnlocked(MongoId profile) => Profiles[profile].CharacterData!.PmcData!.TradersInfo![Traders.JAEGER].Unlocked;
+
+    /// <summary>The assort object of every trader, to compare by reference.</summary>
+    internal Dictionary<MongoId, TraderAssort> Shops() => Table.ToDictionary(pair => pair.Key, pair => pair.Value.Assort);
+
+    /// <summary>The six size values as they are now, in one comparable line.</summary>
+    internal static string Describe(FenceConfig fence)
+    {
+        static string Range(MinMax<int> range) => $"{range.Min}-{range.Max}";
+        var discount = fence.DiscountOptions;
+        return $"{fence.AssortSize} {Range(fence.WeaponPresetMinMax)} {Range(fence.EquipmentPresetMinMax)} | "
+            + $"{discount.AssortSize} {Range(discount.WeaponPresetMinMax)} {Range(discount.EquipmentPresetMinMax)}";
+    }
 
     /// <summary>Six different sizes, so that a value restored into the wrong place shows.</summary>
     private static FenceConfig Sizes() => new()
@@ -139,17 +140,21 @@ public sealed class SessionEconomyLoadStart : IDisposable
         },
     };
 
-    /// <summary>The six size values as they are now, in one comparable line.</summary>
-    internal static string Describe(FenceConfig fence)
-    {
-        static string Range(MinMax<int> range) => $"{range.Min}-{range.Max}";
-        var discount = fence.DiscountOptions;
-        return $"{fence.AssortSize} {Range(fence.WeaponPresetMinMax)} {Range(fence.EquipmentPresetMinMax)} | "
-            + $"{discount.AssortSize} {Range(discount.WeaponPresetMinMax)} {Range(discount.EquipmentPresetMinMax)}";
-    }
+    public void Dispose() => ArenaSessionEconomyOutcome.Shops = _outcome;
 
-    internal const string SptSizes = "11 12-13 14-15 | 16 17-18 19-20";
-    internal const string Emptied = "0 0-0 0-0 | 0 0-0 0-0";
+    // The fakes.
+
+    internal sealed class FakeBuilder(Func<ArenaShopSet> build) : IArenaShopBuilder
+    {
+        internal List<ArenaShopRequest> Requests { get; } = [];
+        internal Exception? Fails { get; set; }
+
+        public ArenaShopSet Build(ArenaShopRequest request)
+        {
+            Requests.Add(request);
+            return Fails is { } failure ? throw failure : build();
+        }
+    }
 
     internal sealed class FakeGate(Func<MongoId?> answer) : IArenaPrivateSessionGate
     {
