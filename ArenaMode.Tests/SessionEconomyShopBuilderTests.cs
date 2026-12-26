@@ -39,7 +39,8 @@ public sealed class SessionEconomyShopBuilderTests
     public void OnlyTheNamedCategoriesAreSoldAndMedicationAndProvisionsOnlyByTherapist()
     {
         var db = new SessionEconomyShopSyntheticDatabase();
-        var tiered = new[] { db.Add(Rifles), db.Add(Melee), db.Add(Magazines), db.Add(Armor), db.Add(Special), db.Round(10, 1, 1) };
+        var tiered = new[] { db.Add(Rifles), db.Add(Melee), db.Add(Magazines), db.Add(Armor),
+            db.Add(Special, type: BaseClasses.COMPASS), db.Round(10, 1, 1) };
         var therapist = new[] { db.Add(Meds), db.Add(Food) };
         var unsold = new[]
         {
@@ -62,6 +63,56 @@ public sealed class SessionEconomyShopBuilderTests
     }
 
     [Fact]
+    public void SpecialEquipmentIsSoldOnlyAsARangefinderCompassTripwireKitOrRepairKit()
+    {
+        var db = new SessionEconomyShopSyntheticDatabase();
+        var sold = new[]
+        {
+            db.Add(Special, type: BaseClasses.PORTABLE_RANGE_FINDER), db.Add(Special, type: BaseClasses.COMPASS),
+            db.Add(Special, type: BaseClasses.PLANTING_KITS), db.Add(Special, type: BaseClasses.REPAIR_KITS),
+        };
+        // A marker, jammer, camera or charge is a plain special item; a mod's quest item can be anything.
+        db.Add(Special, type: BaseClasses.SPEC_ITEM);
+        db.Add(Special, type: BaseClasses.RADIO_TRANSMITTER);
+        db.Add(Special, type: BaseClasses.MULTITOOLS);
+        db.Add(Special);
+
+        var shops = db.World().Build();
+
+        Assert.Equal(sold.Select(i => i.Id).ToHashSet(), Sold(shops));
+        Assert.Empty(shops.Skipped); // left out by class, like an armband
+    }
+
+    [Fact]
+    public void AnOpenablePackageIsNotSoldWhereverItIsFiled()
+    {
+        var db = new SessionEconomyShopSyntheticDatabase();
+        var control = db.Add(Rigs);
+        foreach (var category in new[] { Rigs, Meds, Food, Magazines, Special, ArenaShopCatalog.Rounds })
+            db.Add(category, type: BaseClasses.RANDOM_LOOT_CONTAINER); // a Christmas gift is filed under Gear
+
+        var shops = db.World().Build();
+
+        Assert.Equal([control.Id], Sold(shops));
+        Assert.Empty(shops.Skipped);
+    }
+
+    [Fact]
+    public void AKeyOrKeycardIsNotSoldWhereverItIsFiled()
+    {
+        var db = new SessionEconomyShopSyntheticDatabase();
+        var control = db.Add(Rigs);
+        foreach (var category in new[] { Rigs, Meds, Magazines, Special, ArenaShopCatalog.Rounds })
+        foreach (var type in new[] { BaseClasses.KEY, BaseClasses.KEY_MECHANICAL, BaseClasses.KEYCARD })
+            db.Add(category, type: type); // the valve handwheel is a key filed under Special equipment
+
+        var shops = db.World().Build();
+
+        Assert.Equal([control.Id], Sold(shops));
+        Assert.Empty(shops.Skipped);
+    }
+
+    [Fact]
     public void EveryExclusionSkipsTheItemAndSaysWhich()
     {
         var db = new SessionEconomyShopSyntheticDatabase();
@@ -69,7 +120,8 @@ public sealed class SessionEconomyShopBuilderTests
         var fleaRestricted = db.Add(Meds, properties: new TemplateItemProperties { CanSellOnRagfair = false });
         var blacklisted = db.Add(Meds);
         var configured = db.Add(Meds);
-        var translocator = db.Add(Special, id: new MongoId(ArenaTranslocatorItem.TemplateId));
+        // Of a sold kind, so that the exclusion is what leaves it out.
+        var translocator = db.Add(Special, type: BaseClasses.COMPASS, id: new MongoId(ArenaTranslocatorItem.TemplateId));
         var placeholder = db.Add(Meds, englishName: "!!!DO_NOT_USE!!!23x75mm");
         var noModel = db.Add(Meds, model: "");
         var noStack = db.Add(Meds, stack: null);

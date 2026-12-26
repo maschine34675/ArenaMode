@@ -184,6 +184,18 @@ $faults = @(
     @{ Name='ammo-packs-sold'; Path=$catalog; Property='CatalogSource';
        Find='if (itemHelper.IsOfBaseclass(template, BaseClasses.AMMO_BOX))'; Replace='if (false)';
        Failure='an ammunition pack filed as rounds is not sold' },
+    @{ Name='openable-packages-sold'; Path=$catalog; Property='CatalogSource';
+       Find='if (itemHelper.IsOfBaseclass(template, BaseClasses.RANDOM_LOOT_CONTAINER))'; Replace='if (false)';
+       Failure='an openable package is not sold' },
+    @{ Name='keys-sold'; Path=$catalog; Property='CatalogSource';
+       Find='if (itemHelper.IsOfBaseclass(template, BaseClasses.KEY))'; Replace='if (false)';
+       Failure='a key is not sold' },
+    @{ Name='all-special-equipment-sold'; Path=$catalog; Property='CatalogSource';
+       Find='if (top == SpecialEquipment && !IsSoldSpecialEquipment(template))'; Replace='if (false)';
+       Failure='special equipment of no allowed kind is not sold' },
+    @{ Name='allowed-special-kind-dropped'; Path=$catalog; Property='CatalogSource';
+       Find='|| itemHelper.IsOfBaseclass(template, BaseClasses.REPAIR_KITS);'; Replace=';';
+       Failure='rangefinders, compasses, tripwire kits and repair kits are sold' },
     @{ Name='therapist-in-the-tiers'; Path=$catalog; Property='CatalogSource';
        Find='return ArenaShopSection.Therapist;'; Replace='return ArenaShopSection.Tiered;';
        Failure='medication is sold by Therapist alone' },
@@ -195,7 +207,7 @@ $faults = @(
        Failure='an item with a placeholder name is not sold' },
     @{ Name='handbook-not-required'; Path=$builder; Property='BuilderSource';
        Find='var entry = handbook.GetValueOrDefault(tpl);';
-       Replace='var entry = handbook.GetValueOrDefault(tpl) ?? new HandbookItem { Id = tpl, ParentId = ArenaShopCatalog.SpecialEquipment };';
+       Replace='var entry = handbook.GetValueOrDefault(tpl) ?? new HandbookItem { Id = tpl, ParentId = ArenaShopCatalog.Weapons };';
        Failure='the Molotov has no handbook entry and is not sold' },
     @{ Name='empty-prefab-sold'; Path=$catalog; Property='CatalogSource';
        Find='if (string.IsNullOrEmpty(template.Properties?.Prefab?.Path))';

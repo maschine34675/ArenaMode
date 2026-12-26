@@ -33,9 +33,14 @@ internal sealed class SessionEconomyShopSyntheticDatabase
                  {
                      BaseClasses.WEAPON, BaseClasses.ARM_BAND, BaseClasses.ARMOR_PLATE, BaseClasses.AMMO,
                      BaseClasses.HEADWEAR, BaseClasses.VEST, BaseClasses.ARMOR, BaseClasses.AMMO_BOX, InventoryBase,
+                     BaseClasses.SPEC_ITEM, BaseClasses.COMPASS, BaseClasses.PORTABLE_RANGE_FINDER,
+                     BaseClasses.PLANTING_KITS, BaseClasses.REPAIR_KITS, BaseClasses.RADIO_TRANSMITTER,
+                     BaseClasses.MULTITOOLS, BaseClasses.RANDOM_LOOT_CONTAINER, BaseClasses.KEY,
                  })
             Node(type, BaseClasses.ITEM);
         Node(BaseClasses.BUILT_IN_INSERTS, BaseClasses.ARMOR_PLATE);
+        Node(BaseClasses.KEY_MECHANICAL, BaseClasses.KEY);
+        Node(BaseClasses.KEYCARD, BaseClasses.KEY);
 
         foreach (var (category, top) in new[]
                  {

@@ -414,7 +414,8 @@ internal static class Program
         var ordinary = db.Add(Meds);
         var blacklisted = db.Add(Meds);
         var configured = db.Add(Meds);
-        var translocator = db.Add(Special, id: new MongoId(ArenaTranslocatorItem.TemplateId));
+        // Of a sold kind, so that the exclusion is what leaves it out.
+        var translocator = db.Add(Special, type: BaseClasses.COMPASS, id: new MongoId(ArenaTranslocatorItem.TemplateId));
         var molotov = db.Add(null, id: new MongoId(ArenaMolotovItem.TemplateId), englishName: ArenaMolotovItem.Name);
         var toTheList = db.Add(Meds);
         var throughTheApi = db.Add(Meds);
@@ -426,6 +427,14 @@ internal static class Program
         var armband = db.Add(Rigs, type: BaseClasses.ARM_BAND);
         var looseInsert = db.Add(Plates, type: BaseClasses.BUILT_IN_INSERTS);
         var pack = db.Add(ArenaShopCatalog.Rounds, type: BaseClasses.AMMO_BOX);
+        var gift = db.Add(Rigs, type: BaseClasses.RANDOM_LOOT_CONTAINER);
+        var key = db.Add(Rigs, type: BaseClasses.KEY_MECHANICAL);
+        var marker = db.Add(Special, type: BaseClasses.SPEC_ITEM);
+        TemplateItem[] specialSold =
+        [
+            db.Add(Special, type: BaseClasses.PORTABLE_RANGE_FINDER), db.Add(Special, type: BaseClasses.COMPASS),
+            db.Add(Special, type: BaseClasses.PLANTING_KITS), db.Add(Special, type: BaseClasses.REPAIR_KITS),
+        ];
         var placeholder = db.Add(Meds, englishName: "!!!DO_NOT_USE!!!23x75mm");
         var noModel = db.Add(Meds, model: "");
         var noStack = db.Add(Meds, stack: null);
@@ -486,6 +495,11 @@ internal static class Program
         NotSold("an armband is not sold", armband);
         NotSold("a loose built-in insert is not sold", looseInsert);
         NotSold("an ammunition pack filed as rounds is not sold", pack);
+        NotSold("an openable package is not sold", gift);
+        NotSold("a key is not sold", key);
+        NotSold("special equipment of no allowed kind is not sold", marker);
+        Check("rangefinders, compasses, tripwire kits and repair kits are sold", () =>
+            specialSold.All(item => Sold(Shops(), item)));
         Check("medication is sold by Therapist alone", () =>
             Offer(Shops(), ordinary).Trader == ArenaShopTraders.Therapist);
     }

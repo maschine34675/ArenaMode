@@ -130,10 +130,18 @@ public sealed class SessionEconomyShopDatabaseTests(SessionEconomyShopInstalledD
         return category;
     }
 
-    /// <summary>The handbook's items in the categories the shops name, armbands and loose inserts aside.</summary>
+    private static readonly MongoId[] SpecialClassesSold =
+        [BaseClasses.PORTABLE_RANGE_FINDER, BaseClasses.COMPASS, BaseClasses.PLANTING_KITS, BaseClasses.REPAIR_KITS];
+
+    private bool NotSoldByClass(HandbookItem entry)
+        => DescendsFrom(entry.Id, BaseClasses.ARM_BAND) || DescendsFrom(entry.Id, BaseClasses.BUILT_IN_INSERTS)
+            || DescendsFrom(entry.Id, BaseClasses.RANDOM_LOOT_CONTAINER) || DescendsFrom(entry.Id, BaseClasses.KEY)
+            || TopCategory(entry.ParentId) == ArenaShopCatalog.SpecialEquipment
+            && !SpecialClassesSold.Any(type => DescendsFrom(entry.Id, type));
+
+    /// <summary>The handbook's items in the categories the shops name, those not sold by class aside.</summary>
     private HashSet<MongoId> InNamedCategories(params MongoId[] tops) => World.Handbook.Items
-        .Where(e => World.Items.ContainsKey(e.Id) && !DescendsFrom(e.Id, BaseClasses.ARM_BAND)
-                    && !DescendsFrom(e.Id, BaseClasses.BUILT_IN_INSERTS)
+        .Where(e => World.Items.ContainsKey(e.Id) && !NotSoldByClass(e)
                     && (tops.Contains(TopCategory(e.ParentId)) || e.ParentId == ArenaShopCatalog.Rounds && tops.Contains(e.ParentId)))
         .Select(e => e.Id).ToHashSet();
 
@@ -150,6 +158,25 @@ public sealed class SessionEconomyShopDatabaseTests(SessionEconomyShopInstalledD
         Assert.Empty(expected.Except(sold).Except(skipped));
         Assert.Empty(sold.Union(skipped).Except(expected));
         Assert.True(sold.Count >= 2500, $"only {sold.Count} items sold"); // an empty build passes the set checks
+    }
+
+    [SkippableFact]
+    public void NoKeyOrOpenablePackageIsSoldAndSpecialEquipmentIsOfTheFourKinds()
+    {
+        NeedsDatabase();
+        var sold = TraderByItem().Keys.ToHashSet();
+        var special = World.Handbook.Items
+            .Where(e => World.Items.ContainsKey(e.Id) && TopCategory(e.ParentId) == ArenaShopCatalog.SpecialEquipment)
+            .Select(e => e.Id).ToList();
+
+        Assert.DoesNotContain(sold, tpl => DescendsFrom(tpl, BaseClasses.RANDOM_LOOT_CONTAINER));
+        Assert.DoesNotContain(sold, tpl => DescendsFrom(tpl, BaseClasses.KEY));
+        Assert.All(special.Where(sold.Contains), tpl => Assert.Contains(SpecialClassesSold, type => DescendsFrom(tpl, type)));
+        Assert.All(SpecialClassesSold, type => Assert.Contains(special, tpl => sold.Contains(tpl) && DescendsFrom(tpl, type)));
+        // The installed database has something for each rule to leave out.
+        Assert.Contains(special, tpl => DescendsFrom(tpl, BaseClasses.KEY));
+        Assert.Contains(World.Handbook.Items, e => TopCategory(e.ParentId) == ArenaShopCatalog.Gear
+            && DescendsFrom(e.Id, BaseClasses.RANDOM_LOOT_CONTAINER));
     }
 
     [SkippableFact]

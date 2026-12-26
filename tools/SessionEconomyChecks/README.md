@@ -72,6 +72,10 @@ the hand-made server start and the shop sets are the xunit tests' `SessionEconom
 | armbands-sold | an armband is not sold |
 | loose-inserts-sold | a loose built-in insert is not sold |
 | ammo-packs-sold | an ammunition pack filed as rounds is not sold |
+| openable-packages-sold | an openable package is not sold |
+| keys-sold | a key is not sold |
+| all-special-equipment-sold | special equipment of no allowed kind is not sold |
+| allowed-special-kind-dropped | rangefinders, compasses, tripwire kits and repair kits are sold |
 | therapist-in-the-tiers | medication is sold by Therapist alone |
 | exclusion-set-ignored | a configured excluded template is not sold |
 | placeholder-name-sold | an item with a placeholder name is not sold |

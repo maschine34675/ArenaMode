@@ -54,8 +54,9 @@ internal sealed class ArenaShopCatalog(
     /// <summary>
     /// Which rules the item of this handbook category falls under. Only the categories named here are sold:
     /// a category the rules do not know, a content mod's own included, is not. Loose built-in inserts,
-    /// armbands and ammunition packs are not sold wherever a mod files them; rounds are the Rounds category
-    /// alone.
+    /// armbands, ammunition packs, openable packages, keys and keycards are not sold wherever a mod files them;
+    /// of special equipment only the kinds of <see cref="IsSoldSpecialEquipment"/> are sold; rounds are the
+    /// Rounds category alone.
     /// </summary>
     internal ArenaShopSection Section(MongoId template, MongoId category)
     {
@@ -65,6 +66,12 @@ internal sealed class ArenaShopCatalog(
             return ArenaShopSection.None;
         if (itemHelper.IsOfBaseclass(template, BaseClasses.AMMO_BOX))
             return ArenaShopSection.None;
+        // Christmas gifts and the pumpkin: opening one hands out random items past every rule of these shops.
+        if (itemHelper.IsOfBaseclass(template, BaseClasses.RANDOM_LOOT_CONTAINER))
+            return ArenaShopSection.None;
+        // Keys and keycards. The handbook files the valve handwheel, a key, under Special equipment.
+        if (itemHelper.IsOfBaseclass(template, BaseClasses.KEY))
+            return ArenaShopSection.None;
         if (category == Rounds)
             return ArenaShopSection.Rounds;
 
@@ -73,10 +80,20 @@ internal sealed class ArenaShopCatalog(
             return ArenaShopSection.Therapist;
         if (top == Gear)
             return ArenaShopSection.Gear;
+        if (top == SpecialEquipment && !IsSoldSpecialEquipment(template))
+            return ArenaShopSection.None;
         return top == Weapons || top == WeaponParts || top == SpecialEquipment
             ? ArenaShopSection.Tiered
             : ArenaShopSection.None;
     }
+
+    // An allow-list: the other special items (markers, jammers, cameras, charges, the radio transmitter, the
+    // amulet, the multitool) each serve one quest, map or event, and content mods file their quest items there.
+    private bool IsSoldSpecialEquipment(MongoId template)
+        => itemHelper.IsOfBaseclass(template, BaseClasses.PORTABLE_RANGE_FINDER)
+            || itemHelper.IsOfBaseclass(template, BaseClasses.COMPASS)
+            || itemHelper.IsOfBaseclass(template, BaseClasses.PLANTING_KITS) // the tripwire kit
+            || itemHelper.IsOfBaseclass(template, BaseClasses.REPAIR_KITS);
 
     /// <summary>The top handbook category above <paramref name="category"/>.</summary>
     internal MongoId Top(MongoId category)
