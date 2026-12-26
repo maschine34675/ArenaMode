@@ -47,8 +47,9 @@ internal static class SettingsSync
         _nextPollAt = Time.realtimeSinceStartup + MenuPollSeconds;
 
         // KnownAvailable, not IsServerModAvailable: the latter probes and then
-        // caches its answer. Let the explicit Arena selection or raid start do
-        // the probing; this passive poll only rides along once it has succeeded.
+        // caches its answer. This passive poll never probes; it rides along once
+        // something else has succeeded: the Arena selection, the raid start or,
+        // in a private session, the session strip's bounded ask.
         if (!ArenaServerClient.IsServerModKnownAvailable)
             return;
 

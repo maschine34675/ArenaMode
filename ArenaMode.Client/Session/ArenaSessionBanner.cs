@@ -63,6 +63,8 @@ internal static class ArenaSessionBanner
             }
             _lastScreen = screen;
             _root.SetActive(true);
+            // The strip can be the first to ask. A successful answer also starts SettingsSync's menu poll and its
+            // one-time settings upload, at the first menu of a private session and not at the Arena selection.
             if (ArenaSessionStripText.AskNow(ArenaServerClient.IsServerModKnownAvailable, _asks, now, _lastAsk))
             {
                 _asks++;

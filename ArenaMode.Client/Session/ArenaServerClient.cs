@@ -299,7 +299,9 @@ public static class ArenaServerClient
     ///
     /// Passive menu-time settings polling must not probe before the backend is
     /// ready. Explicit Arena selection and raid negotiation refresh the cached
-    /// result and can therefore recover from a transient outage.
+    /// result and can therefore recover from a transient outage; in a private
+    /// session the session strip's bounded ask refreshes it too, from the first
+    /// menu on.
     /// </summary>
     public static bool IsServerModKnownAvailable => _available == true;
 
