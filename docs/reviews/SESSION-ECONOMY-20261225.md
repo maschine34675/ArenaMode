@@ -1,0 +1,236 @@
+# Arena shops: one-rouble traders in the private Arena session
+
+Date: 2026-12-25. Branch `feature/arena-shops` from `master` `166a5b42` (0.8.1). First of the two pull requests agreed
+in [issue 4](https://github.com/maschine34675/ArenaMode/issues/4); the clean slate is the second and is not in here. Not
+yet run in the game (see "Not done").
+
+With the switch on, the traders of a **private Arena session** sell weapons, parts, gear, ammunition, medication and
+provisions for 1 rouble each, from the weakest items at Prapor to the best at Jaeger. The switch is
+`sessionEconomy.arenaShops` in `config.json`, "Arena shops" on the config page, and it is **off by default**. The code
+is in `ArenaMode.Server/SessionEconomy/`.
+
+## What did not change
+
+- **A normal server.** Without the private ownership both load steps return at once: same traders, same Fence, same
+  profile, same ping, no log line.
+- **A private session with the switch off.** The same on the server. In the client only the session strip's ask is new
+  (see "The ping and the session strip").
+- **The real profile.** The shops exist in memory only. The one profile write is Jaeger's unlock, in the session's own
+  copy of the profile. Nothing of the private tree is written back, as before.
+- **Arena kits, Gun Game and the reward payout.** The ladder's ammunition score moved into a shared method
+  (`ArenaAmmoScore`), with the same formula; the Gun Game pool is unchanged.
+
+## The gate
+
+`ArenaPrivateSessionGate` asks `RewardOfflineSession.Owner(root)`, where `root` is the server's working directory. The
+reward startup takes that ownership at priority 0, with rewards on or off, after it has compared the lease, the marker
+and the folder and holds the normal tree's server lock. The lease also names the one profile of the private tree.
+
+**The marker is not enough.** `ArenaServerInstance.IsArenaInstance` only says that an `arena-session.json` lies in the
+working directory. A marker without an offline session starts an ordinary server, so a file left behind in a normal SPT
+folder would change the real traders and unlock Jaeger in the real profile. Never gate a session economy step on it.
+
+No ownership means: do nothing. A failure while asking counts as no ownership, with one Warning for the process.
+
+## The switch
+
+- The steps run long before `ConfigLoader` (PostLoad+100), so `ArenaEarlySettingsReader` reads `config/config.json`
+  itself. It only reads: it never writes, completes or creates the file.
+- A missing file, section or key means off. A file that cannot be read means off, with one Warning.
+- The file is read **once** per server start. The switch applies at the next Arena start, not at the next raid.
+- The session helper copies the mod folders when it builds the private tree, so the switch has to be set before Arena
+  starts. What is saved on the config page during a private session goes into the copy and is lost with it. The note
+  beside the switch says both.
+
+## The two load steps
+
+| Step | Priority | Does |
+|---|---|---|
+| `ArenaShopsFenceStep` | 699999, directly before SPT's `TraderCallbacks` | Asks the gate, then the switch. If both say yes, it remembers Fence's six sizes (stock, weapon presets, equipment presets, and the same three of the discount stock) and sets them to zero. |
+| `ArenaShopsPublishStep` | 850000, between `PresetCallbacks` and `RagfairCallbacks` | Runs only if the first step acted (`fence.Requested`). Builds all seven shops, checks them, looks up all seven traders, then assigns. Then it unlocks Jaeger. |
+
+- **Before 700000** because `TraderController.Load` generates Fence's stock there, and his later refreshes read the same
+  sizes.
+- **After 700000** because the same method applies SPT's trader price multiplier to the stock it finds.
+- **After 800000** because the default presets are ready then.
+- **Before 900000** because the flea builds its trader offers there, so the shops are on the flea from the start.
+
+`ArenaShopBuilder` changes nothing in the server and returns copies: a purchase writes into a row, and SPT's preset
+lists hold the live presets. `ArenaShopValidation` then refuses the set if a shop is missing or empty, if a row ID is
+empty, used twice, a preset ID or in any trader's `QuestAssort`, if a part has no parent, or if an offer has no price or
+loyalty level.
+
+## What is sold
+
+| Trader | Sells |
+|---|---|
+| Prapor, Skier, Peacekeeper, Mechanic, Ragman, Jaeger | The handbook's weapons, weapon parts, gear, special equipment and rounds, in six tiers |
+| Therapist | Medication and provisions only, outside the tiers |
+| Fence | Nothing of his own (see "Known effects") |
+| Ref and every other trader | What they sold before |
+
+- **Secure containers are sold.** The handbook files them under Gear, so all nine of its entries are on sale, the waist
+  pouch included.
+- **A weapon** is its default preset. A weapon without one is not sold.
+- **Armor, rigs and helmets** are their default preset **without the removable plates**; built-in soft inserts stay.
+  Plates are sold on their own. Gear with a required or locked slot and no default preset is not sold.
+- **Everything else** is the single item, also gear without such a slot.
+- **Not sold:** keys, barter items, info items, task items, maps, money, ammunition packs, armbands, loose built-in
+  inserts, and any handbook category these rules do not name. A content mod's items follow the same rules.
+
+An offer costs 1 rouble at loyalty level 1 and has no buy limit. Its stock is 9,999,999, because SPT counts down even an
+"unlimited" row and refuses a purchase above the stock. Row IDs are a hash of trader, item and position, so the same
+database gives the same IDs. An ID must never be a preset ID: the flea would sell that preset complete, plates included.
+
+### Exclusions
+
+These are never sold, neither alone nor inside a preset. A preset with one excluded part is left out whole, except for a
+plate, which is removed anyway.
+
+| Rule | Reason in the log |
+|---|---|
+| SPT's item blacklist (`ItemFilterService`) | `blacklisted` |
+| `ArenaTemplateExclusions.ExclusionSet` with the configured `excludedTemplates`; this holds the Translocator | `excluded-template` |
+| The game's `DO_NOT_USE` marker in the English name | `placeholder-name` |
+| No model (`Prefab.path` is empty) | `no-model` |
+| No handbook entry; this keeps the Molotov out | none for an item itself, `part-no-handbook-entry` for a part |
+| No usable `StackMaxSize`: one purchase would never end | `no-stack-size` |
+
+A built-in insert inside an armor needs no handbook entry. A part's reason carries the prefix `part-`. An item that
+players may not list on the flea (`CanSellOnRagfair`) is not excluded for that.
+
+### Counts on SPT 4.1.6
+
+Calculated by the builder from the database files of an SPT 4.1.6 installation, without content mods and with the
+default `excludedTemplates`: **2,966 offers** in 4,462 rows.
+
+| Trader | Offers | of these plates |
+|---|---|---|
+| Prapor | 508 | 0 |
+| Skier | 469 | 6 |
+| Peacekeeper | 474 | 6 |
+| Mechanic | 485 | 6 |
+| Ragman | 480 | 6 |
+| Jaeger | 466 | 13 |
+| Therapist | 84 | 0 |
+
+**49 items** of the sold categories are left out:
+
+| Items | Reason | Which |
+|---|---|---|
+| 31 | `blacklisted` | SPT's list: unfinished AXMC parts, shrapnel, two 12.7x108 mm rounds, four signal flares, test items and others |
+| 17 | `no-default-preset` | 10 weapons: seven signal cartridges (six RSP-30, one ROP-30), the SP-81, the AK-50 and the SCAR-H X-17. 7 pieces of armor: six helmets and the 6B13 M (Christmas Edition) |
+| 1 | `part-no-handbook-entry` | The RShG-2 rocket launcher: the rocket in its preset has no handbook entry |
+
+Excluded by category and not counted above: 25 armbands and 343 loose built-in inserts.
+
+## Tiers
+
+The six traders are the tiers, in the order of the table above.
+
+- **Group.** An item is ranked within its handbook sub-category, a round within its calibre.
+- **Value.** The sum of the handbook prices of everything in the offer. For rounds it is the score of the Gun Game
+  ladder: penetration * 2 + damage * pellets * 0.25. Penetration alone would put buckshot last.
+- **Six or more items:** six even shares, `floor(rank * 6 / count)`, with rank 0 the weakest.
+- **Two to five items:** stretched from Prapor to Jaeger, `floor(rank * 5 / (count - 1) + 0.5)`. The weakest is at
+  Prapor, the best at Jaeger.
+- **A lone item** has no rank in its group. It takes the place its value has among everything sold in the same top-level
+  category (a round among all rounds). Otherwise every such item would be at Prapor.
+- **Plates** go by class, then value. Class 6 and up is at Jaeger. The rest is spread evenly over Skier, Peacekeeper,
+  Mechanic and Ragman. Prapor sells none.
+- **Price rule.** A missing, zero, negative or non-finite price adds nothing. An offer counts as unpriced only if all
+  its parts are, and then ranks below every priced one.
+- **Ties** go by template ID in ordinal order, so the order of the database never matters.
+
+The tiers are calculated, so a few places look odd. That is accepted.
+
+## Jaeger
+
+After the shops are in place the step sets `Unlocked` in the `TradersInfo` entry of the lease's profile, in the loaded
+profile. SPT's own save writes it into the private copy. If the profile is not loaded or has no entry for him, there is
+one Warning and the shops stay. `UnlockedByDefault` of the trader itself is not touched.
+
+## When something fails
+
+No exception leaves either step: it would stop the server start.
+
+1. Everything that can fail runs before the first shop is assigned. All seven are published or none.
+2. On a failure SPT's traders stay as they are.
+3. Fence was generated empty by then, so his six original sizes are put back **first**, and only then
+   `FenceService.GenerateFenceAssorts()` runs. If that fails too, his own refresh timer fills him later.
+   `GenerateFenceBaseAssorts()` must not run again: it appends to the stock he draws from.
+4. There is one Warning with the reason, the ping says `failed`, and the session strip shows it.
+5. If Fence could not be emptied in the first step, the second publishes nothing and takes the same path.
+
+A failed Jaeger unlock is not a failure of the shops.
+
+## Log
+
+- Info, on success: the number of offers and of skipped items.
+- Debug, on success: one line per reason with the item IDs, `Arena shops skipped (<reason>): ...`. This is where to look
+  for a missing item.
+- Warning: shops not published, Jaeger still locked, unreadable settings, unreadable ownership.
+
+## The ping and the session strip
+
+The ping gets one optional object, `"sessionEconomy": {"arenaShops": "active"}` or `"failed"`. It reports what the
+server **did**, never the setting. Without an attempt (no private ownership, or the switch off) the member is absent.
+The client treats a missing, malformed or unknown value as absent, and an older client ignores the member.
+
+With an outcome the strip has a second line, both at 11 pt in the same box: `ARENA SHOPS · EVERYTHING 1 ROUBLE` or
+`ARENA SHOPS FAILED · SEE SERVER LOG`. Without one it stays as it was, one line at 13 pt.
+
+**The strip asks the server itself.** Only a ping carries the outcome, and a player who goes from the main menu straight
+to a trader sends none. So the visible strip asks while no answer is known, at most three times per game process and at
+least 10 seconds apart. Each ask holds the main thread for at most 250 ms.
+
+Side effect: the settings poll of the menu (`SettingsSync`, every 10 s) and its first upload wait for any successful
+ping. In a private session they now start with the first menu instead of the Arena selection. This is so with the switch
+off as well. A normal session has no strip and is unchanged.
+
+## What the shops rest on in SPT
+
+Read in the source of 4.1.6 and 4.1.7, which behave the same here. Check these again for a new SPT version:
+
+| SPT | What the shops need from it |
+|---|---|
+| `OnLoadOrder` | Profiles at 600000, traders at 700000, presets at 800000, the flea at 900000, one after another |
+| `TraderController.Load` | Generates Fence from the config's sizes, and multiplies prices only there |
+| `FenceService` | Reads the sizes again on every regeneration, so he stays empty |
+| `TradeHelper` | Refuses more than the stock and lowers it by what was bought, whatever `UnlimitedCount` says |
+| `TraderAssortHelper.ResetExpiredTrader` | A restock copies the live rows and does not refill them |
+| `RagfairOfferGenerator` | One offer per root row of a trader; a row with a preset's ID becomes that preset |
+| `PresetHelper` | The default presets, as live objects |
+| `HandbookHelper.GetTemplatePrice` | Can throw at the first question about an item that got no price. The builder asks for each item it sells, so that the flea is not the first to ask |
+| `SaveServer` | The loaded profile, saved by SPT's own timer |
+
+**The comment on `TraderController.Load` in SPT is outdated.** It still says that a pristine copy of each trader's stock
+is kept. The code has no such store any more. So nothing in SPT brings the old stock back or refills ours, and
+"unlimited" can only be a very large number. An SPT update may change this without the comment showing it.
+
+## Known effects
+
+- **Other mods' rows.** Rows that a mod adds to these traders after our step stay, at their own price. Rows added before
+  it are replaced with the rest of the shop.
+- **Items added after our step** are not sold.
+- **Fence** shows what a player sells to him until his next full regeneration. A mod that sets his sizes again later
+  fills him again.
+- **Price discounts of other mods** still apply: a trader discount of Skills Extended takes the price below 1 rouble.
+- **Jaeger** can give the session's profile repeatable tasks, since he is unlocked there.
+- **SPT's per-profile item blacklist.** For a profile with `BlacklistedItemTemplates`, SPT drops all parts from every
+  trader's offers, so weapons and armor appear bare. The stock shops have the same fault.
+- **Flea average price.** On 4.1.6 it reads -1 for an item that only traders offer. 4.1.7 corrected that.
+
+## Checks
+
+<!-- CHECKS -->
+
+## Server runs
+
+<!-- EVIDENCE -->
+
+## Not done
+
+- **Nothing of this was seen in the game yet.** Open there: whether both lines of the strip fit on every menu screen,
+  whether the unlock alone opens Jaeger's screen in the client, and buying in the client.
+- PitFireTeam adds a trader of its own. By the code that trader is not touched; it was not run together with the shops.
