@@ -87,6 +87,26 @@ public sealed class SessionEconomyShopBuilderTests
         Assert.Equal("no-stack-size", Reason(shops, emptyStack));
     }
 
+    // Both ways a mod blacklists an item after SPT's service was built.
+    [Fact]
+    public void AnItemBlacklistedAfterSptsServiceWasBuiltIsNotSold()
+    {
+        var db = new SessionEconomyShopSyntheticDatabase();
+        var sold = db.Add(Meds);
+        var toTheList = db.Add(Meds);
+        var throughTheApi = db.Add(Meds);
+        var world = db.World();
+        var builder = world.Builder();
+        world.Blacklist.Add(toTheList.Id); // the configured list itself, as a content mod writes it
+        world.Filter!.AddItemToBlacklistCache([throughTheApi.Id]);
+
+        var shops = builder.Build(new ArenaShopRequest(world.Excluded));
+
+        Assert.Equal([sold.Id], Roots(shops).Select(i => i.Template).ToArray());
+        Assert.Equal("blacklisted", Reason(shops, toTheList));
+        Assert.Equal("blacklisted", Reason(shops, throughTheApi));
+    }
+
     [Fact]
     public void AnItemWithoutHandbookEntryIsNotSoldAndTheMolotovHasNone()
     {

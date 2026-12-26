@@ -92,7 +92,9 @@ internal sealed class ArenaShopCatalog(
     internal string? Exclusion(TemplateItem template)
     {
         var name = english.TryGetValue($"{template.Id} Name", out var localised) ? localised : template.Name;
-        if (itemFilter.IsItemBlacklisted(template.Id))
+        // IsItemBlacklisted reads SPT's copy from its start, plus what was added through its API. A content mod
+        // can add to the configured list itself, which only the second call reads.
+        if (itemFilter.IsItemBlacklisted(template.Id) || itemFilter.GetBlacklistedItems().Contains(template.Id))
             return "blacklisted";
         if (excluded.Contains(template.Id.ToString()))
             return "excluded-template";

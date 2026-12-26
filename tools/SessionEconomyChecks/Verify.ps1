@@ -147,7 +147,8 @@ $faults = @(
        Failure='the validation refuses an offer without a loyalty level' },
     # ---- what is sold
     @{ Name='blacklist-ignored'; Path=$catalog; Property='CatalogSource';
-       Find='if (itemFilter.IsItemBlacklisted(template.Id))'; Replace='if (false && itemFilter.IsItemBlacklisted(template.Id))';
+       Find='if (itemFilter.IsItemBlacklisted(template.Id) || itemFilter.GetBlacklistedItems().Contains(template.Id))';
+       Replace='if (false)';
        Failure="an item on SPT's blacklist is not sold" },
     @{ Name='exclusion-set-ignored'; Path=$catalog; Property='CatalogSource';
        Find='if (excluded.Contains(template.Id.ToString()))'; Replace='if (false && excluded.Contains(template.Id.ToString()))';

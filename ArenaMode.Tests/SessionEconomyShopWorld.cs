@@ -29,6 +29,9 @@ internal sealed class SessionEconomyShopWorld
     /// <summary>The builder's configured "excludedTemplates".</summary>
     public List<string> Excluded { get; init; } = [];
 
+    /// <summary>The blacklist service of the latest builder.</summary>
+    public ItemFilterService? Filter { get; private set; }
+
     private HandbookHelper? _handbookHelper;
 
     /// <summary>The one handbook helper of this world, as SPT has one: its price cache outlives a build.</summary>
@@ -62,7 +65,7 @@ internal sealed class SessionEconomyShopWorld
     {
         var cloner = new SPTarkov.Server.Core.Utils.Cloners.FastCloner();
         var config = ItemConfig();
-        var filter = new ItemFilterService(config);
+        var filter = Filter = new ItemFilterService(config);
         var locales = WeaponPoolFixture.EmptyLocales();
         var english = new GlobalLocaleDictionary();
         foreach (var (key, value) in English)
