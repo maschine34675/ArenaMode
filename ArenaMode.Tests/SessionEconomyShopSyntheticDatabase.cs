@@ -32,7 +32,7 @@ internal sealed class SessionEconomyShopSyntheticDatabase
         foreach (var type in new[]
                  {
                      BaseClasses.WEAPON, BaseClasses.ARM_BAND, BaseClasses.ARMOR_PLATE, BaseClasses.AMMO,
-                     BaseClasses.HEADWEAR, BaseClasses.VEST, BaseClasses.ARMOR, InventoryBase,
+                     BaseClasses.HEADWEAR, BaseClasses.VEST, BaseClasses.ARMOR, BaseClasses.AMMO_BOX, InventoryBase,
                  })
             Node(type, BaseClasses.ITEM);
         Node(BaseClasses.BUILT_IN_INSERTS, BaseClasses.ARMOR_PLATE);

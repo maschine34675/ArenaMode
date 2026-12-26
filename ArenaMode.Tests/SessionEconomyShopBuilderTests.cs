@@ -45,6 +45,8 @@ public sealed class SessionEconomyShopBuilderTests
         {
             db.Add(Barter), db.Add(Keys), db.Add(InfoItems), db.Add(Tasks), db.Add(Maps), db.Add(Cash), db.Add(Unknown),
             db.Add(Packs), db.Add(Ammo), db.Add(BuiltIn),
+            db.Add(ArenaShopCatalog.Rounds, type: BaseClasses.AMMO_BOX), // a pack filed as rounds
+            db.Add(Special, type: BaseClasses.AMMO_BOX),
             db.Add(Plates, type: BaseClasses.BUILT_IN_INSERTS), // loose built-in insert filed as gear
             db.Add(Rigs, type: BaseClasses.ARM_BAND),
         };

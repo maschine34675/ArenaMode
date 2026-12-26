@@ -53,15 +53,17 @@ internal sealed class ArenaShopCatalog(
 
     /// <summary>
     /// Which rules the item of this handbook category falls under. Only the categories named here are sold:
-    /// a category the rules do not know, a content mod's own included, is not. Loose built-in inserts and
-    /// armbands are not sold wherever a mod files them; rounds are the Rounds category alone, not the ammo
-    /// packs beside it.
+    /// a category the rules do not know, a content mod's own included, is not. Loose built-in inserts,
+    /// armbands and ammunition packs are not sold wherever a mod files them; rounds are the Rounds category
+    /// alone.
     /// </summary>
     internal ArenaShopSection Section(MongoId template, MongoId category)
     {
         if (itemHelper.IsOfBaseclass(template, BaseClasses.BUILT_IN_INSERTS))
             return ArenaShopSection.None;
         if (itemHelper.IsOfBaseclass(template, BaseClasses.ARM_BAND))
+            return ArenaShopSection.None;
+        if (itemHelper.IsOfBaseclass(template, BaseClasses.AMMO_BOX))
             return ArenaShopSection.None;
         if (category == Rounds)
             return ArenaShopSection.Rounds;
