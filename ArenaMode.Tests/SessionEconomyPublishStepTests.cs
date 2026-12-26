@@ -204,6 +204,8 @@ public sealed class SessionEconomyPublishStepTests : IDisposable
             Assert.Same(shop, _start.Table[id].Assort);
         Assert.Equal(SessionEconomyLoadStart.SptSizes, SessionEconomyLoadStart.Describe(_start.Fence));
         Assert.Equal(1, _start.Regenerated);
+        // SPT reads the sizes when it generates: zeros at that moment would leave Fence empty.
+        Assert.Equal(SessionEconomyLoadStart.SptSizes, _start.SizesAtRegeneration);
         Assert.Contains(told, Assert.Single(Lines("Warning")));
         Assert.Equal(ArenaShopsOutcome.Failed, ArenaSessionEconomyOutcome.Shops);
         Assert.Empty(Lines("Info"));

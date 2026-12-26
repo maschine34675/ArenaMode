@@ -64,6 +64,7 @@ public sealed class SessionEconomyLoadStart : IDisposable
     internal object FenceLogger { get; } = SessionEconomyTestLogger.Create<ArenaShopsFenceStep>();
     internal object PublishLogger { get; } = SessionEconomyTestLogger.Create<ArenaShopsPublishStep>();
     internal int Regenerated { get; private set; }
+    internal string? SizesAtRegeneration { get; private set; }
     internal Exception? RegenerationFails { get; set; }
 
     /// <summary>The singleton both steps share, with SPT's regeneration replaced by a counter.</summary>
@@ -71,6 +72,7 @@ public sealed class SessionEconomyLoadStart : IDisposable
     {
         Regenerate = () =>
         {
+            SizesAtRegeneration = Describe(Fence);
             Regenerated++;
             if (RegenerationFails is { } failure) throw failure;
         },

@@ -155,6 +155,22 @@ public sealed class SessionEconomyShopBuilderTests
     }
 
     [Fact]
+    public void ABrokenGearPresetCostsThatItemOnly()
+    {
+        var db = new SessionEconomyShopSyntheticDatabase();
+        var soft = db.Add(null, type: BaseClasses.BUILT_IN_INSERTS);
+        var other = db.Add(Meds);
+        var vest = db.Add(Armor, type: BaseClasses.ARMOR, slots:
+            [Slot("Soft_armor_front", required: true, locked: true), Slot("Soft_armor_back", required: true, locked: true)]);
+        db.Default(vest, ("Soft_armor_front", soft));
+
+        var shops = db.World().Build();
+
+        Assert.Equal($"broken-preset:required-empty:Soft_armor_back on {vest.Id}", Reason(shops, vest));
+        Assert.Equal([other.Id], Roots(shops).Select(i => i.Template).ToArray());
+    }
+
+    [Fact]
     public void AnItemWithoutHandbookEntryIsNotSoldAndTheMolotovHasNone()
     {
         var db = new SessionEconomyShopSyntheticDatabase();
