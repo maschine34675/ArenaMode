@@ -121,11 +121,14 @@ public sealed class ArenaShopBuilder(
 
     // The default weapon and equipment presets by item. Not PresetHelper.GetDefaultPreset, which falls back to
     // any preset of the item, and not GetDefaultPresetsByTplKey, which throws when a mod adds a second default.
+    // Of two defaults the first usable one by preset id: a mod that changes a weapon's slots can leave the old
+    // default behind, broken. With none usable, the first stays, so that the skip says what is wrong with it.
     private Dictionary<MongoId, Preset> DefaultPresets()
         => presetHelper.GetDefaultWeaponPresets().Values.Concat(presetHelper.GetDefaultEquipmentPresets().Values)
             .OrderBy(preset => preset.Id.ToString(), StringComparer.Ordinal)
             .GroupBy(preset => preset.Encyclopedia!.Value)
-            .ToDictionary(group => group.Key, group => group.First());
+            .ToDictionary(group => group.Key, group => group.FirstOrDefault(
+                preset => ArenaPresetGuard.Problem(preset, templateTable.Items) is null) ?? group.First());
 
     // A preset with one excluded part is left out whole: a preset short of a part is not the default item. A
     // built-in insert is part of its armor, not something sold, so it needs no handbook entry of its own.

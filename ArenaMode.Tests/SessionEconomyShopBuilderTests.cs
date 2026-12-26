@@ -124,6 +124,36 @@ public sealed class SessionEconomyShopBuilderTests
         Assert.Equal("id-mismatch", Assert.Single(shops.Skipped, s => s.Template == key).Reason);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OfTwoDefaultPresetsTheFirstUsableByIdIsSold(bool reversed)
+    {
+        var db = new SessionEconomyShopSyntheticDatabase();
+        var barrel = db.Add(Magazines);
+        var first = db.Add(Magazines);
+        var second = db.Add(Magazines);
+        var rifle = db.Add(Rifles, type: BaseClasses.WEAPON, slots: [Slot("mod_barrel", required: true), Slot("mod_sight")]);
+        var replaced = db.Add(Rifles, type: BaseClasses.WEAPON, slots: [Slot("mod_barrel", required: true)]);
+        db.Default(rifle, ("mod_barrel", barrel), ("mod_sight", first)); // the lower preset id
+        db.Default(rifle, ("mod_barrel", barrel), ("mod_sight", second));
+        db.Default(replaced); // left behind without the now required barrel, and the lower id
+        db.Default(replaced, ("mod_barrel", barrel));
+        var world = db.World();
+        if (reversed)
+        {
+            var presets = db.Presets.Reverse().ToList();
+            db.Presets.Clear();
+            foreach (var (id, preset) in presets)
+                db.Presets[id] = preset;
+        }
+
+        var shops = world.Build();
+
+        Assert.Equal([rifle.Id, barrel.Id, first.Id], Offer(shops, rifle).Rows.Select(i => i.Template).ToArray());
+        Assert.Equal([replaced.Id, barrel.Id], Offer(shops, replaced).Rows.Select(i => i.Template).ToArray());
+    }
+
     [Fact]
     public void AnItemWithoutHandbookEntryIsNotSoldAndTheMolotovHasNone()
     {
