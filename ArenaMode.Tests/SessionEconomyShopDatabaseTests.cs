@@ -270,6 +270,34 @@ public sealed class SessionEconomyShopDatabaseTests(SessionEconomyShopInstalledD
     }
 
     [SkippableFact]
+    public void EveryOfferCostsOneRoubleIsEndlessAndHasNoBuyRestriction()
+    {
+        NeedsDatabase();
+        var checkedRoots = 0;
+        foreach (var assort in Shops.Assorts.Values)
+        {
+            foreach (var root in assort.Items!.Where(i => i.ParentId == "hideout" || i.SlotId == "hideout"))
+            {
+                checkedRoots++;
+                Assert.Equal("hideout", root.ParentId);
+                Assert.Equal("hideout", root.SlotId);
+                // SPT's purchase reads the root's Upd without a null check.
+                Assert.NotNull(root.Upd);
+                Assert.True(root.Upd.UnlimitedCount);
+                Assert.Equal(9_999_999, root.Upd.StackObjectsCount);
+                Assert.Null(root.Upd.BuyRestrictionMax);
+                Assert.Null(root.Upd.BuyRestrictionCurrent);
+                var price = Assert.Single(Assert.Single(assort.BarterScheme![root.Id]));
+                Assert.Equal(1, price.Count);
+                Assert.Equal(Money.ROUBLES, price.Template);
+                Assert.Equal(1, assort.LoyalLevelItems![root.Id]);
+            }
+        }
+
+        Assert.True(checkedRoots >= 2500, $"only {checkedRoots} offers were checked");
+    }
+
+    [SkippableFact]
     public async Task BothLoadStepsPublishTheShopsOfTheInstalledDatabase()
     {
         NeedsDatabase();
