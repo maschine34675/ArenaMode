@@ -19,9 +19,9 @@ internal static class ArenaShopRows
     internal static TraderAssort Empty() => new() { Items = [], BarterScheme = [], LoyalLevelItems = [] };
 
     /// <summary>
-    /// The first 12 bytes of SHA-1("trader|template|index"), index 0 being the root: the same build gives the
-    /// same ids, so a client's and SPT's records of a row stay valid across starts. Never a preset id, which
-    /// the flea would read as "sell that preset complete".
+    /// The first 12 bytes of SHA-1("trader|template|index"), index 0 being the root: the same trader, item and
+    /// position give the same id in every build. A clash with a preset id, which the flea would read as "sell
+    /// that preset complete", is rejected by <see cref="ArenaShopValidation"/>.
     /// </summary>
     internal static MongoId RowId(MongoId trader, MongoId template, int index)
     {

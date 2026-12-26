@@ -28,7 +28,8 @@ public static class ArenaShopTraders
 /// <c>ArenaTemplateExclusions.ExclusionSet</c> itself.</param>
 public sealed record ArenaShopRequest(IReadOnlyList<string> ExcludedTemplates);
 
-/// <summary>An item that the rules would sell and that could not be built into an offer.</summary>
+/// <summary>An item of a sold category that is not on sale: excluded by a rule, or not buildable into an offer.
+/// </summary>
 /// <param name="Template">The item.</param>
 /// <param name="Reason">Why, short and stable, for the log and the tests (for example "no-default-preset").</param>
 public sealed record ArenaShopSkip(MongoId Template, string Reason);
