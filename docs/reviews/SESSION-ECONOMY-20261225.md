@@ -40,8 +40,9 @@ No ownership means: do nothing. A failure while asking counts as no ownership, w
 - A missing file, section or key means off. A file that cannot be read means off, with one Warning.
 - The file is read **once** per server start. The switch applies at the next Arena start, not at the next raid.
 - The session helper copies the mod folders when it builds the private tree, so the switch has to be set before Arena
-  starts. What is saved on the config page during a private session goes into the copy and is lost with it. The note
-  beside the switch says both.
+  starts. A change to the switch during a private session goes into the copy and is lost with it. The note beside the
+  switch says both. The page's In-game tab differs: by the code the client writes what it is sent into its own BepInEx
+  config, which the private session shares, so those changes stay.
 
 ## The two load steps
 
@@ -72,12 +73,16 @@ loyalty level.
 
 - **Secure containers are sold.** The handbook files them under Gear, so all nine of its entries are on sale, the waist
   pouch included.
+- **One key is sold,** the Labyrinth valve handwheel: the handbook files it under Special equipment. Keys are left out
+  by their handbook category, not by their item class.
 - **A weapon** is its default preset. A weapon without one is not sold.
+- **Two default presets** for one item (a mod can add a second): the first by ID that `ArenaPresetGuard` accepts.
 - **Armor, rigs and helmets** are their default preset **without the removable plates**; built-in soft inserts stay.
   Plates are sold on their own. Gear with a required or locked slot and no default preset is not sold.
 - **Everything else** is the single item, also gear without such a slot.
 - **Not sold:** keys, barter items, info items, task items, maps, money, ammunition packs, armbands, loose built-in
-  inserts, and any handbook category these rules do not name. A content mod's items follow the same rules.
+  inserts, and any handbook category these rules do not name. Ammunition packs, armbands and built-in inserts are
+  left out by their item class too, wherever a mod files them. A content mod's items follow the same rules.
 
 An offer costs 1 rouble at loyalty level 1 and has no buy limit. Its stock is 9,999,999, because SPT counts down even an
 "unlimited" row and refuses a purchase above the stock. Row IDs are a hash of trader, item and position, so the same
@@ -90,7 +95,8 @@ plate, which is removed anyway.
 
 | Rule | Reason in the log |
 |---|---|
-| SPT's item blacklist (`ItemFilterService`) | `blacklisted` |
+| SPT's item blacklist, both as `ItemFilterService.IsItemBlacklisted` knows it (a copy from SPT's start plus what was added through its API) and as the configured list reads now (`GetBlacklistedItems`), which content mods add to directly | `blacklisted` |
+| The template's `Id` is not its key in the database, a mod's copy that kept the other item's `Id` | `id-mismatch` |
 | `ArenaTemplateExclusions.ExclusionSet` with the configured `excludedTemplates`; this holds the Translocator | `excluded-template` |
 | The game's `DO_NOT_USE` marker in the English name | `placeholder-name` |
 | No model (`Prefab.path` is empty) | `no-model` |
@@ -105,26 +111,30 @@ players may not list on the flea (`CanSellOnRagfair`) is not excluded for that.
 
 ### Counts on SPT 4.1.6
 
-Calculated by the builder from the database files of an SPT 4.1.6 installation, without content mods and with the
-default `excludedTemplates`: **2,966 offers** in 4,462 rows.
+Counted on a running SPT 4.1.6 server with Arena as the only mod and the default `excludedTemplates`:
+**2,975 offers** in 4,514 rows.
 
 | Trader | Offers | of these plates |
 |---|---|---|
-| Prapor | 508 | 0 |
-| Skier | 469 | 6 |
+| Prapor | 509 | 0 |
+| Skier | 471 | 6 |
 | Peacekeeper | 474 | 6 |
-| Mechanic | 485 | 6 |
-| Ragman | 480 | 6 |
-| Jaeger | 466 | 13 |
+| Mechanic | 488 | 6 |
+| Ragman | 481 | 6 |
+| Jaeger | 468 | 13 |
 | Therapist | 84 | 0 |
 
-**49 items** of the sold categories are left out:
+**40 items** of the sold categories are left out:
 
 | Items | Reason | Which |
 |---|---|---|
 | 31 | `blacklisted` | SPT's list: unfinished AXMC parts, shrapnel, two 12.7x108 mm rounds, four signal flares, test items and others |
-| 17 | `no-default-preset` | 10 weapons: seven signal cartridges (six RSP-30, one ROP-30), the SP-81, the AK-50 and the SCAR-H X-17. 7 pieces of armor: six helmets and the 6B13 M (Christmas Edition) |
+| 8 | `no-default-preset` | The SP-81 and seven signal cartridges (six RSP-30, one ROP-30) |
 | 1 | `part-no-handbook-entry` | The RShG-2 rocket launcher: the rocket in its preset has no handbook entry |
+
+SPT adds nine default presets at start (`customItemGlobalPresets` in `configs/item.json`), so the AK-50, the SCAR-H
+X-17, six helmets and the 6B13 M (Christmas Edition) are sold. A count from the database files alone gives 2,966
+offers and 49 left out.
 
 Excluded by category and not counted above: 25 armbands and 343 loose built-in inserts.
 
@@ -162,11 +172,15 @@ No exception leaves either step: it would stop the server start.
 2. On a failure SPT's traders stay as they are.
 3. Fence was generated empty by then, so his six original sizes are put back **first**, and only then
    `FenceService.GenerateFenceAssorts()` runs. If that fails too, his own refresh timer fills him later.
-   `GenerateFenceBaseAssorts()` must not run again: it appends to the stock he draws from.
+   `GenerateFenceBaseAssorts()` must not run again: it appends to the stock he draws from. A size that another mod
+   set between the two steps is overwritten by this restore.
 4. There is one Warning with the reason, the ping says `failed`, and the session strip shows it.
 5. If Fence could not be emptied in the first step, the second publishes nothing and takes the same path.
 
 A failed Jaeger unlock is not a failure of the shops.
+
+One bad item costs that item where a rule above names it. Other broken template data from a mod, for example an empty
+entry in a slot list, can stop all seven shops; the Warning shows the error.
 
 ## Log
 
@@ -190,7 +204,9 @@ least 10 seconds apart. Each ask holds the main thread for at most 250 ms.
 
 Side effect: the settings poll of the menu (`SettingsSync`, every 10 s) and its first upload wait for any successful
 ping. In a private session they now start with the first menu instead of the Arena selection. This is so with the switch
-off as well. A normal session has no strip and is unchanged.
+off as well. The automatic ARENA selection on the side screen, which asks the server without a time limit, also relies
+on that earlier answer: a private server that hangs after it holds the menu, as it holds the settings poll. A normal
+session has no strip and is unchanged.
 
 ## What the shops rest on in SPT
 
@@ -217,9 +233,12 @@ is kept. The code has no such store any more. So nothing in SPT brings the old s
 - **Other mods' rows.** Rows that a mod adds to these traders after our step stay, at their own price. Rows added before
   it are replaced with the rest of the shop.
 - **Items added after our step** are not sold.
-- **Fence** shows what a player sells to him until his next full regeneration. A mod that sets his sizes again later
-  fills him again.
-- **Price discounts of other mods** still apply: a trader discount of Skills Extended takes the price below 1 rouble.
+- **Fence** starts empty. He shows what a player sells to him until his next full regeneration. A mod that sets his
+  sizes again later fills him. SVM's Fence section did not: he stayed empty with it.
+- **Price discounts of other mods** still apply: with Skills Extended, Prapor's offers were served at 0.97 roubles to
+  the tested profile.
+- **Cost on the server.** A trader screen is about as fast as before. A large flea category takes about 4 to 9 ms
+  more. At start the server uses up to about 50 MB more, close to the spread between starts.
 - **Jaeger** can give the session's profile repeatable tasks, since he is unlocked there.
 - **SPT's per-profile item blacklist.** For a profile with `BlacklistedItemTemplates`, SPT drops all parts from every
   trader's offers, so weapons and armor appear bare. The stock shops have the same fault.
@@ -227,14 +246,67 @@ is kept. The code has no such store any more. So nothing in SPT brings the old s
 
 ## Checks
 
-<!-- CHECKS -->
+- **`tools/SessionEconomyChecks`:** 67 mutants, each breaks one rule of the shops and a named check has to fail; all
+  are rejected. It also runs the 144 `SessionEconomy*` xunit tests. Its README lists what is real and what stands in:
+  the ownership question, SPT's two Fence services and a few small types are stand-ins. The session strip is checked in
+  `tools/CompactSessionUxChecks`, the ping field in `tools/NativeMenuChecks/Verify-SessionPing.ps1` (17 mutants).
+- **xunit, whole suite:** 5,579 tests, 5,546 passed, 16 skipped, 17 failed. The same 17 fail on `master` on the test
+  machine.
+- **Verification runner, `-ChangedSince master`:** 81 harness steps. 48 pass as they are and 7 more with the game path
+  variables or run directly. 26 cannot pass on the test machine, and `master` has the same result there: fixed
+  `D:\SPT41` paths, missing decompiled sources or game files beside the checkout, one missing third-party release,
+  symbolic link rights, a hash that expects CRLF, and one fault of `VerificationRunnerChecks` itself.
 
 ## Server runs
 
-<!-- EVIDENCE -->
+The server built from this branch, on SPT 4.1.6, in a throwaway copy of an installation. Two mod sets: Arena alone,
+and Arena with 13 other server mods (ABPS 2.1.0, APBS 2.4.1, ArenaMapPort 1.0.0, Dynamic Maps 1.3.1, ImNotFestive
+1.1.0, SAIN 4.5.1, SVM 2.2.3, Skills Extended 3.1.4, TraderModding 2.1.2, UI Fixes 6.0.4, WTT-ContentBackport 2.0.7,
+WTT-ServerCommonLib 3.0.8, spt-realism-common-lib-server 1.0.1). The private ownership was real: Arena's own code
+wrote the lease and the server took it. Only the grant and the request were synthetic, as in the tests. Restock timers
+were shortened to 20 s, Fence's to 15 s; the timings used the normal ones.
+
+| Checked | Result, both mod sets |
+|---|---|
+| Offers | 2,975 with Arena alone, 3,433 with the other mods (458 of them items of WTT-ContentBackport). The content rules held for every served row. |
+| One round bought 200 times, one weapon 50 times | All accepted, 1 rouble each. With the switch off the weapon stops at SPT's limit of 5. |
+| Forced restock of all seven shops | Same rows; stock is lower only by what was bought. |
+| Fence | Empty at the start and after his timer. Stocked with the switch off. |
+| Fence, SVM's Fence section set to 800 | About 1,900 items with the switch off, none with it on. |
+| Flea | 19 searches, each found the Arena offer from the start, at 1 rouble and without plates. |
+| Marker file without ownership | The server started, the ping has no `sessionEconomy`, and shops, Jaeger and profile are as with the switch off. |
+| Jaeger | Unlocked in the served profile and in the private copy after SPT's own save. The normal tree's profile is byte-identical. |
+| Forced failure (a test mod put an Arena row ID into a `QuestAssort`) | Ping `failed`, one Warning, SPT's seven shops as with the switch off, Fence stocked, Jaeger locked. |
+| Config page | Served with the group, the switch (it follows the setting) and the caption. |
+| Log | No Error or Warning line that the run with the switch off does not have. |
+
+With the other mods, 142 items are left out, 131 of them `blacklisted`: WTT-ContentBackport adds to SPT's list after
+`ItemFilterService` has copied it.
+
+| Median, switch off / on | Arena alone | With the other mods |
+|---|---|---|
+| Server start | 3.8 / 4.3 s | 11.3 / 11.3 s |
+| Trader screen, the seven shops | 8 to 16 / 8 to 11 ms | 8 to 17 / 8 to 12 ms |
+| Flea, weapons category | 61 / 65 ms | 68 / 77 ms |
+| Server working set after start | 599 / 609 MB | 806 / 843 MB |
+
+## Review
+
+An adversarial review of the whole branch ran after the implementation. What it found and what was changed:
+
+- **Blacklist entries that content mods add were sold** (100 items with WTT-ContentBackport). The catalog now asks
+  SPT's live list too.
+- A template whose `Id` is not its database key was sold under the other item's `Id`; it is skipped as `id-mismatch`.
+- Of two default presets, a broken one could hide a usable one.
+- Ammunition packs that a mod files under another category were sold.
+- Some rules were held by no test or mutant; both were added.
+- Comments, the config page's caption and this document were corrected where they said more than the code does.
 
 ## Not done
 
 - **Nothing of this was seen in the game yet.** Open there: whether both lines of the strip fit on every menu screen,
   whether the unlock alone opens Jaeger's screen in the client, and buying in the client.
+- The session helper was never run, so its handover to the private server is not part of the server runs.
+- The switch on the config page was not clicked and saved; the served page was only read.
+- The client's own cost of the longer lists was not measured.
 - PitFireTeam adds a trader of its own. By the code that trader is not touched; it was not run together with the shops.
