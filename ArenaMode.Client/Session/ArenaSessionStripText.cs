@@ -18,7 +18,8 @@ internal static class ArenaSessionStripText
     /// <summary>
     /// The size of both lines, in the same 320 x 32 box (280 wide in the inventory). By the metrics of the game's
     /// Bender font asset (point size 48: ascender 44.16, descender -8.64, line height 54.24) two lines at 11 pt are
-    /// about 24.5 units high. Not yet seen on screen.
+    /// about 24.5 units high. Seen on screen in the in-game test of 2026-12-26: both lines fit on the character,
+    /// trader, flea market and location screens.
     /// </summary>
     internal const float TwoLineSize = 11f;
 
