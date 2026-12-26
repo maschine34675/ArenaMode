@@ -1042,9 +1042,13 @@ The file work (junctions, copies, the acknowledgement's atomic write), the runne
   or malformed = none) and `policyHash` (a non-blank string, kept exactly as the server wrote it; absent, JSON
   null, blank or of another type = unknown, `ArenaServerClient.PolicyHash` is null); absent fields mean an older
   server: no session offer, normal
-  admission continues with the client-side check only. When a screen opens, the ping is
+  admission continues with the client-side check only. `sessionEconomy` (since 2026-12-25) is an optional object with the
+  string `arenaShops`: `active` or `failed`, kept as `ArenaServerClient.ArenaShops`. Absent, malformed and unknown values all
+  mean that there is nothing to say; it has no part in admission. When a screen opens, the ping is
   refreshed with a bounded wait (250 ms) if the answer depends on it; a ping that does not
-  arrive in time leaves the fields unknown and the explicit Arena click asks again.
+  arrive in time leaves the fields unknown and the explicit Arena click asks again. In a private session the visible session
+  strip asks too while no answer is known (the same 250 ms, at most three times per game process, at least 10 s apart),
+  because its second line shows `sessionEconomy`.
 
 ## 8. Server (`ArenaMode.Server`)
 
@@ -1061,6 +1065,9 @@ The file work (junctions, copies, the acknowledgement's atomic write), the runne
   like count), or its `policyHash` is missing, JSON `null`, not a string, empty or blank. A normal server
   sends no `policyHash` member at all (not even `null`); for a reader, absence and `null` both mean
   "unknown".
+- Ping adds `sessionEconomy` (`{"arenaShops": "active"}` or `"failed"`) only when this server owns the private session
+  and tried to publish the Arena shops. It is the outcome of the start, never the setting; otherwise the member is absent.
+  [Contract](reviews/SESSION-ECONOMY-20261225.md).
 - Arena instance: refuse ordinary (non-Arena) local raid starts with a clear error; log one Info
   line at startup: `Arena session server: N mods loaded (<names>)`. The refusal is a normal SPT
   response body `{err: 1000, errmsg, data: null}` (`UnknownScriptExecutionError`), not an
@@ -1071,7 +1078,7 @@ The file work (junctions, copies, the acknowledgement's atomic write), the runne
   `Arena session server: arena-session.json has no readable policyHash; the client cannot confirm which policy this
   server was built for.` (degraded, not fatal: the ping carries `null`).
 - Nothing changes for a normal server apart from the two ping fields (`arenaInstance`, `serverMods`); in
-  particular it has no `policyHash` member and logs nothing about it.
+  particular it has no `policyHash` and no `sessionEconomy` member and logs nothing about them.
 
 ## 9. Build, deploy, packaging
 
