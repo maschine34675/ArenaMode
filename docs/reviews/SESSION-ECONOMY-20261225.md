@@ -106,8 +106,9 @@ plate, which is removed anyway.
 An item that needs a default preset and has none is logged as `no-default-preset`, one whose preset fails
 `ArenaPresetGuard` as `broken-preset:<problem>`.
 
-A built-in insert inside an armor needs no handbook entry. A part's reason carries the prefix `part-`. An item that
-players may not list on the flea (`CanSellOnRagfair`) is not excluded for that.
+A built-in insert inside an armor needs no handbook entry. A part's reason carries the prefix `part-`. The stack size is
+asked of the sold item only: parts are bought with it, one each. An item that players may not list on the flea
+(`CanSellOnRagfair`) is not excluded for that.
 
 ### Counts on SPT 4.1.6
 
@@ -238,7 +239,9 @@ is kept. The code has no such store any more. So nothing in SPT brings the old s
 - **Price discounts of other mods** still apply: with Skills Extended, Prapor's offers were served at 0.97 roubles to
   the tested profile.
 - **Cost on the server.** A trader screen is about as fast as before. A large flea category takes about 4 to 9 ms
-  more. At start the server uses up to about 50 MB more, close to the spread between starts.
+  more. At start the server used 10 to 37 MB more in these runs and up to about 50 MB in an earlier one, close to the
+  spread between starts. With Arena alone the start took about 0.5 s longer, measured in steps of about 0.5 s; with the
+  other mods no difference showed.
 - **Jaeger** can give the session's profile repeatable tasks, since he is unlocked there.
 - **SPT's per-profile item blacklist.** For a profile with `BlacklistedItemTemplates`, SPT drops all parts from every
   trader's offers, so weapons and armor appear bare. The stock shops have the same fault.
@@ -272,7 +275,7 @@ were shortened to 20 s, Fence's to 15 s; the timings used the normal ones.
 | One round bought 200 times, one weapon 50 times | All accepted, 1 rouble each. With the switch off the weapon stops at SPT's limit of 5. |
 | Forced restock of all seven shops | Same rows; stock is lower only by what was bought. |
 | Fence | Empty at the start and after his timer. Stocked with the switch off. |
-| Fence, SVM's Fence section set to 800 | About 1,900 items with the switch off, none with it on. |
+| Fence, SVM's Fence section set to 800 (other mods only) | About 1,900 items with the switch off, none with it on. |
 | Flea | 19 searches, each found the Arena offer from the start, at 1 rouble and without plates. |
 | Marker file without ownership | The server started, the ping has no `sessionEconomy`, and shops, Jaeger and profile are as with the switch off. |
 | Jaeger | Unlocked in the served profile and in the private copy after SPT's own save. The normal tree's profile is byte-identical. |
@@ -306,6 +309,7 @@ An adversarial review of the whole branch ran after the implementation. What it 
 
 - **Nothing of this was seen in the game yet.** Open there: whether both lines of the strip fit on every menu screen,
   whether the unlock alone opens Jaeger's screen in the client, and buying in the client.
+- Nothing was run on SPT 4.1.7. Only its source was compared.
 - The session helper was never run, so its handover to the private server is not part of the server runs.
 - The switch on the config page was not clicked and saved; the served page was only read.
 - The client's own cost of the longer lists was not measured.
