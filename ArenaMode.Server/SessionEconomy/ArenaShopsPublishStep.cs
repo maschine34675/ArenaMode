@@ -97,7 +97,7 @@ public sealed class ArenaShopsPublishStep(
             built.Skipped.Count, SkipLines(built.Skipped));
     }
 
-    // The builder has no logger, so its reasons are written here: without them "49 items skipped" cannot be
+    // The builder has no logger, so its reasons are written here: without them "40 items skipped" cannot be
     // traced back to a missing rifle. Built before the shops go live, so that writing them cannot fail then.
     private static List<string> SkipLines(IReadOnlyList<ArenaShopSkip> skipped) =>
     [
