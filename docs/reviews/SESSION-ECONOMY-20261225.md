@@ -97,6 +97,9 @@ plate, which is removed anyway.
 | No handbook entry; this keeps the Molotov out | none for an item itself, `part-no-handbook-entry` for a part |
 | No usable `StackMaxSize`: one purchase would never end | `no-stack-size` |
 
+An item that needs a default preset and has none is logged as `no-default-preset`, one whose preset fails
+`ArenaPresetGuard` as `broken-preset:<problem>`.
+
 A built-in insert inside an armor needs no handbook entry. A part's reason carries the prefix `part-`. An item that
 players may not list on the flea (`CanSellOnRagfair`) is not excluded for that.
 
