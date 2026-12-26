@@ -191,14 +191,18 @@ internal static class Program
 
             RewardOfflineSession.Answer = _ => null;
             Check("a lone marker does not open the gate", () => ArenaServerInstance.IsArenaInstance && Gate().OwnedProfile() is null);
-            Check("a lone marker changes no shop, no Fence size and no profile", () =>
+            // The publishing step would undo a first step that ran without the gate, so what it leaves is not
+            // enough: nothing may have been generated or reported either.
+            Check("a lone marker changes no shop, no Fence size and no profile, and reports nothing", () =>
             {
                 using var start = new SessionEconomyLoadStart { Gate = Gate() };
                 var before = start.Shops();
                 start.Load().GetAwaiter().GetResult();
                 return SameShops(start, before)
                     && SessionEconomyLoadStart.Describe(start.Fence) == SessionEconomyLoadStart.SptSizes
-                    && start.JaegerUnlocked(SessionEconomyLoadStart.Owner) == false;
+                    && start.JaegerUnlocked(SessionEconomyLoadStart.Owner) == false
+                    && start.Regenerated == 0
+                    && ArenaSessionEconomyOutcome.Shops == ArenaShopsOutcome.Nothing;
             });
 
             var owned = RewardStartupFiles.Canonical(folder);
@@ -307,6 +311,17 @@ internal static class Program
             (start, _) => SessionEconomyLoadStart.Describe(start.Fence) == SessionEconomyLoadStart.SptSizes));
         Check("a failed publish is reported as failed", () => AfterBreaking(builderFails,
             (_, _) => ArenaSessionEconomyOutcome.Shops == ArenaShopsOutcome.Failed));
+        Check("a Fence that could not be emptied stops the publish", () =>
+        {
+            using var start = new SessionEconomyLoadStart();
+            var discount = start.Fence.DiscountOptions;
+            start.Fence.DiscountOptions = null!;
+            Run(start.EmptyFence());
+            start.Fence.DiscountOptions = discount;
+            var before = start.Shops();
+            Run(start.Publish());
+            return SameShops(start, before) && ArenaSessionEconomyOutcome.Shops == ArenaShopsOutcome.Failed;
+        });
         Check("invalid shops leave every trader's shop as it was", () => AfterBreaking(
             start => start.Built.Assorts[ArenaShopTraders.Therapist].Items.Clear(), (start, before) => SameShops(start, before)));
         Check("a missing trader leaves every other shop as it was", () => AfterBreaking(
@@ -401,6 +416,16 @@ internal static class Program
         var configured = db.Add(Meds);
         var translocator = db.Add(Special, id: new MongoId(ArenaTranslocatorItem.TemplateId));
         var molotov = db.Add(null, id: new MongoId(ArenaMolotovItem.TemplateId), englishName: ArenaMolotovItem.Name);
+        var toTheList = db.Add(Meds);
+        var throughTheApi = db.Add(Meds);
+        var copied = db.Add(Meds);
+        var copy = new MongoId("e1000000000000000000000a");
+        db.Items[copy] = copied; // stored under a new key, the Id left as it was
+        db.Entries.Add(new HandbookItem { Id = copy, ParentId = Meds, Price = 100 });
+        var unknownCategory = db.Add(Unknown);
+        var armband = db.Add(Rigs, type: BaseClasses.ARM_BAND);
+        var looseInsert = db.Add(Plates, type: BaseClasses.BUILT_IN_INSERTS);
+        var pack = db.Add(ArenaShopCatalog.Rounds, type: BaseClasses.AMMO_BOX);
         var placeholder = db.Add(Meds, englishName: "!!!DO_NOT_USE!!!23x75mm");
         var noModel = db.Add(Meds, model: "");
         var noStack = db.Add(Meds, stack: null);
@@ -416,7 +441,17 @@ internal static class Program
         world.Blacklist.Add(listed.Id);
 
         ArenaShopSet? built = null;
-        ArenaShopSet Shops() => built ??= world.Build();
+        ArenaShopSet Shops()
+        {
+            if (built is not null)
+                return built;
+
+            var builder = world.Builder();
+            world.Blacklist.Add(toTheList.Id); // after SPT's service took its copy of the list
+            world.Filter!.AddItemToBlacklistCache([throughTheApi.Id]);
+            return built = builder.Build(new ArenaShopRequest(world.Excluded));
+        }
+
         void NotSold(string name, params TemplateItem[] items)
             => Check(name, () => Sold(Shops(), ordinary) && items.All(item => !Sold(Shops(), item)));
 
@@ -429,6 +464,16 @@ internal static class Program
         NotSold("an item without a stack size is not sold", noStack, emptyStack);
         NotSold("a preset with an excluded part is not sold", withListed);
         NotSold("a preset with a loose part outside the handbook is not sold", withUnlisted);
+        NotSold("an item a mod added to the configured blacklist is not sold", toTheList);
+        NotSold("an item blacklisted through SPT's service is not sold", throughTheApi);
+        Check("a copy that kept the other item's id is not offered under it", () =>
+            Roots(Shops()).Count(root => root.Template == copied.Id) == 1);
+        NotSold("an item of a category the rules do not name is not sold", unknownCategory);
+        NotSold("an armband is not sold", armband);
+        NotSold("a loose built-in insert is not sold", looseInsert);
+        NotSold("an ammunition pack filed as rounds is not sold", pack);
+        Check("medication is sold by Therapist alone", () =>
+            Offer(Shops(), ordinary).Trader == ArenaShopTraders.Therapist);
     }
 
     // ------------------------------------------------------------ what one purchase hands over
@@ -445,6 +490,13 @@ internal static class Program
         var vest = db.Add(SessionEconomyShopSyntheticDatabase.Armor, type: BaseClasses.ARMOR, slots:
             [Slot("Soft_armor_front", required: true, locked: true), Slot("Front_plate"), Slot("back_plate")]);
         db.Default(vest, ("Soft_armor_front", soft), ("Front_plate", plate), ("back_plate", plate));
+        var needsParts = db.Add(SessionEconomyShopSyntheticDatabase.Armor, type: BaseClasses.ARMOR,
+            slots: [Slot("helmet_top", required: true)]);
+        var broken = db.Add(Rifles, type: BaseClasses.WEAPON, slots: [Slot("mod_barrel", required: true)]);
+        db.Default(broken); // the required barrel is missing
+        var replaced = db.Add(Rifles, type: BaseClasses.WEAPON, slots: [Slot("mod_barrel", required: true)]);
+        db.Default(replaced); // the lower preset id, and unusable
+        db.Default(replaced, ("mod_barrel", barrel));
         var world = db.World();
 
         ArenaShopSet? built = null;
@@ -455,6 +507,11 @@ internal static class Program
         Check("a weapon without a default preset is not sold", () => Sold(Shops(), rifle) && !Sold(Shops(), bare));
         Check("armor is sold without its plates", () => Offer(Shops(), vest).Rows.All(row => row.Template != plate.Id));
         Check("armor keeps its soft inserts", () => Offer(Shops(), vest).Rows.Any(row => row.Template == soft.Id));
+        Check("gear that cannot be used bare is not sold without a preset", () =>
+            Sold(Shops(), vest) && !Sold(Shops(), needsParts));
+        Check("a broken default preset is not sold", () => Sold(Shops(), rifle) && !Sold(Shops(), broken));
+        Check("a broken default preset does not hide a usable one", () =>
+            Offer(Shops(), replaced).Rows.Select(row => row.Template).SequenceEqual([replaced.Id, barrel.Id]));
     }
 
     // ------------------------------------------------------------ tiers and prices
@@ -494,6 +551,21 @@ internal static class Program
                 [new("a", "plates", "gear", ArenaShopRankKind.Plate, 1, 6), new("b", "plates", "gear", ArenaShopRankKind.Plate, 900, 3)]);
             return tiers["a"] == 5 && tiers["b"] < 5;
         });
+        Check("the first trader sells no plate", () =>
+            Tiers([.. "abcd".Select(id => new ArenaShopRankKey(id.ToString(), "plates", "gear", ArenaShopRankKind.Plate, id, 3))])
+                .SequenceEqual([1, 2, 3, 4]));
+        Check("plates rank by class before value", () =>
+        {
+            var tiers = ArenaShopRanking.Assign(
+                [new("a", "plates", "gear", ArenaShopRankKind.Plate, 900, 2), new("b", "plates", "gear", ArenaShopRankKind.Plate, 1, 3)]);
+            return tiers["a"] < tiers["b"];
+        });
+        Check("a large group splits into six even shares", () =>
+            Tiers([.. "abcdefghijkl".Select(id => Item(id.ToString(), id))])
+                .SequenceEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]));
+        Check("a lone item takes its place in its top category", () =>
+            ArenaShopRanking.Assign([Item("a", 100), new("b", "h", "p", ArenaShopRankKind.Item, 1),
+                new("c", "h", "p", ArenaShopRankKind.Item, 2)])["a"] == 5);
     }
 
     // ------------------------------------------------------------ rows
@@ -516,9 +588,17 @@ internal static class Program
         var part = db.Add(Magazines);
         var rifle = db.Add(Rifles, type: BaseClasses.WEAPON, slots: [Slot("mod_magazine")]);
         var preset = db.Default(rifle, ("mod_magazine", part));
+        preset.Items[0].Upd = new Upd { BuyRestrictionMax = 1, BuyRestrictionCurrent = 1 };
         preset.Items[1].Upd = new Upd { StackObjectsCount = 3 };
         var world = db.World();
 
+        Check("an offer needs loyalty level 1", () =>
+        {
+            var shops = world.Build();
+            var (trader, rows) = Offer(shops, rifle);
+            return shops.Assorts[trader].LoyalLevelItems![rows[0].Id] == 1;
+        });
+        Check("an offer has no buy limit", () => Offer(world.Build(), rifle).Rows[0].Upd!.BuyRestrictionMax is null);
         Check("a row is endless stock at 1 rouble", () =>
         {
             var shops = world.Build();

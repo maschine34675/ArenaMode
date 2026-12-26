@@ -65,6 +65,9 @@ $faults = @(
        Find="if (owner is null)`n                return null;`n            return new MongoId(owner.Lease.ProfileId);";
        Replace="if (!Services.ArenaServerInstance.IsArenaInstance)`n                return null;`n            return new MongoId(owner?.Lease.ProfileId ?? `"e00000000000000000000001`");";
        Failure='a lone marker does not open the gate' },
+    @{ Name='fence-step-without-gate'; Path=$fenceStep; Property='FenceStepSource';
+       Find='if (gate.OwnedProfile() is null) return Task.CompletedTask;'; Replace='_ = gate;';
+       Failure='a lone marker changes no shop, no Fence size and no profile, and reports nothing' },
     @{ Name='gate-failure-escapes'; Path=$gate; Property='GateSource';
        Find='catch (Exception exception)'; Replace='catch (IOException exception)';
        Failure='a failure while asking for the ownership is a no' },
@@ -99,6 +102,12 @@ $faults = @(
        Replace="try`n        {`n            (Regenerate ?? fenceService.GenerateFenceAssorts)();`n            PutSizesBack();";
        Failure="Fence's sizes are back before his stock is generated" },
     # ---- publishing
+    @{ Name='publish-without-request'; Path=$publish; Property='PublishSource';
+       Find='if (!fence.Requested)'; Replace='if (false)';
+       Failure='with the switch off nothing happens' },
+    @{ Name='fence-failure-ignored'; Path=$publish; Property='PublishSource';
+       Find='if (fence.Failure is { } failure)'; Replace='if (false && fence.Failure is { } failure)';
+       Failure='a Fence that could not be emptied stops the publish' },
     @{ Name='assign-before-validation'; Path=$publish; Property='PublishSource';
        Find='if (ArenaShopValidation.Problem(built';
        Replace="foreach (var (id, early) in built.Assorts)`n            if (traders.TryGetValue(id, out var shopTrader)) shopTrader.Assort = early;`n        if (ArenaShopValidation.Problem(built";
@@ -150,6 +159,30 @@ $faults = @(
        Find='if (itemFilter.IsItemBlacklisted(template.Id) || itemFilter.GetBlacklistedItems().Contains(template.Id))';
        Replace='if (false)';
        Failure="an item on SPT's blacklist is not sold" },
+    @{ Name='later-blacklist-entries-ignored'; Path=$catalog; Property='CatalogSource';
+       Find=' || itemFilter.GetBlacklistedItems().Contains(template.Id)'; Replace='';
+       Failure='an item a mod added to the configured blacklist is not sold' },
+    @{ Name='blacklist-additions-through-spt-ignored'; Path=$catalog; Property='CatalogSource';
+       Find='itemFilter.IsItemBlacklisted(template.Id) || '; Replace='';
+       Failure="an item blacklisted through SPT's service is not sold" },
+    @{ Name='id-mismatch-sold'; Path=$builder; Property='BuilderSource';
+       Find='if (template.Id != tpl)'; Replace='if (false)';
+       Failure="a copy that kept the other item's id is not offered under it" },
+    @{ Name='unknown-category-sold'; Path=$catalog; Property='CatalogSource';
+       Find=': ArenaShopSection.None;'; Replace=': ArenaShopSection.Tiered;';
+       Failure='an item of a category the rules do not name is not sold' },
+    @{ Name='armbands-sold'; Path=$catalog; Property='CatalogSource';
+       Find='if (itemHelper.IsOfBaseclass(template, BaseClasses.ARM_BAND))'; Replace='if (false)';
+       Failure='an armband is not sold' },
+    @{ Name='loose-inserts-sold'; Path=$catalog; Property='CatalogSource';
+       Find='if (itemHelper.IsOfBaseclass(template, BaseClasses.BUILT_IN_INSERTS))'; Replace='if (false)';
+       Failure='a loose built-in insert is not sold' },
+    @{ Name='ammo-packs-sold'; Path=$catalog; Property='CatalogSource';
+       Find='if (itemHelper.IsOfBaseclass(template, BaseClasses.AMMO_BOX))'; Replace='if (false)';
+       Failure='an ammunition pack filed as rounds is not sold' },
+    @{ Name='therapist-in-the-tiers'; Path=$catalog; Property='CatalogSource';
+       Find='return ArenaShopSection.Therapist;'; Replace='return ArenaShopSection.Tiered;';
+       Failure='medication is sold by Therapist alone' },
     @{ Name='exclusion-set-ignored'; Path=$catalog; Property='CatalogSource';
        Find='if (excluded.Contains(template.Id.ToString()))'; Replace='if (false && excluded.Contains(template.Id.ToString()))';
        Failure='a configured excluded template is not sold' },
@@ -185,7 +218,36 @@ $faults = @(
     @{ Name='weapon-without-preset-sold'; Path=$composition; Property='CompositionSource';
        Find='if (weapon && preset is null)'; Replace='if (false && weapon && preset is null)';
        Failure='a weapon without a default preset is not sold' },
+    @{ Name='gear-needing-parts-sold-bare'; Path=$composition; Property='CompositionSource';
+       Find='if (gear && preset is null && NeedsParts(template))'; Replace='if (false && gear && preset is null && NeedsParts(template))';
+       Failure='gear that cannot be used bare is not sold without a preset' },
+    @{ Name='broken-preset-sold'; Path=$composition; Property='CompositionSource';
+       Find='if (ArenaPresetGuard.Problem(preset, items) is { } problem)';
+       Replace='if (false && ArenaPresetGuard.Problem(preset, items) is { } problem)';
+       Failure='a broken default preset is not sold' },
+    @{ Name='broken-default-hides-a-usable-one'; Path=$builder; Property='BuilderSource';
+       Find='preset => ArenaPresetGuard.Problem(preset, templateTable.Items) is null) ?? group.First());';
+       Replace='preset => true) ?? group.First());';
+       Failure='a broken default preset does not hide a usable one' },
     # ---- tiers, prices and rows
+    @{ Name='lone-item-at-the-first-trader'; Path=$ranking; Property='RankingSource';
+       Find='if (ranked.Count == 1)'; Replace='if (false)';
+       Failure='a lone item takes its place in its top category' },
+    @{ Name='plates-from-the-first-trader'; Path=$ranking; Property='RankingSource';
+       Find='1 + rank * 4 / lesser.Count'; Replace='rank * 5 / lesser.Count';
+       Failure='the first trader sells no plate' },
+    @{ Name='plates-by-value-alone'; Path=$ranking; Property='RankingSource';
+       Find='byClass: true'; Replace='byClass: false';
+       Failure='plates rank by class before value' },
+    @{ Name='large-group-by-position'; Path=$ranking; Property='RankingSource';
+       Find='return rank * TraderCount / count;'; Replace='return Math.Min(TraderCount - 1, rank);';
+       Failure='a large group splits into six even shares' },
+    @{ Name='loyalty-level-four'; Path=$rows; Property='RowsSource';
+       Find='assort.LoyalLevelItems[id] = 1;'; Replace='assort.LoyalLevelItems[id] = 4;';
+       Failure='an offer needs loyalty level 1' },
+    @{ Name='buy-limit-kept'; Path=$rows; Property='RowsSource';
+       Find='BuyRestrictionMax = null,'; Replace='';
+       Failure='an offer has no buy limit' },
     @{ Name='rounds-by-penetration-alone'; Path=$builder; Property='BuilderSource';
        Find='var score = ArenaAmmoScore.Of(template.Properties!).Value;';
        Replace='var score = (double)ArenaAmmoScore.Of(template.Properties!).Penetration;';
