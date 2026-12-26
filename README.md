@@ -146,7 +146,8 @@ server running on another machine. [Direct-start details](docs/reviews/DIRECT-ST
 
 **Arena shops** (optional, off by default): in this private session the traders can sell
 weapons, gear and ammunition for 1 rouble each, the weakest items at Prapor and the best at Jaeger.
-Switch it on at `https://127.0.0.1:6969/arenamode` **before** you start Arena. Your normal
+Switch it on at `https://127.0.0.1:6969/arenamode` **before** you start Arena,
+save, and close that page: while it is open, Arena cannot switch over. Your normal
 traders do not change, and what you buy lasts only for that session.
 [Details](docs/reviews/SESSION-ECONOMY-20261225.md).
 

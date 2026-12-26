@@ -1,8 +1,8 @@
 # Arena shops: one-rouble traders in the private Arena session
 
 Date: 2026-12-25. Branch `feature/arena-shops` from `master` `166a5b42` (0.8.1). First of the two pull requests agreed
-in [issue 4](https://github.com/maschine34675/ArenaMode/issues/4); the clean slate is the second and is not in here. Not
-yet run in the game (see "Not done").
+in [issue 4](https://github.com/maschine34675/ArenaMode/issues/4); the clean slate is the second and is not in here. Run
+in the game on 2026-12-26, before the last change of what is sold (see "In the game").
 
 With the switch on, the traders of a **private Arena session** sell weapons, parts, gear, ammunition, medication and
 provisions for 1 rouble each, from the weakest items at Prapor to the best at Jaeger. The switch is
@@ -43,6 +43,10 @@ No ownership means: do nothing. A failure while asking counts as no ownership, w
   starts. A change to the switch during a private session goes into the copy and is lost with it. The note beside the
   switch says both. The page's In-game tab differs: by the code the client writes what it is sent into its own BepInEx
   config, which the private session shares, so those changes stay.
+- **The page has to be closed before START ARENA.** It is Blazor Server and holds a WebSocket (`/_blazor`) while it is open.
+  `RewardReturnQuiescence` counts that as an active request, so the entry waits 45 s, gives up with
+  `http-drain/timeout; active requests=1` and returns to normal SPT. Seen twice in the first in-game test. The wait is older
+  than the shops, but this switch sends the player to the page right before the start, so the note beside it says so.
 
 ## The two load steps
 
@@ -66,23 +70,26 @@ loyalty level.
 
 | Trader | Sells |
 |---|---|
-| Prapor, Skier, Peacekeeper, Mechanic, Ragman, Jaeger | The handbook's weapons, weapon parts, gear, special equipment and rounds, in six tiers |
+| Prapor, Skier, Peacekeeper, Mechanic, Ragman, Jaeger | The handbook's weapons, weapon parts, gear and rounds and a few kinds of special equipment, in six tiers |
 | Therapist | Medication and provisions only, outside the tiers |
 | Fence | Nothing of his own (see "Known effects") |
 | Ref and every other trader | What they sold before |
 
 - **Secure containers are sold.** The handbook files them under Gear, so all nine of its entries are on sale, the waist
   pouch included.
-- **One key is sold,** the Labyrinth valve handwheel: the handbook files it under Special equipment. Keys are left out
-  by their handbook category, not by their item class.
+- **Of special equipment** only rangefinders, compasses, tripwire kits and repair kits are sold, by item class. The rest of
+  that category (markers, jammers, cameras, charges, the radio transmitter, amulets, the multitool) serves one quest, map or
+  event each, and content mods file their quest items there. An allow-list, so that a new one is not sold by default.
 - **A weapon** is its default preset. A weapon without one is not sold.
 - **Two default presets** for one item (a mod can add a second): the first by ID that `ArenaPresetGuard` accepts.
 - **Armor, rigs and helmets** are their default preset **without the removable plates**; built-in soft inserts stay.
   Plates are sold on their own. Gear with a required or locked slot and no default preset is not sold.
 - **Everything else** is the single item, also gear without such a slot.
-- **Not sold:** keys, barter items, info items, task items, maps, money, ammunition packs, armbands, loose built-in
-  inserts, and any handbook category these rules do not name. Ammunition packs, armbands and built-in inserts are
-  left out by their item class too, wherever a mod files them. A content mod's items follow the same rules.
+- **Not sold:** keys and keycards, openable packages (Christmas gifts, the pumpkin), barter items, info items, task items,
+  maps, money, ammunition packs, armbands, loose built-in inserts, and any handbook category these rules do not name.
+  Keys, packages, ammunition packs, armbands and built-in inserts are left out by their item class, wherever they are filed:
+  the handbook has a key, the Labyrinth valve handwheel, under Special equipment, and the gifts under Storage containers.
+  Opening a package hands out random items past every rule here. A content mod's items follow the same rules.
 
 An offer costs 1 rouble at loyalty level 1 and has no buy limit. Its stock is 9,999,999, because SPT counts down even an
 "unlimited" row and refuses a purchase above the stock. Row IDs are a hash of trader, item and position, so the same
@@ -113,31 +120,32 @@ asked of the sold item only: parts are bought with it, one each. An item that pl
 ### Counts on SPT 4.1.6
 
 Counted on a running SPT 4.1.6 server with Arena as the only mod and the default `excludedTemplates`:
-**2,975 offers** in 4,514 rows.
+**2,960 offers** in 4,499 rows.
 
 | Trader | Offers | of these plates |
 |---|---|---|
-| Prapor | 509 | 0 |
-| Skier | 471 | 6 |
-| Peacekeeper | 474 | 6 |
-| Mechanic | 488 | 6 |
-| Ragman | 481 | 6 |
-| Jaeger | 468 | 13 |
+| Prapor | 507 | 0 |
+| Skier | 468 | 6 |
+| Peacekeeper | 471 | 6 |
+| Mechanic | 485 | 6 |
+| Ragman | 478 | 6 |
+| Jaeger | 467 | 13 |
 | Therapist | 84 | 0 |
 
-**40 items** of the sold categories are left out:
+**39 items** of the sold categories are left out:
 
 | Items | Reason | Which |
 |---|---|---|
-| 31 | `blacklisted` | SPT's list: unfinished AXMC parts, shrapnel, two 12.7x108 mm rounds, four signal flares, test items and others |
+| 30 | `blacklisted` | SPT's list: unfinished AXMC parts, shrapnel, two 12.7x108 mm rounds, four signal flares, test items and others |
 | 8 | `no-default-preset` | The SP-81 and seven signal cartridges (six RSP-30, one ROP-30) |
 | 1 | `part-no-handbook-entry` | The RShG-2 rocket launcher: the rocket in its preset has no handbook entry |
 
 SPT adds nine default presets at start (`customItemGlobalPresets` in `configs/item.json`), so the AK-50, the SCAR-H
-X-17, six helmets and the 6B13 M (Christmas Edition) are sold. A count from the database files alone gives 2,966
-offers and 49 left out.
+X-17, six helmets and the 6B13 M (Christmas Edition) are sold. A count from the database files alone gives 2,951
+offers and 48 left out.
 
-Excluded by category and not counted above: 25 armbands and 343 loose built-in inserts.
+Left out by class or category and not counted above: 25 armbands, 343 loose built-in inserts, four openable packages and
+twelve items of special equipment.
 
 ## Tiers
 
@@ -249,11 +257,11 @@ is kept. The code has no such store any more. So nothing in SPT brings the old s
 
 ## Checks
 
-- **`tools/SessionEconomyChecks`:** 69 mutants, each breaks one rule of the shops and a named check has to fail; all
-  are rejected. It also runs the 146 `SessionEconomy*` xunit tests. Its README lists what is real and what stands in:
+- **`tools/SessionEconomyChecks`:** 73 mutants, each breaks one rule of the shops and a named check has to fail; all
+  are rejected. It also runs the 150 `SessionEconomy*` xunit tests. Its README lists what is real and what stands in:
   the ownership question, SPT's two Fence services and a few small types are stand-ins. The session strip is checked in
   `tools/CompactSessionUxChecks`, the ping field in `tools/NativeMenuChecks/Verify-SessionPing.ps1` (17 mutants).
-- **xunit, whole suite:** 5,581 tests, 5,548 passed, 16 skipped, 17 failed. The same 17 fail on `master` on the test
+- **xunit, whole suite:** 5,585 tests, 5,552 passed, 16 skipped, 17 failed. The same 17 fail on `master` on the test
   machine.
 - **Verification runner, `-ChangedSince master`:** 81 harness steps. 48 pass as they are and 7 more with the game path
   variables or run directly. 26 cannot pass on the test machine, and `master` has the same result there: fixed
@@ -268,12 +276,12 @@ and Arena with 13 other server mods (ABPS 2.1.0, APBS 2.4.1, ArenaMapPort 1.0.0,
 WTT-ServerCommonLib 3.0.8, spt-realism-common-lib-server 1.0.1). The private ownership was real: Arena's own code
 wrote the lease and the server took it. Only the grant and the request were synthetic, as in the tests. Restock timers
 were shortened to 20 s, Fence's to 15 s; the timings used the normal ones. Jaeger's save, the config page, the timings and
-memory were not repeated after the last correction, the ID check on preset parts; everything else was, with the same
-numbers.
+memory were not repeated after the ID check on preset parts. After the last change, the rules for special equipment, packages
+and keys, the switch-on part was run again: offers, purchases, restock, Fence, flea and log.
 
 | Checked | Result, both mod sets |
 |---|---|
-| Offers | 2,975 with Arena alone, 3,433 with the other mods (458 of them items of WTT-ContentBackport). The content rules held for every served row. |
+| Offers | 2,960 with Arena alone, 3,416 with the other mods (456 of them items of WTT-ContentBackport). The content rules held for every served row. |
 | One round bought 200 times, one weapon 50 times | All accepted, 1 rouble each. With the switch off the weapon stops at SPT's limit of 5. |
 | Forced restock of all seven shops | Same rows; stock is lower only by what was bought. |
 | Fence | Empty at the start and after his timer. Stocked with the switch off. |
@@ -285,7 +293,7 @@ numbers.
 | Config page | Served with the group, the switch (it follows the setting) and the caption. |
 | Log | No Error or Warning line that the run with the switch off does not have. |
 
-With the other mods, 142 items are left out, 131 of them `blacklisted`: WTT-ContentBackport adds to SPT's list after
+With the other mods, 138 items are left out, most of them `blacklisted`: WTT-ContentBackport adds to SPT's list after
 `ItemFilterService` has copied it.
 
 | Median, switch off / on | Arena alone | With the other mods |
@@ -307,12 +315,26 @@ An adversarial review of the whole branch ran after the implementation. What it 
 - Some rules were held by no test or mutant; both were added.
 - Comments, the config page's caption and this document were corrected where they said more than the code does.
 
+## In the game
+
+2026-12-26, SPT 4.1.6, Arena 0.8.1 with this branch at `f5b88b20`, 15 server mods in the private session, entered with
+START ARENA · RESTART. The server log of the session: `Arena shops active: 3433 offers at 1 rouble, 142 items skipped; Fence is empty.`
+
+- **Strip:** both lines fit on the character, trader, flea market and location screens.
+- **Jaeger's screen** opens and sells.
+- **Buying:** a 6B45 for 1 rouble, without plates, and 200 rounds of .50 BMG M903 in one purchase for 200 roubles.
+- **Flea market:** the traders' offers are listed at 1 rouble. A weapon the character has not examined shows as "Unknown item".
+- **One Deathmatch with own gear:** protected end completed, reward paid after the return to normal SPT.
+- **Normal profile:** the same items and counts in the backups before and after the session. Only the experience of the
+  match reward was added.
+
+The test found one-purpose items and gifts on sale and led to the last change, which has run on a real server but not in the
+game yet.
+
 ## Not done
 
-- **Nothing of this was seen in the game yet.** Open there: whether both lines of the strip fit on every menu screen,
-  whether the unlock alone opens Jaeger's screen in the client, and buying in the client.
+- **The last change of what is sold** (special equipment, packages, keys) was not looked at in the game yet.
 - Nothing was run on SPT 4.1.7. Only its source was compared.
-- The session helper was never run, so its handover to the private server is not part of the server runs.
-- The switch on the config page was not clicked and saved; the served page was only read.
+- The session helper is not part of the server runs. Its handover ran in the game only.
 - The client's own cost of the longer lists was not measured.
 - PitFireTeam adds a trader of its own. By the code that trader is not touched; it was not run together with the shops.
