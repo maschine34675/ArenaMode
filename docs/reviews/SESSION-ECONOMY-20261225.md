@@ -96,7 +96,7 @@ plate, which is removed anyway.
 | Rule | Reason in the log |
 |---|---|
 | SPT's item blacklist, both as `ItemFilterService.IsItemBlacklisted` knows it (a copy from SPT's start plus what was added through its API) and as the configured list reads now (`GetBlacklistedItems`), which content mods add to directly | `blacklisted` |
-| The template's `Id` is not its key in the database, a mod's copy that kept the other item's `Id` | `id-mismatch` |
+| The template's `Id` is not its key in the database, a mod's copy that kept the other item's `Id` | `id-mismatch`, `part-id-mismatch` for a part |
 | `ArenaTemplateExclusions.ExclusionSet` with the configured `excludedTemplates`; this holds the Translocator | `excluded-template` |
 | The game's `DO_NOT_USE` marker in the English name | `placeholder-name` |
 | No model (`Prefab.path` is empty) | `no-model` |
@@ -249,11 +249,11 @@ is kept. The code has no such store any more. So nothing in SPT brings the old s
 
 ## Checks
 
-- **`tools/SessionEconomyChecks`:** 67 mutants, each breaks one rule of the shops and a named check has to fail; all
-  are rejected. It also runs the 144 `SessionEconomy*` xunit tests. Its README lists what is real and what stands in:
+- **`tools/SessionEconomyChecks`:** 69 mutants, each breaks one rule of the shops and a named check has to fail; all
+  are rejected. It also runs the 146 `SessionEconomy*` xunit tests. Its README lists what is real and what stands in:
   the ownership question, SPT's two Fence services and a few small types are stand-ins. The session strip is checked in
   `tools/CompactSessionUxChecks`, the ping field in `tools/NativeMenuChecks/Verify-SessionPing.ps1` (17 mutants).
-- **xunit, whole suite:** 5,579 tests, 5,546 passed, 16 skipped, 17 failed. The same 17 fail on `master` on the test
+- **xunit, whole suite:** 5,581 tests, 5,548 passed, 16 skipped, 17 failed. The same 17 fail on `master` on the test
   machine.
 - **Verification runner, `-ChangedSince master`:** 81 harness steps. 48 pass as they are and 7 more with the game path
   variables or run directly. 26 cannot pass on the test machine, and `master` has the same result there: fixed

@@ -436,9 +436,20 @@ internal static class Program
         var withUnlisted = db.Add(Rifles, type: BaseClasses.WEAPON, slots: [Slot("mod_sight")]);
         db.Default(withListed, ("mod_sight", listed));
         db.Default(withUnlisted, ("mod_sight", unlisted));
+        var listedKey = db.Add(Magazines);
+        var clean = db.Add(Magazines);
+        // Each under the other's key, so SPT can still tell the class of both keys.
+        (db.Items[listedKey.Id], db.Items[clean.Id]) = (clean, listedKey);
+        var withCopy = db.Add(Rifles, type: BaseClasses.WEAPON, slots: [Slot("mod_sight")]);
+        db.Default(withCopy, ("mod_sight", listedKey));
+        var unsold = db.Add(Barter);
+        var unsoldCopy = new MongoId("e1000000000000000000000b");
+        db.Items[unsoldCopy] = unsold;
+        db.Entries.Add(new HandbookItem { Id = unsoldCopy, ParentId = Barter, Price = 100 });
         var world = db.World(configured.Id.ToString());
         world.Blacklist.Add(blacklisted.Id);
         world.Blacklist.Add(listed.Id);
+        world.Blacklist.Add(listedKey.Id);
 
         ArenaShopSet? built = null;
         ArenaShopSet Shops()
@@ -464,10 +475,13 @@ internal static class Program
         NotSold("an item without a stack size is not sold", noStack, emptyStack);
         NotSold("a preset with an excluded part is not sold", withListed);
         NotSold("a preset with a loose part outside the handbook is not sold", withUnlisted);
+        NotSold("a preset with a part that kept another item's id is not sold", withCopy);
         NotSold("an item a mod added to the configured blacklist is not sold", toTheList);
         NotSold("an item blacklisted through SPT's service is not sold", throughTheApi);
         Check("a copy that kept the other item's id is not offered under it", () =>
             Roots(Shops()).Count(root => root.Template == copied.Id) == 1);
+        Check("a copy in a category no shop sells is not logged as skipped", () =>
+            Shops().Skipped.All(skip => skip.Template != unsoldCopy));
         NotSold("an item of a category the rules do not name is not sold", unknownCategory);
         NotSold("an armband is not sold", armband);
         NotSold("a loose built-in insert is not sold", looseInsert);

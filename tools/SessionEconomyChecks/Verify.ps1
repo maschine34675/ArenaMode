@@ -168,6 +168,10 @@ $faults = @(
     @{ Name='id-mismatch-sold'; Path=$builder; Property='BuilderSource';
        Find='if (template.Id != tpl)'; Replace='if (false)';
        Failure="a copy that kept the other item's id is not offered under it" },
+    @{ Name='unsold-copy-logged'; Path=$builder; Property='BuilderSource';
+       Find='var section = catalog.Section(template.Id, entry.ParentId);';
+       Replace="if (template.Id != tpl)`n            {`n                skipped.Add(new ArenaShopSkip(tpl, `"id-mismatch`"));`n                continue;`n            }`n`n            var section = catalog.Section(template.Id, entry.ParentId);";
+       Failure='a copy in a category no shop sells is not logged as skipped' },
     @{ Name='unknown-category-sold'; Path=$catalog; Property='CatalogSource';
        Find=': ArenaShopSection.None;'; Replace=': ArenaShopSection.Tiered;';
        Failure='an item of a category the rules do not name is not sold' },
@@ -207,6 +211,9 @@ $faults = @(
     @{ Name='part-outside-handbook-sold'; Path=$builder; Property='BuilderSource';
        Find='if (loose && !handbook.ContainsKey(item.Template))'; Replace='if (false && loose && !handbook.ContainsKey(item.Template))';
        Failure='a preset with a loose part outside the handbook is not sold' },
+    @{ Name='part-id-mismatch-sold'; Path=$builder; Property='BuilderSource';
+       Find='if (template.Id != item.Template)'; Replace='if (false)';
+       Failure="a preset with a part that kept another item's id is not sold" },
     # ---- composition
     @{ Name='plates-kept'; Path=$composition; Property='CompositionSource';
        Find='var removed = gear && isPlateSlot(child.SlotId!);'; Replace='var removed = false && gear && isPlateSlot(child.SlotId!);';

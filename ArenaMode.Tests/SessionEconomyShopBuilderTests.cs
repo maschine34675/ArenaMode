@@ -124,6 +124,39 @@ public sealed class SessionEconomyShopBuilderTests
         Assert.Equal("id-mismatch", Assert.Single(shops.Skipped, s => s.Template == key).Reason);
     }
 
+    [Fact]
+    public void ACopyInACategoryNoShopSellsIsNotLoggedAsSkipped()
+    {
+        var db = new SessionEconomyShopSyntheticDatabase();
+        var original = db.Add(Barter);
+        var key = new MongoId("e1000000000000000000000a");
+        db.Items[key] = original; // stored under a new key, the Id left as it was
+        db.Entries.Add(new HandbookItem { Id = key, ParentId = Barter, Price = 100 });
+
+        var shops = db.World().Build();
+
+        Assert.Empty(shops.Skipped);
+    }
+
+    [Fact]
+    public void APresetWithAPartThatKeptAnotherItemsIdIsSkippedWhole()
+    {
+        var db = new SessionEconomyShopSyntheticDatabase();
+        var clean = db.Add(Magazines);
+        var listed = db.Add(Magazines);
+        // Each under the other's key, so SPT can still tell the class of both keys.
+        (db.Items[listed.Id], db.Items[clean.Id]) = (clean, listed);
+        var rifle = db.Add(Rifles, type: BaseClasses.WEAPON, slots: [Slot("mod_sight")]);
+        db.Default(rifle, ("mod_sight", listed)); // the listed key, which now answers with the clean item's Id
+        var world = db.World();
+        world.Blacklist.Add(listed.Id);
+
+        var shops = world.Build();
+
+        Assert.DoesNotContain(rifle.Id, Sold(shops));
+        Assert.Equal("part-id-mismatch", Reason(shops, rifle));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

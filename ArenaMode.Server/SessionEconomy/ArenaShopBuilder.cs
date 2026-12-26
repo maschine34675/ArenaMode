@@ -61,6 +61,11 @@ public sealed class ArenaShopBuilder(
             if (entry is null)
                 continue; // no handbook entry: not an item of trade
 
+            // By the Id, not the key: SPT's class lookup caches by Id. A key of its own it cannot find, and warns.
+            var section = catalog.Section(template.Id, entry.ParentId);
+            if (section == ArenaShopSection.None)
+                continue;
+
             // A mod's copy of a template that kept the other item's Id would be offered under that Id: the same
             // row id twice, which refuses all seven shops, or a row whose item does not exist.
             if (template.Id != tpl)
@@ -68,10 +73,6 @@ public sealed class ArenaShopBuilder(
                 skipped.Add(new ArenaShopSkip(tpl, "id-mismatch"));
                 continue;
             }
-
-            var section = catalog.Section(tpl, entry.ParentId);
-            if (section == ArenaShopSection.None)
-                continue;
 
             var reason = catalog.Exclusion(template);
             // A purchase takes StackMaxSize items at a time until it has them all; at 0 it never ends, under
@@ -138,6 +139,9 @@ public sealed class ArenaShopBuilder(
         foreach (var (item, _) in parts.Skip(1))
         {
             var template = templateTable.Items[item.Template];
+            // The catalog judges the Id: a blacklisted or excluded copy that kept another item's Id would pass.
+            if (template.Id != item.Template)
+                return "part-id-mismatch";
             if (catalog.Exclusion(template) is { } reason)
                 return "part-" + reason;
             var loose = !itemHelper.IsOfBaseclass(item.Template, BaseClasses.BUILT_IN_INSERTS);

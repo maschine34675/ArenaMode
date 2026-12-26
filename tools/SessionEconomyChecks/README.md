@@ -67,6 +67,7 @@ the hand-made server start and the shop sets are the xunit tests' `SessionEconom
 | later-blacklist-entries-ignored | an item a mod added to the configured blacklist is not sold |
 | blacklist-additions-through-spt-ignored | an item blacklisted through SPT's service is not sold |
 | id-mismatch-sold | a copy that kept the other item's id is not offered under it |
+| unsold-copy-logged | a copy in a category no shop sells is not logged as skipped |
 | unknown-category-sold | an item of a category the rules do not name is not sold |
 | armbands-sold | an armband is not sold |
 | loose-inserts-sold | a loose built-in insert is not sold |
@@ -79,6 +80,7 @@ the hand-made server start and the shop sets are the xunit tests' `SessionEconom
 | no-stack-size-sold | an item without a stack size is not sold |
 | excluded-part-sold | a preset with an excluded part is not sold |
 | part-outside-handbook-sold | a preset with a loose part outside the handbook is not sold |
+| part-id-mismatch-sold | a preset with a part that kept another item's id is not sold |
 | plates-kept | armor is sold without its plates |
 | soft-inserts-dropped | armor keeps its soft inserts |
 | weapon-without-preset-sold | a weapon without a default preset is not sold |

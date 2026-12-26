@@ -74,6 +74,7 @@ internal sealed class SessionEconomyShopWorld
         var localeService = new LocaleService(SessionEconomyTestLogger.Create<LocaleService>(), locales, null!);
         var baseClasses = new ItemBaseClassService(
             SessionEconomyTestLogger.Create<ItemBaseClassService>(), Templates(), null!);
+        baseClasses.HydrateItemBaseClassCache(); // as SPT does at start; the cache is keyed by Id, not by key
         var itemHelper = new ItemHelper(SessionEconomyTestLogger.Create<ItemHelper>(), Templates(), null!,
             HandbookHelper, baseClasses, filter, null!, localeService, cloner);
         var presetHelper = new PresetHelper(WeaponPoolFixture.Globals(Presets), itemHelper, cloner);
