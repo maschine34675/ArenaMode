@@ -30,7 +30,10 @@ public sealed class SessionEconomyLoadStart : IDisposable
         TraderConfig = new TraderConfig { Fence = Fence };
         Profiles[Owner] = ProfileWithLockedJaeger();
         ProfileLookup = id => Profiles.GetValueOrDefault(id);
-        Built = SessionEconomyShopSets.Valid(new ArenaShopSkip(new MongoId(), "first"), new ArenaShopSkip(new MongoId(), "second"));
+        Built = SessionEconomyShopSets.Valid(
+            new ArenaShopSkip(new MongoId("f00000000000000000000002"), "second"),
+            new ArenaShopSkip(new MongoId("f00000000000000000000003"), "first"),
+            new ArenaShopSkip(new MongoId("f00000000000000000000001"), "first"));
         Builder = new FakeBuilder(() => Built);
         foreach (var id in ArenaShopTraders.All.Concat([Traders.REF, Traders.FENCE, Traders.LIGHTHOUSEKEEPER]))
         {

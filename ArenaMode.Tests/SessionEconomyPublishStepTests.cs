@@ -37,9 +37,13 @@ public sealed class SessionEconomyPublishStepTests : IDisposable
         Assert.Equal(ArenaShopsOutcome.Active, ArenaSessionEconomyOutcome.Shops);
         Assert.Equal(SessionEconomyLoadStart.Emptied, SessionEconomyLoadStart.Describe(_start.Fence));
         Assert.Equal(0, _start.Regenerated);
-        Assert.Equal("[ArenaMode] Arena shops active: 7 offers at 1 rouble, 2 items skipped; Fence is empty.",
+        Assert.Equal("[ArenaMode] Arena shops active: 7 offers at 1 rouble, 3 items skipped; Fence is empty.",
             Assert.Single(Lines("Info")));
         Assert.Empty(Lines("Warning"));
+        Assert.Equal(
+            ["[ArenaMode] Arena shops skipped (first): f00000000000000000000001, f00000000000000000000003",
+             "[ArenaMode] Arena shops skipped (second): f00000000000000000000002"],
+            Lines("Debug"));
     }
 
     public static IEnumerable<object[]> Stages()
@@ -204,6 +208,7 @@ public sealed class SessionEconomyPublishStepTests : IDisposable
         Assert.Contains(told, Assert.Single(Lines("Warning")));
         Assert.Equal(ArenaShopsOutcome.Failed, ArenaSessionEconomyOutcome.Shops);
         Assert.Empty(Lines("Info"));
+        Assert.Empty(Lines("Debug"));
         Assert.False(_start.JaegerUnlocked(SessionEconomyLoadStart.Owner));
     }
 }

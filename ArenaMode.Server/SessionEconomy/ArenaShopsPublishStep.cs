@@ -42,7 +42,8 @@ public sealed class ArenaShopsPublishStep(
     // RagfairCallbacks (900000), which builds the flea's trader offers from what the traders sell then.
     internal const int Priority = OnLoadOrder.PresetCallbacks + 50000;
 
-    private sealed record Ready(MongoId Profile, List<(Trader Trader, TraderAssort Assort)> Shops, int Offers, int Skipped);
+    private sealed record Ready(MongoId Profile, List<(Trader Trader, TraderAssort Assort)> Shops, int Offers,
+        int Skipped, List<string> SkipLines);
 
     /// <summary>Never throws: an exception from a load step stops the server.</summary>
     public Task OnLoadAsync(CancellationToken cancellationToken = default)
@@ -68,6 +69,8 @@ public sealed class ArenaShopsPublishStep(
         ArenaSessionEconomyOutcome.Shops = ArenaShopsOutcome.Active;
         logger.Info($"[ArenaMode] Arena shops active: {ready.Offers} offers at 1 rouble, {ready.Skipped} items "
             + "skipped; Fence is empty.");
+        foreach (var line in ready.SkipLines)
+            logger.Debug(line);
         UnlockJaeger(ready.Profile);
 
         return Task.CompletedTask;
@@ -91,8 +94,18 @@ public sealed class ArenaShopsPublishStep(
 
         return new Ready(profile, shops,
             shops.Sum(shop => shop.Assort.Items.Count(ArenaShopValidation.IsOffer)),
-            built.Skipped.Count);
+            built.Skipped.Count, SkipLines(built.Skipped));
     }
+
+    // The builder has no logger, so its reasons are written here: without them "49 items skipped" cannot be
+    // traced back to a missing rifle. Built before the shops go live, so that writing them cannot fail then.
+    private static List<string> SkipLines(IReadOnlyList<ArenaShopSkip> skipped) =>
+    [
+        .. skipped.GroupBy(skip => skip.Reason, StringComparer.Ordinal)
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => $"[ArenaMode] Arena shops skipped ({group.Key}): "
+                + string.Join(", ", group.Select(skip => skip.Template.ToString()).Order(StringComparer.Ordinal)))
+    ];
 
     private Trader Find(MongoId id)
         => traders.TryGetValue(id, out var trader) && trader is not null
