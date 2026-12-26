@@ -91,13 +91,13 @@ internal static class ArenaShopRanking
         if (count >= TraderCount)
             return rank * TraderCount / count;
         if (count >= 2)
-            return (int)Math.Floor(rank * 5d / (count - 1) + 0.5); // small group
+            return (int)Math.Floor(rank * 5d / (count - 1) + 0.5);
         return 0;
     }
 
     private static List<ArenaShopRankKey> Ordered(IEnumerable<ArenaShopRankKey> offers, bool byClass) =>
     [
         .. offers.OrderBy(offer => byClass ? offer.ArmorClass : 0).ThenBy(offer => offer.Value)
-            .ThenBy(offer => offer.Template, StringComparer.Ordinal) // tie-break
+            .ThenBy(offer => offer.Template, StringComparer.Ordinal)
     ];
 }

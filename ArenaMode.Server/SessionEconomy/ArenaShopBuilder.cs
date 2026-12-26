@@ -149,7 +149,7 @@ public sealed class ArenaShopBuilder(
         var price = ArenaShopRanking.Price(parts.Select(part => handbook.GetValueOrDefault(part.Item.Template)?.Price));
         if (section == ArenaShopSection.Rounds)
         {
-            var score = ArenaAmmoScore.Of(template.Properties!).Value; // ammo score
+            var score = ArenaAmmoScore.Of(template.Properties!).Value;
             return new ArenaShopRankKey(id, "rounds " + template.Properties!.Caliber, "rounds", ArenaShopRankKind.Round, score);
         }
 

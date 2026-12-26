@@ -60,9 +60,9 @@ internal sealed class ArenaShopCatalog(
     internal ArenaShopSection Section(MongoId template, MongoId category)
     {
         if (itemHelper.IsOfBaseclass(template, BaseClasses.BUILT_IN_INSERTS))
-            return ArenaShopSection.None; // loose built-in insert
+            return ArenaShopSection.None;
         if (itemHelper.IsOfBaseclass(template, BaseClasses.ARM_BAND))
-            return ArenaShopSection.None; // armband
+            return ArenaShopSection.None;
         if (category == Rounds)
             return ArenaShopSection.Rounds;
 

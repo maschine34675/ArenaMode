@@ -32,7 +32,7 @@ internal static class ArenaShopComposition
         ICloner cloner)
     {
         if (weapon && preset is null)
-            return (null, "no-default-preset"); // weapon without default preset
+            return (null, "no-default-preset");
         if (gear && preset is null && NeedsParts(template))
             return (null, "no-default-preset");
         if (preset is null || !(weapon || gear))
