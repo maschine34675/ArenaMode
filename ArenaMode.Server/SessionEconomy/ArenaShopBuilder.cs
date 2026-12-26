@@ -61,6 +61,14 @@ public sealed class ArenaShopBuilder(
             if (entry is null)
                 continue; // no handbook entry: not an item of trade
 
+            // A mod's copy of a template that kept the other item's Id would be offered under that Id: the same
+            // row id twice, which refuses all seven shops, or a row whose item does not exist.
+            if (template.Id != tpl)
+            {
+                skipped.Add(new ArenaShopSkip(tpl, "id-mismatch"));
+                continue;
+            }
+
             var section = catalog.Section(tpl, entry.ParentId);
             if (section == ArenaShopSection.None)
                 continue;

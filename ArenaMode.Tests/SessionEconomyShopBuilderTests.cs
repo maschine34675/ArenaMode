@@ -108,6 +108,21 @@ public sealed class SessionEconomyShopBuilderTests
     }
 
     [Fact]
+    public void ACopyThatKeptTheOtherItemsIdIsNotSold()
+    {
+        var db = new SessionEconomyShopSyntheticDatabase();
+        var original = db.Add(Meds);
+        var key = new MongoId("e1000000000000000000000a");
+        db.Items[key] = original; // stored under a new key, the Id left as it was
+        db.Entries.Add(new HandbookItem { Id = key, ParentId = Meds, Price = 100 });
+
+        var shops = db.World().Build();
+
+        Assert.Equal([original.Id], Roots(shops).Select(i => i.Template).ToArray());
+        Assert.Equal("id-mismatch", Assert.Single(shops.Skipped, s => s.Template == key).Reason);
+    }
+
+    [Fact]
     public void AnItemWithoutHandbookEntryIsNotSoldAndTheMolotovHasNone()
     {
         var db = new SessionEconomyShopSyntheticDatabase();
