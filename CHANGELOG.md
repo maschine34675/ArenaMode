@@ -15,7 +15,7 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   ammunition for 1 rouble each with a practically endless stock, from the weakest items at Prapor to the best at Jaeger.
   Therapist sells medication and provisions, Fence starts empty, Ref is unchanged and Jaeger is unlocked for the session.
   Weapons come as their default preset. Armor comes without plates, which are sold on their own. Set the switch before you
-  start Arena: it applies from that start, and changes made on the page during a private session are not kept. It works only in
+  start Arena: it applies from that start, and a change to the switch during a private session is not kept. It works only in
   the private session. Your normal traders and your real profile are not touched, and what you buy lasts for that session. A
   second line in the session strip says whether the shops are active; if they could not be set up, SPT's own traders stay
   and the server log says why. Not yet run in the game. Requested in
