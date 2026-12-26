@@ -215,7 +215,8 @@ progress.
    with `KitOpticPreloadGuard`, the Deathmatch group/relationship hooks,
    `ZombieNativeEventBridge`, `ArenaPostRaidScreens`, the Molotov item registration, the
    Arena shops of an owned private session (off by default), and the user-authorized
-   survey helpers (area outline and pickup capture, both off by default). Add none without the same argument.
+   survey helpers (area outline and pickup capture, both off by default). Add none without
+   the same argument.
 3. **Licences.** ABPS, APBS, SAIN, RaidOverhaul, MoreBotsAPI, SVM, PitFireTeam, BigBrain:
    technique only; read them, never copy code, never bundle their DLLs
    (`tools/Verify-PitFireTeamDeployment.ps1` enforces the PitFireTeam part at packaging
