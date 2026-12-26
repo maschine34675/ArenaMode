@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <!-- Every production file a mutant replaces, each overridable. -->
+    <GateSource Condition="'$(GateSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaPrivateSessionGate.cs</GateSource>
+    <ConfigSource Condition="'$(ConfigSource)'==''">../../ArenaMode.Server/ArenaModeConfig.cs</ConfigSource>
+    <SettingsSource Condition="'$(SettingsSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaEarlySettings.cs</SettingsSource>
+    <FenceSource Condition="'$(FenceSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaShopsFence.cs</FenceSource>
+    <FenceStepSource Condition="'$(FenceStepSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaShopsFenceStep.cs</FenceStepSource>
+    <PublishSource Condition="'$(PublishSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaShopsPublishStep.cs</PublishSource>
+    <BuilderSource Condition="'$(BuilderSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaShopBuilder.cs</BuilderSource>
+    <CatalogSource Condition="'$(CatalogSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaShopCatalog.cs</CatalogSource>
+    <CompositionSource Condition="'$(CompositionSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaShopComposition.cs</CompositionSource>
+    <RankingSource Condition="'$(RankingSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaShopRanking.cs</RankingSource>
+    <RowsSource Condition="'$(RowsSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaShopRows.cs</RowsSource>
+    <ValidationSource Condition="'$(ValidationSource)'==''">../../ArenaMode.Server/SessionEconomy/ArenaShopValidation.cs</ValidationSource>
+    <!-- PingSource has no default: Verify.ps1 extracts BuildPing from ArenaModeRouter.cs, which cannot be linked whole. -->
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GateSource)" Link="Production/ArenaPrivateSessionGate.cs" />
+    <Compile Include="$(ConfigSource)" Link="Production/ArenaModeConfig.cs" />
+    <Compile Include="$(SettingsSource)" Link="Production/ArenaEarlySettings.cs" />
+    <Compile Include="$(FenceSource)" Link="Production/ArenaShopsFence.cs" />
+    <Compile Include="$(FenceStepSource)" Link="Production/ArenaShopsFenceStep.cs" />
+    <Compile Include="$(PublishSource)" Link="Production/ArenaShopsPublishStep.cs" />
+    <Compile Include="$(BuilderSource)" Link="Production/ArenaShopBuilder.cs" />
+    <Compile Include="$(CatalogSource)" Link="Production/ArenaShopCatalog.cs" />
+    <Compile Include="$(CompositionSource)" Link="Production/ArenaShopComposition.cs" />
+    <Compile Include="$(RankingSource)" Link="Production/ArenaShopRanking.cs" />
+    <Compile Include="$(RowsSource)" Link="Production/ArenaShopRows.cs" />
+    <Compile Include="$(ValidationSource)" Link="Production/ArenaShopValidation.cs" />
+    <Compile Include="$(PingSource)" Link="Production/BuildPing.cs" Condition="'$(PingSource)'!=''" />
+
+    <Compile Include="../../ArenaMode.Server/SessionEconomy/ArenaShopContracts.cs" Link="Production/ArenaShopContracts.cs" />
+    <Compile Include="../../ArenaMode.Server/SessionEconomy/ArenaSessionEconomyOutcome.cs" Link="Production/ArenaSessionEconomyOutcome.cs" />
+    <Compile Include="../../ArenaMode.Server/Services/ArenaAmmoScore.cs" Link="Production/ArenaAmmoScore.cs" />
+    <Compile Include="../../ArenaMode.Server/Services/ArenaPresetGuard.cs" Link="Production/ArenaPresetGuard.cs" />
+    <Compile Include="../../ArenaMode.Server/Services/ArenaTemplateEligibility.cs" Link="Production/ArenaTemplateEligibility.cs" />
+    <Compile Include="../../ArenaMode.Server/Services/ArenaServerInstance.cs" Link="Production/ArenaServerInstance.cs" />
+    <Compile Include="../../ArenaMode.Shared/ArenaTemplateExclusions.cs" Link="Shared/ArenaTemplateExclusions.cs" />
+    <Compile Include="../../ArenaMode.Shared/ArenaTranslocatorItem.cs" Link="Shared/ArenaTranslocatorItem.cs" />
+    <Compile Include="../../ArenaMode.Shared/ArenaMolotovItem.cs" Link="Shared/ArenaMolotovItem.cs" />
+    <Compile Include="../../ArenaMode.Shared/Protocol.cs" Link="Shared/Protocol.cs" />
+    <Compile Include="../../ArenaMode.Shared/ArenaMapCatalog.cs" Link="Shared/ArenaMapCatalog.cs" />
+    <Compile Include="../../ArenaMode.Shared/ArenaDifficultyPolicy.cs" Link="Shared/ArenaDifficultyPolicy.cs" />
+    <Compile Include="../../ArenaMode.Shared/Session/ArenaMiniJson.cs" Link="Shared/ArenaMiniJson.cs" />
+    <Compile Include="../../ArenaMode.Shared/Session/ArenaSessionContract.cs" Link="Shared/ArenaSessionContract.cs" />
+    <Compile Include="../../ArenaMode.Shared/Session/ArenaWhitelistPolicy.cs" Link="Shared/ArenaWhitelistPolicy.cs" />
+    <Compile Include="../../ArenaMode.Shared/Session/ArenaWhitelistDecision.cs" Link="Shared/ArenaWhitelistDecision.cs" />
+
+    <!-- The hand-made server start, database and shop sets of the xunit tests. -->
+    <Compile Include="../../ArenaMode.Tests/SessionEconomyLoadStart.cs" Link="TestHelpers/SessionEconomyLoadStart.cs" />
+    <Compile Include="../../ArenaMode.Tests/SessionEconomyShopSets.cs" Link="TestHelpers/SessionEconomyShopSets.cs" />
+    <Compile Include="../../ArenaMode.Tests/SessionEconomyShopShuffle.cs" Link="TestHelpers/SessionEconomyShopShuffle.cs" />
+    <Compile Include="../../ArenaMode.Tests/SessionEconomyShopSyntheticDatabase.cs" Link="TestHelpers/SessionEconomyShopSyntheticDatabase.cs" />
+    <Compile Include="../../ArenaMode.Tests/SessionEconomyShopWorld.cs" Link="TestHelpers/SessionEconomyShopWorld.cs" />
+    <Compile Include="../../ArenaMode.Tests/SessionEconomyTestLogger.cs" Link="TestHelpers/SessionEconomyTestLogger.cs" />
+
+    <PackageReference Include="SPTarkov.Common" Version="4.1.0" />
+    <PackageReference Include="SPTarkov.DI" Version="4.1.0" />
+    <PackageReference Include="SPTarkov.Server.Core" Version="4.1.0" />
+  </ItemGroup>
+  <Target Name="RequirePingSource" BeforeTargets="CoreCompile" Condition="'$(PingSource)'==''">
+    <Error Text="Run this harness through its Verify.ps1: it extracts BuildPing from the router and passes it as PingSource." />
+  </Target>
+</Project>

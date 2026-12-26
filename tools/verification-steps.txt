@@ -189,3 +189,4 @@ tools/ZombiePerformanceChecks/Verify-Collector.ps1
 VisualAssistThrowChecks
 ColaReleaseChecks
 SvmCompatChecks
+SessionEconomyChecks
