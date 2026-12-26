@@ -82,16 +82,17 @@ public sealed class SessionEconomyLoadStart : IDisposable
         => new ArenaShopsFenceStep(Gate, Settings, State,
             (ISptLogger<ArenaShopsFenceStep>)FenceLogger).OnLoadAsync();
 
-    internal Task Publish()
-        => new ArenaShopsPublishStep(Gate, Settings, Builder, State, Table, Globals, null!,
+    /// <param name="builder">A real builder; null is <see cref="Builder"/>, which hands out <see cref="Built"/>.</param>
+    internal Task Publish(IArenaShopBuilder? builder = null)
+        => new ArenaShopsPublishStep(Gate, Settings, builder ?? Builder, State, Table, Globals, null!,
             (ISptLogger<ArenaShopsPublishStep>)PublishLogger)
         { LoadedProfile = ProfileLookup }.OnLoadAsync();
 
     /// <summary>Both load steps in SPT's order.</summary>
-    internal async Task Load()
+    internal async Task Load(IArenaShopBuilder? builder = null)
     {
         await EmptyFence();
-        await Publish();
+        await Publish(builder);
     }
 
     // What a test looks at.

@@ -58,6 +58,25 @@ public sealed class SessionEconomyShopInstalledDatabase
         Shops = World.Build();
     }
 
+    /// <summary>
+    /// Every installed trader with its quest-assort rows, which are what the validation compares row ids with.
+    /// New objects on every call: a load step assigns to them.
+    /// </summary>
+    internal static List<(MongoId Id, Trader Trader)> Traders()
+        => Directory.GetDirectories(System.IO.Path.Combine(WeaponPoolFixture.DatabaseDirectory!, "traders"))
+            .Select(folder => (Id: new MongoId(System.IO.Path.GetFileName(folder)), File: System.IO.Path.Combine(folder, "questassort.json")))
+            .Where(entry => System.IO.File.Exists(entry.File))
+            .Select(entry => (entry.Id, new Trader
+            {
+                Base = null!,
+                Dialogue = null!,
+                QuestAssort = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(System.IO.File.ReadAllText(entry.File))!
+                    .ToDictionary(state => state.Key,
+                        state => state.Value.ToDictionary(row => new MongoId(row.Key), row => new MongoId(row.Value))),
+                Assort = new TraderAssort { Items = [], BarterScheme = [], LoyalLevelItems = [], NextResupply = 4711 },
+            }))
+            .ToList();
+
     private static void Register(
         Dictionary<MongoId, TemplateItem> items, Dictionary<string, string> english, NewItemFromCloneDetails definition)
     {
@@ -74,6 +93,7 @@ public sealed class SessionEconomyShopInstalledDatabase
 /// The rules on the installed database. What is expected is worked out here from the database itself, so that
 /// a content update changes the numbers and not the verdict.
 /// </summary>
+[Collection(ArenaContextSerialCollection.Name)]
 public sealed class SessionEconomyShopDatabaseTests(SessionEconomyShopInstalledDatabase installed)
     : IClassFixture<SessionEconomyShopInstalledDatabase>
 {
@@ -237,6 +257,43 @@ public sealed class SessionEconomyShopDatabaseTests(SessionEconomyShopInstalledD
 
         Assert.Equal(ids.Count, ids.Distinct().Count());
         Assert.Empty(ids.Intersect(World.Presets.Keys));
+    }
+
+    [SkippableFact]
+    public void TheBuiltShopsPassTheValidationThatPublishesThem()
+    {
+        NeedsDatabase();
+        var traders = SessionEconomyShopInstalledDatabase.Traders().Select(entry => entry.Trader).ToList();
+        Assert.NotEmpty(traders.SelectMany(t => t.QuestAssort.Values.SelectMany(rows => rows.Keys)));
+
+        Assert.Null(ArenaShopValidation.Problem(Shops, World.Presets.Keys, traders));
+    }
+
+    [SkippableFact]
+    public async Task BothLoadStepsPublishTheShopsOfTheInstalledDatabase()
+    {
+        NeedsDatabase();
+        using var start = new SessionEconomyLoadStart();
+        start.Settings.Excluded = World.Excluded;
+        foreach (var (id, preset) in World.Presets)
+            start.Globals.ItemPresets[id] = preset;
+        foreach (var (id, trader) in SessionEconomyShopInstalledDatabase.Traders())
+            start.Table[id] = trader;
+        var before = start.Shops();
+
+        await start.Load(World.Builder());
+
+        Assert.Empty(SessionEconomyTestLogger.Lines(start.PublishLogger, "Warning"));
+        Assert.Equal(ArenaShopsOutcome.Active, ArenaSessionEconomyOutcome.Shops);
+        foreach (var id in ArenaShopTraders.All)
+        {
+            Assert.NotSame(before[id], start.Table[id].Assort);
+            Assert.Equal(4711, start.Table[id].Assort.NextResupply);
+        }
+        Assert.Equal(Shops.Assorts.Values.Sum(a => a.Items!.Count),
+            ArenaShopTraders.All.Sum(id => start.Table[id].Assort.Items!.Count));
+        Assert.Equal(SessionEconomyLoadStart.Emptied, SessionEconomyLoadStart.Describe(start.Fence));
+        Assert.True(start.JaegerUnlocked(SessionEconomyLoadStart.Owner));
     }
 
     [SkippableFact]
