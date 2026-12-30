@@ -126,6 +126,46 @@ $faults = @(
     @{ Name='jaeger-left-locked'; Path=$publish; Property='PublishSource';
        Find='jaeger.Unlocked = true;'; Replace='_ = jaeger.Unlocked;';
        Failure='publishing unlocks Jaeger' },
+    # ---- Ref
+    @{ Name='ref-top-level-left'; Path=$publish; Property='PublishSource';
+       Find='foreach (var level in levels)'; Replace='foreach (var level in levels.Take(3))';
+       Failure='every loyalty level of Ref asks for nothing' },
+    @{ Name='ref-standing-from-zero'; Path=$publish; Property='PublishSource';
+       Find='level.MinStanding = AnyStanding;'; Replace='level.MinStanding = 0;';
+       Failure='a negative standing with Ref still gives level 4' },
+    @{ Name='ref-left-locked'; Path=$publish; Property='PublishSource';
+       Find='entry.Unlocked = true;'; Replace='_ = entry.Unlocked;';
+       Failure='Ref is unlocked' },
+    @{ Name='ref-quest-locks-kept'; Path=$publish; Property='PublishSource';
+       Find='rows.Clear();'; Replace='_ = rows;';
+       Failure="Ref's quest locks are gone" },
+    @{ Name='ref-coefficients-changed'; Path=$publish; Property='PublishSource';
+       Find='level.MinSalesSum = 0;'; Replace="level.MinSalesSum = 0;`n                level.BuyPriceCoefficient = 0;";
+       Failure="Ref's stock, prices and coefficients stay" },
+    @{ Name='ref-lowers-every-trader'; Path=$publish; Property='PublishSource';
+       Find='foreach (var level in levels)';
+       Replace='foreach (var level in traders.Values.SelectMany(other => other.Base?.LoyaltyLevels ?? []))';
+       Failure="no other trader's requirements or quest locks change" },
+    @{ Name='ref-empties-every-quest-assort'; Path=$publish; Property='PublishSource';
+       Find='var questLocks = trader!.QuestAssort?.Values.Where(rows => rows is not null).ToList() ?? [];';
+       Replace='var questLocks = traders.Values.SelectMany(other => other.QuestAssort?.Values.ToArray() ?? []).ToList();';
+       Failure="no other trader's requirements or quest locks change" },
+    @{ Name='ref-opened-after-a-failed-publish'; Path=$publish; Property='PublishSource';
+       Find='ArenaSessionEconomyOutcome.Shops = ArenaShopsOutcome.Failed;';
+       Replace="ArenaSessionEconomyOutcome.Shops = ArenaShopsOutcome.Failed;`n        if (gate.OwnedProfile() is { } owner) OpenRef(owner);";
+       Failure='a failed publish leaves Ref as he was' },
+    @{ Name='ref-half-open'; Path=$publish; Property='PublishSource';
+       Find='if (SessionEntry(profileId, Traders.REF) is not { } entry)';
+       Replace="foreach (var early in levels) early.MinLevel = 1;`n            if (SessionEntry(profileId, Traders.REF) is not { } entry)";
+       Failure='a Ref without an entry in the profile is left as he was' },
+    @{ Name='missing-ref-unreported'; Path=$publish; Property='PublishSource';
+       Find='if (levels is null || levels.Any(level => level is null))';
+       Replace="if (levels is null) return;`n            if (levels.Any(level => level is null))";
+       Failure='a missing Ref leaves the shops active with one Warning' },
+    @{ Name='ref-exception-escapes'; Path=$publish; Property='PublishSource';
+       Find="catch (Exception exception)`n        {`n            logger.Warning(`"[ArenaMode] Ref stays";
+       Replace="catch (IOException exception)`n        {`n            logger.Warning(`"[ArenaMode] Ref stays";
+       Failure='an exception while opening Ref costs only Ref' },
     # ---- the validation, one rule each
     @{ Name='missing-shop-accepted'; Path=$validation; Property='ValidationSource';
        Find='return $"missing-shop {traderId}";'; Replace='continue;';

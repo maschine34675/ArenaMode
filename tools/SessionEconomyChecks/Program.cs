@@ -162,6 +162,7 @@ internal static class Program
         GateChecks();
         SettingsChecks();
         StepChecks();
+        RefChecks();
         ValidationChecks();
         ExclusionChecks();
         CompositionChecks();
@@ -288,8 +289,10 @@ internal static class Program
             using var start = new SessionEconomyLoadStart();
             start.Settings.ArenaShops = false;
             var before = start.Shops();
+            var refBefore = start.DescribeRef();
             Run(start.Load());
             return SameShops(start, before) && SessionEconomyLoadStart.Describe(start.Fence) == SessionEconomyLoadStart.SptSizes
+                && start.DescribeRef() == refBefore
                 && ArenaSessionEconomyOutcome.Shops == ArenaShopsOutcome.Nothing;
         });
         Check("valid shops replace the seven traders' shops and report active", () =>
@@ -342,6 +345,86 @@ internal static class Program
         Check("Fence's stock is generated again by FenceService, not by the base generator", () =>
             failure is null && service.Generated == 1 && FenceBaseAssortGenerator.Calls == 0);
         Check("Fence's sizes are back before his stock is generated", () => sizesAtGeneration == SessionEconomyLoadStart.SptSizes);
+    }
+
+    // ------------------------------------------------------------ Ref
+
+    /// <summary>One server start with something changed beforehand; true when <paramref name="then"/> holds.</summary>
+    private static bool Loaded(Action<SessionEconomyLoadStart> prepare, Func<SessionEconomyLoadStart, bool> then)
+    {
+        using var start = new SessionEconomyLoadStart();
+        prepare(start);
+        Run(start.Load());
+        return then(start);
+    }
+
+    /// <summary>True when Ref cannot be opened and that costs only him: he stays as he was, one Warning names him,
+    /// and the shops and Jaeger are as ever.</summary>
+    private static bool CostsOnlyRef(Action<SessionEconomyLoadStart> breakIt)
+    {
+        using var start = new SessionEconomyLoadStart();
+        breakIt(start);
+        var before = start.Table.ContainsKey(Traders.REF) ? start.DescribeRef() : null;
+        Run(start.Load());
+        var warnings = SessionEconomyTestLogger.Lines(start.PublishLogger, "Warning");
+        return (before is null || start.DescribeRef() == before)
+            && warnings.Count == 1 && warnings[0].StartsWith("[ArenaMode] Ref stays as he was", StringComparison.Ordinal)
+            && start.JaegerUnlocked(SessionEconomyLoadStart.Owner) == true
+            && ArenaSessionEconomyOutcome.Shops == ArenaShopsOutcome.Active;
+    }
+
+    private static void RefChecks()
+    {
+        static void AsBuilt(SessionEconomyLoadStart _) { }
+
+        Check("every loyalty level of Ref asks for nothing", () => Loaded(AsBuilt, start =>
+            start.Table[Traders.REF].Base.LoyaltyLevels!.Count == 4
+            && start.Table[Traders.REF].Base.LoyaltyLevels!.All(level =>
+                level is { MinLevel: 1, MinSalesSum: 0, MinStanding: -1000 })));
+        Check("a negative standing with Ref still gives level 4", () => Loaded(
+            start => start.Entry(SessionEconomyLoadStart.Owner, Traders.REF).Standing = -7,
+            start => start.SptLoyaltyLevel(Traders.REF) == 4));
+        Check("Ref is unlocked", () => Loaded(AsBuilt, start =>
+            start.Entry(SessionEconomyLoadStart.Owner, Traders.REF).Unlocked == true));
+        Check("Ref's quest locks are gone", () => Loaded(AsBuilt, start =>
+            start.Table[Traders.REF].QuestAssort.Values.All(rows => rows.Count == 0)));
+        Check("Ref's stock, prices and coefficients stay", () =>
+        {
+            using var start = new SessionEconomyLoadStart();
+            var trader = start.Table[Traders.REF];
+            var assort = trader.Assort;
+            var coefficients = trader.Base.LoyaltyLevels!.Select(level => level.BuyPriceCoefficient).ToList();
+            Run(start.Load());
+            return ReferenceEquals(trader.Assort, assort)
+                && trader.Base.LoyaltyLevels!.Select(level => level.BuyPriceCoefficient).SequenceEqual(coefficients);
+        });
+
+        List<string> Others(SessionEconomyLoadStart start)
+            => [.. start.Table.Keys.Where(id => id != Traders.REF).Select(start.DescribeTrader)];
+        Check("no other trader's requirements or quest locks change", () =>
+        {
+            using var start = new SessionEconomyLoadStart();
+            var before = Others(start);
+            Run(start.Load());
+            return Others(start).SequenceEqual(before);
+        });
+        Check("a failed publish leaves Ref as he was", () =>
+        {
+            using var start = new SessionEconomyLoadStart();
+            start.Builder.Fails = new InvalidOperationException("builder broke");
+            var before = start.DescribeRef();
+            Run(start.Load());
+            return start.DescribeRef() == before;
+        });
+        Check("a Ref without an entry in the profile is left as he was", () => CostsOnlyRef(
+            start => start.Profiles[SessionEconomyLoadStart.Owner].CharacterData!.PmcData!.TradersInfo!.Remove(Traders.REF)));
+        Check("a missing Ref leaves the shops active with one Warning", () => CostsOnlyRef(
+            start => start.Table.Remove(Traders.REF)));
+        Check("an exception while opening Ref costs only Ref", () => CostsOnlyRef(start =>
+        {
+            var lookups = 0;
+            start.ProfileLookup = id => ++lookups == 1 ? start.Profiles[id] : throw new InvalidOperationException("saves broke");
+        }));
     }
 
     // ------------------------------------------------------------ the validation
