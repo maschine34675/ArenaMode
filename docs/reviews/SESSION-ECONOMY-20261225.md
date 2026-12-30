@@ -2,7 +2,7 @@
 
 Date: 2026-12-25. Branch `feature/arena-shops` from `master` `166a5b42` (0.8.1). First of the two pull requests agreed
 in [issue 4](https://github.com/maschine34675/ArenaMode/issues/4); the clean slate is the second and is not in here. Run
-in the game on 2026-12-26, before the last change of what is sold (see "In the game").
+in the game on 2026-12-26, and again on 2026-12-30 after the last change of what is sold (see "In the game").
 
 With the switch on, the traders of a **private Arena session** sell weapons, parts, gear, ammunition, medication and
 provisions for 1 rouble each, from the weakest items at Prapor to the best at Jaeger. The switch is
@@ -328,12 +328,18 @@ START ARENA · RESTART. The server log of the session: `Arena shops active: 3433
 - **Normal profile:** the same items and counts in the backups before and after the session. Only the experience of the
   match reward was added.
 
-The test found one-purpose items and gifts on sale and led to the last change, which has run on a real server but not in the
-game yet.
+The test found one-purpose items and gifts on sale and led to the last change of what is sold.
+
+2026-12-30, a second look after that change. The build was that of the follow-up branch `feature/clean-slate`, with the clean slate
+switched off; the rules of what is sold are the same code. The server log: `Arena shops active: 3416 offers at 1 rouble, 138 items
+skipped; Fence is empty.`
+
+- **What is sold:** the tester looked through the shops and found no item that should not be there.
+- **Fence** is empty in the Arena session. **Ref** sells his own stock.
+- **Back in normal SPT,** Prapor and Fence show their usual stock and prices.
 
 ## Not done
 
-- **The last change of what is sold** (special equipment, packages, keys) was not looked at in the game yet.
 - Nothing was run on SPT 4.1.7. Only its source was compared.
 - The session helper is not part of the server runs. Its handover ran in the game only.
 - The client's own cost of the longer lists was not measured.
