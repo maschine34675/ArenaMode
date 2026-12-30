@@ -82,11 +82,13 @@ public sealed class SessionEconomyPublishStepTests : IDisposable
         await _start.EmptyFence();
         breakIt(_start);
         var before = _start.Shops();
+        var refBefore = _start.DescribeRef();
 
         var step = _start.Publish();
 
         Assert.True(step.IsCompletedSuccessfully, stage);
         AssertFailed(before, told);
+        Assert.Equal(refBefore, _start.DescribeRef());
     }
 
     [Fact]
@@ -184,8 +186,11 @@ public sealed class SessionEconomyPublishStepTests : IDisposable
     private async Task AssertNothingHappens()
     {
         var before = _start.Shops();
+        var refBefore = _start.DescribeRef();
 
         await _start.Load();
+
+        Assert.Equal(refBefore, _start.DescribeRef());
 
         foreach (var (id, shop) in before)
             Assert.Same(shop, _start.Table[id].Assort);

@@ -216,9 +216,9 @@ public class ArenaSessionEconomyConfig
 {
     /// <summary>
     /// Arena shops: in a private Arena session, and only there, the shops of Prapor, Therapist, Skier,
-    /// Peacekeeper, Mechanic, Ragman and Jaeger are replaced by Arena's own, at one rouble each. A normal
-    /// server is never changed. Read once when the server starts, so a change takes effect at the next
-    /// Arena start, not in a running one.
+    /// Peacekeeper, Mechanic, Ragman and Jaeger are replaced by Arena's own, at one rouble each, and Ref is
+    /// unlocked at loyalty level 4 with his own stock and prices. A normal server is never changed. Read once
+    /// when the server starts, so a change takes effect at the next Arena start, not in a running one.
     /// </summary>
     [JsonPropertyName("arenaShops")]
     public bool ArenaShops { get; set; } = false;

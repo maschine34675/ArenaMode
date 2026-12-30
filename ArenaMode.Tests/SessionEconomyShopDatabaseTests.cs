@@ -59,16 +59,17 @@ public sealed class SessionEconomyShopInstalledDatabase
     }
 
     /// <summary>
-    /// Every installed trader with its quest-assort rows, which are what the validation compares row ids with.
-    /// New objects on every call: a load step assigns to them.
+    /// Every installed trader with its loyalty levels and its quest-assort rows, which are what the validation
+    /// compares row ids with. New objects on every call: a load step assigns to them.
     /// </summary>
     internal static List<(MongoId Id, Trader Trader)> Traders()
         => Directory.GetDirectories(System.IO.Path.Combine(WeaponPoolFixture.DatabaseDirectory!, "traders"))
-            .Select(folder => (Id: new MongoId(System.IO.Path.GetFileName(folder)), File: System.IO.Path.Combine(folder, "questassort.json")))
+            .Select(folder => (Id: new MongoId(System.IO.Path.GetFileName(folder)), Folder: folder,
+                File: System.IO.Path.Combine(folder, "questassort.json")))
             .Where(entry => System.IO.File.Exists(entry.File))
             .Select(entry => (entry.Id, new Trader
             {
-                Base = null!,
+                Base = new TraderBase { LoyaltyLevels = LoyaltyLevels(entry.Folder) },
                 Dialogue = null!,
                 QuestAssort = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(System.IO.File.ReadAllText(entry.File))!
                     .ToDictionary(state => state.Key,
@@ -76,6 +77,20 @@ public sealed class SessionEconomyShopInstalledDatabase
                 Assort = new TraderAssort { Items = [], BarterScheme = [], LoyalLevelItems = [], NextResupply = 4711 },
             }))
             .ToList();
+
+    // Read through a document: the file holds some coefficients as strings, which only SPT's own reader takes.
+    private static List<TraderLoyaltyLevel> LoyaltyLevels(string folder)
+    {
+        using var document = JsonDocument.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "base.json")));
+        return document.RootElement.GetProperty("loyaltyLevels").EnumerateArray()
+            .Select(level => new TraderLoyaltyLevel
+            {
+                MinLevel = level.GetProperty("minLevel").GetInt32(),
+                MinSalesSum = level.GetProperty("minSalesSum").GetInt64(),
+                MinStanding = level.GetProperty("minStanding").GetDouble(),
+            })
+            .ToList();
+    }
 
     private static void Register(
         Dictionary<MongoId, TemplateItem> items, Dictionary<string, string> english, NewItemFromCloneDetails definition)
@@ -335,10 +350,16 @@ public sealed class SessionEconomyShopDatabaseTests(SessionEconomyShopInstalledD
         foreach (var (id, trader) in SessionEconomyShopInstalledDatabase.Traders())
             start.Table[id] = trader;
         var before = start.Shops();
+        var requirements = start.Table.Keys.Where(id => id != Traders.REF).ToDictionary(id => id, start.DescribeTrader);
+        var refLocks = start.Table[Traders.REF].QuestAssort.Values.Sum(rows => rows.Count);
+        Assert.True(refLocks > 0);
 
         await start.Load(World.Builder());
 
         Assert.Empty(SessionEconomyTestLogger.Lines(start.PublishLogger, "Warning"));
+        Assert.All(start.Table[Traders.REF].QuestAssort.Values, Assert.Empty);
+        Assert.Equal(4, start.SptLoyaltyLevel(Traders.REF));
+        Assert.All(requirements, pair => Assert.Equal(pair.Value, start.DescribeTrader(pair.Key)));
         Assert.Equal(ArenaShopsOutcome.Active, ArenaSessionEconomyOutcome.Shops);
         foreach (var id in ArenaShopTraders.All)
         {

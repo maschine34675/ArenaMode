@@ -8,7 +8,8 @@ namespace ArenaMode.Server.SessionEconomy;
 // database into seven plain shop objects and changes nothing; the publishing step validates them, looks up the
 // traders and assigns. Keeping the two apart is what lets the step publish all seven shops or none.
 
-/// <summary>The traders the Arena shops replace. Ref, Fence and every other trader keep SPT's shop.</summary>
+/// <summary>The traders the Arena shops replace. Ref, Fence and every other trader keep SPT's stock; Ref's is
+/// opened in full by <see cref="ArenaShopsPublishStep"/>.</summary>
 public static class ArenaShopTraders
 {
     /// <summary>The traders that split the gear into tiers, weakest first: an item's tier is its index here.</summary>

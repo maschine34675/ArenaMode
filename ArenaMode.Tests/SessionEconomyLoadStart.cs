@@ -1,5 +1,7 @@
+using System.Runtime.CompilerServices;
 using ArenaMode.Server.SessionEconomy;
 using SPTarkov.Common.Models.Logging;
+using SPTarkov.Server.Core.Helpers.Traders;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Profile;
@@ -32,20 +34,21 @@ public sealed class SessionEconomyLoadStart : IDisposable
         Gate = new FakeGate(() => Owner);
         Fence = Sizes();
         TraderConfig = new TraderConfig { Fence = Fence };
-        Profiles[Owner] = ProfileWithLockedJaeger();
+        Profiles[Owner] = ProfileWithLockedTraders();
         ProfileLookup = id => Profiles.GetValueOrDefault(id);
         Built = SessionEconomyShopSets.Valid(
             new ArenaShopSkip(new MongoId("f00000000000000000000002"), "second"),
             new ArenaShopSkip(new MongoId("f00000000000000000000003"), "first"),
             new ArenaShopSkip(new MongoId("f00000000000000000000001"), "first"));
         Builder = new FakeBuilder(() => Built);
-        foreach (var id in ArenaShopTraders.All.Concat([Traders.REF, Traders.FENCE, Traders.LIGHTHOUSEKEEPER]))
+        foreach (var (id, number) in ArenaShopTraders.All.Concat([Traders.REF, Traders.FENCE, Traders.LIGHTHOUSEKEEPER])
+                     .Select((id, number) => (id, number)))
         {
             Table[id] = new Trader
             {
-                Base = null!,
+                Base = new TraderBase { LoyaltyLevels = Levels() },
                 Dialogue = null!,
-                QuestAssort = [],
+                QuestAssort = QuestLocks(number),
                 Assort = new TraderAssort { Items = [], BarterScheme = [], LoyalLevelItems = [], NextResupply = 4711 },
             };
         }
@@ -99,13 +102,85 @@ public sealed class SessionEconomyLoadStart : IDisposable
 
     // What a test looks at.
 
-    internal static SptProfile ProfileWithLockedJaeger() => new()
+    /// <summary>A new character: level 1, Jaeger and Ref locked, a standing with Ref below zero.</summary>
+    internal static SptProfile ProfileWithLockedTraders() => new()
     {
         ProfileInfo = new(),
-        CharacterData = new() { PmcData = new() { TradersInfo = new() { [Traders.JAEGER] = new TraderInfo { Unlocked = false } } } },
+        CharacterData = new()
+        {
+            PmcData = new()
+            {
+                Info = new() { Level = 1, Experience = 0 },
+                TradersInfo = new()
+                {
+                    [Traders.JAEGER] = new TraderInfo { Unlocked = false },
+                    [Traders.REF] = new TraderInfo { Unlocked = false, LoyaltyLevel = 1, SalesSum = 0, Standing = -0.5 },
+                    [Traders.PRAPOR] = new TraderInfo { Unlocked = true, LoyaltyLevel = 1, SalesSum = 0, Standing = 0 },
+                },
+            },
+        },
     };
 
-    internal bool? JaegerUnlocked(MongoId profile) => Profiles[profile].CharacterData!.PmcData!.TradersInfo![Traders.JAEGER].Unlocked;
+    internal bool? JaegerUnlocked(MongoId profile) => Entry(profile, Traders.JAEGER).Unlocked;
+
+    internal TraderInfo Entry(MongoId profile, MongoId trader) => Profiles[profile].CharacterData!.PmcData!.TradersInfo![trader];
+
+    /// <summary>
+    /// What of a trader opening Ref may write in the server, and what it must leave alone: each loyalty level's
+    /// requirements and coefficients, and the quest locks.
+    /// </summary>
+    internal string DescribeTrader(MongoId id)
+    {
+        var trader = Table[id];
+        var levels = trader.Base?.LoyaltyLevels?.Select(level => level is null ? "none"
+            : $"{level.MinLevel}/{level.MinSalesSum}/{level.MinStanding} {level.BuyPriceCoefficient} {level.InsurancePriceCoefficient}");
+        var locks = trader.QuestAssort?.OrderBy(state => state.Key, StringComparer.Ordinal)
+            .Select(state => $"{state.Key}={string.Join(",", state.Value.Keys.Select(row => row.ToString()).Order(StringComparer.Ordinal))}");
+        return $"{string.Join(" | ", levels ?? [])} ; {string.Join(" ", locks ?? [])}";
+    }
+
+    /// <summary>Everything of Ref that opening him may write: <see cref="DescribeTrader"/> and, for a profile that
+    /// has an entry, the unlocked flag.</summary>
+    internal string DescribeRef()
+    {
+        var entry = Profiles.GetValueOrDefault(Owner)?.CharacterData?.PmcData?.TradersInfo?.GetValueOrDefault(Traders.REF);
+        return $"{DescribeTrader(Traders.REF)} ; unlocked {entry?.Unlocked}";
+    }
+
+    /// <summary>The loyalty level SPT works out for the owner, with its own <see cref="TraderHelper.LevelUp"/>.</summary>
+    internal int? SptLoyaltyLevel(MongoId trader)
+    {
+        var globals = SessionEconomyShopSets.Globals();
+        var configuration = (GlobalConfig)RuntimeHelpers.GetUninitializedObject(typeof(GlobalConfig));
+        typeof(GlobalConfig).GetProperty(nameof(GlobalConfig.Exp))!.SetValue(configuration,
+            new Exp { Level = new Level { ExperienceTable = [new ExpTable { Experience = 0 }, new ExpTable { Experience = 1000 }] } });
+        typeof(GlobalTable).GetProperty(nameof(GlobalTable.Configuration))!.SetValue(globals, configuration);
+        new TraderHelper(null!, globals, Table, null!, null!, null!, null!, null!, null!, null!)
+            .LevelUp(trader, Profiles[Owner].CharacterData!.PmcData!);
+        return Entry(Owner, trader).LoyaltyLevel;
+    }
+
+    /// <summary>Ref's four loyalty levels as the installed database has them.</summary>
+    private static List<TraderLoyaltyLevel> Levels() => new (int Level, double Standing, double Buy)[]
+        { (1, 0, 50), (15, 0.25, 44), (25, 0.5, 44), (35, 1.2, 38) }
+        .Select(level => new TraderLoyaltyLevel
+        {
+            MinLevel = level.Level, MinSalesSum = 0, MinStanding = level.Standing,
+            BuyPriceCoefficient = level.Buy, InsurancePriceCoefficient = 0,
+        })
+        .ToList();
+
+    /// <summary>Two quest-locked rows, their ids the trader's own and none of a built shop's.</summary>
+    private static Dictionary<string, Dictionary<MongoId, MongoId>> QuestLocks(int trader) => new()
+    {
+        ["started"] = [],
+        ["success"] = new()
+        {
+            [new MongoId($"c{trader:x2}{1:x21}")] = new MongoId("b00000000000000000000001"),
+            [new MongoId($"c{trader:x2}{2:x21}")] = new MongoId("b00000000000000000000002"),
+        },
+        ["fail"] = [],
+    };
 
     /// <summary>The assort object of every trader, to compare by reference.</summary>
     internal Dictionary<MongoId, TraderAssort> Shops() => Table.ToDictionary(pair => pair.Key, pair => pair.Value.Assort);
