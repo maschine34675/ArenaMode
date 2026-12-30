@@ -54,6 +54,17 @@ the hand-made server start and the shop sets are the xunit tests' `SessionEconom
 | quest-assorts-of-the-seven-only | a QuestAssort row id of a trader that keeps its shop stops the publish |
 | failure-not-reported | a failed publish is reported as failed |
 | jaeger-left-locked | publishing unlocks Jaeger |
+| ref-top-level-left | every loyalty level of Ref asks for nothing |
+| ref-standing-from-zero | a negative standing with Ref still gives level 4 |
+| ref-left-locked | Ref is unlocked |
+| ref-quest-locks-kept | Ref's quest locks are gone |
+| ref-coefficients-changed | Ref's stock, prices and coefficients stay |
+| ref-lowers-every-trader | no other trader's requirements or quest locks change |
+| ref-empties-every-quest-assort | no other trader's requirements or quest locks change |
+| ref-opened-after-a-failed-publish | a failed publish leaves Ref as he was |
+| ref-half-open | a Ref without an entry in the profile is left as he was |
+| missing-ref-unreported | a missing Ref leaves the shops active with one Warning |
+| ref-exception-escapes | an exception while opening Ref costs only Ref |
 | missing-shop-accepted | the validation refuses a missing shop |
 | empty-shop-accepted | the validation refuses an empty shop |
 | empty-id-accepted | the validation refuses an empty row id |

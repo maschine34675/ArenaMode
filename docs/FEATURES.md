@@ -1026,8 +1026,8 @@ See also [profile construction](reviews/PROFILE-BUILD-BUDGET-20261017.md) and
 - **Arena shops** (server config page, "Arena shops"; `sessionEconomy.arenaShops`, **off by default**, private Arena
   session only). Prapor, Skier, Peacekeeper, Mechanic, Ragman and Jaeger sell weapons, parts, gear, ammunition and a few
   kinds of special equipment for 1 rouble each with a practically endless stock, from the weakest at Prapor to the best at Jaeger. Therapist
-  sells only medication and provisions, Fence starts empty, Ref is unchanged, and Jaeger is unlocked in the session's profile
-  copy. Weapons come as their default preset, armor without its removable plates. The switch is read when the private
+  sells only medication and provisions, Fence starts empty, and Jaeger and Ref are unlocked in the session's profile
+  copy. Ref keeps his own stock and GP prices, all open at loyalty level 4. Weapons come as their default preset, armor without its removable plates. The switch is read when the private
   server starts; the config page must be closed by then. A second line in the session strip says whether the shops are active or failed; if they fail, SPT's traders stay.
   [Contract](reviews/SESSION-ECONOMY-20261225.md).
 - Separate required client/server halves and the shared Redeploy.Core library;

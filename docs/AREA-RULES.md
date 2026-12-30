@@ -79,8 +79,10 @@ to `AGENTS.md`.
    They cannot reach a normal raid. Both act only while this server process holds
    the private ownership (`RewardOfflineSession.Owner`), never on the marker file
    alone, and such a server runs only Arena raids from a disposable profile copy.
-   A normal server keeps its traders, its Fence and its ping. The one profile write is
-   Jaeger's unlock, in that copy, which never comes back to the real profile.
+   A normal server keeps its traders, its Fence and its ping. The publishing step
+   also opens Ref: it lowers his loyalty requirements and empties his quest locks, in
+   memory, and leaves his stock and prices alone. The only profile writes are the
+   unlocks of Jaeger and Ref, in that copy, which never comes back to the real profile.
    The shops rest on SPT's load order (traders 700000, presets 800000, flea 900000),
    on Fence reading his sizes at every regeneration, on purchases counting down the
    stock and on a restock that copies the live rows without refilling them. Read

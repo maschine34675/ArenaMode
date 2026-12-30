@@ -13,12 +13,13 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
 - **Arena shops: everything for 1 rouble in the private Arena session.** A new switch on the server's config page, off by
   default. With it on, Prapor, Skier, Peacekeeper, Mechanic, Ragman and Jaeger sell weapons, weapon parts, gear and
   ammunition for 1 rouble each with a practically endless stock, from the weakest items at Prapor to the best at Jaeger.
-  Therapist sells medication and provisions, Fence starts empty, Ref is unchanged and Jaeger is unlocked for the session.
+  Therapist sells medication and provisions, Fence starts empty, and Jaeger and Ref are unlocked for the session.
+  Ref keeps his own stock and GP prices, all open at loyalty level 4 whatever your level with him is.
   Weapons come as their default preset. Armor comes without plates, which are sold on their own. Keys, gifts and
   quest or event items are not sold. Set the switch, save and close the page before you start Arena: it applies from that start, and a change to the switch during a private session is not kept. It works only in
   the private session. Your normal traders and your real profile are not touched, and what you buy lasts for that session. A
   second line in the session strip says whether the shops are active; if they could not be set up, SPT's own traders stay
-  and the server log says why. Run in the game with SPT 4.1.6. Requested in
+  and the server log says why. Run in the game with SPT 4.1.6, except for the change to Ref. Requested in
   [issue 4](https://github.com/maschine34675/ArenaMode/issues/4). [Record](docs/reviews/SESSION-ECONOMY-20261225.md)
 
 ## [0.8.1] - 2026-12-23

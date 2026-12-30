@@ -45,7 +45,7 @@ the GPU-2 test profile paid nothing for a week behind the Debug line `Reward ski
 The Arena shops of a private session ([contract](reviews/SESSION-ECONOMY-20261225.md)) write one Info line when they are
 active, with the number of offers and of skipped items. The skipped item IDs are Debug, one line per reason
 (`Arena shops skipped (<reason>): ...`). Shops that could not be published are one Warning with the reason, because the
-player then sees SPT's own traders; so are a Jaeger who stays locked, unreadable settings and an unreadable ownership.
+player then sees SPT's own traders; so are a Jaeger who stays locked, a Ref who could not be opened, unreadable settings and an unreadable ownership.
 A normal server start without a private session writes none of these.
 
 The difficulty model follows this rule: the server's gear-band line (`Bot gear band on ...`,

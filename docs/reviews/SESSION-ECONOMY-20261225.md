@@ -15,8 +15,8 @@ is in `ArenaMode.Server/SessionEconomy/`.
   profile, same ping, no log line.
 - **A private session with the switch off.** The same on the server. In the client only the session strip's ask is new
   (see "The ping and the session strip").
-- **The real profile.** The shops exist in memory only. The one profile write is Jaeger's unlock, in the session's own
-  copy of the profile. Nothing of the private tree is written back, as before.
+- **The real profile.** The shops exist in memory only. The only profile writes are the unlocks of Jaeger and Ref, in the
+  session's own copy of the profile, where SPT then also saves the loyalty level it works out for Ref. Nothing of the private tree is written back, as before.
 - **Arena kits, Gun Game and the reward payout.** The ladder's ammunition score moved into a shared method
   (`ArenaAmmoScore`), with the same formula; the Gun Game pool is unchanged.
 
@@ -28,7 +28,7 @@ and the folder and holds the normal tree's server lock. The lease also names the
 
 **The marker is not enough.** `ArenaServerInstance.IsArenaInstance` only says that an `arena-session.json` lies in the
 working directory. A marker without an offline session starts an ordinary server. With a gate on the marker, a file left
-behind in a normal SPT folder would change the real traders and unlock Jaeger in the real profile. Never gate a session
+behind in a normal SPT folder would change the real traders and unlock Jaeger and Ref in the real profile. Never gate a session
 economy step on it.
 
 No ownership means: do nothing. A failure while asking counts as no ownership, with one Warning for the process.
@@ -53,7 +53,7 @@ No ownership means: do nothing. A failure while asking counts as no ownership, w
 | Step | Priority | Does |
 |---|---|---|
 | `ArenaShopsFenceStep` | 699999, directly before SPT's `TraderCallbacks` | Asks the gate, then the switch. If both say yes, it remembers Fence's six sizes (stock, weapon presets, equipment presets, and the same three of the discount stock) and sets them to zero. |
-| `ArenaShopsPublishStep` | 850000, between `PresetCallbacks` and `RagfairCallbacks` | Runs only if the first step acted (`fence.Requested`). Builds all seven shops, checks them, looks up all seven traders, then assigns. Then it unlocks Jaeger. |
+| `ArenaShopsPublishStep` | 850000, between `PresetCallbacks` and `RagfairCallbacks` | Runs only if the first step acted (`fence.Requested`). Builds all seven shops, checks them, looks up all seven traders, then assigns. Then it unlocks Jaeger and opens Ref. |
 
 - **Before 700000** because `TraderController.Load` generates Fence's stock there, and his later refreshes read the same
   sizes.
@@ -73,7 +73,8 @@ loyalty level.
 | Prapor, Skier, Peacekeeper, Mechanic, Ragman, Jaeger | The handbook's weapons, weapon parts, gear and rounds and a few kinds of special equipment, in six tiers |
 | Therapist | Medication and provisions only, outside the tiers |
 | Fence | Nothing of his own (see "Known effects") |
-| Ref and every other trader | What they sold before |
+| Ref | His own stock at his own prices, all of it at once (see "Ref") |
+| Every other trader | What they sold before |
 
 - **Secure containers are sold.** The handbook files them under Gear, so all nine of its entries are on sale, the waist
   pouch included.
@@ -173,6 +174,25 @@ After the shops are in place the step sets `Unlocked` in the `TradersInfo` entry
 profile. SPT's own save writes it into the private copy. If the profile is not loaded or has no entry for him, there is
 one Warning and the shops stay. `UnlockedByDefault` of the trader itself is not touched.
 
+## Ref
+
+Issue 4 said that Ref stays untouched. His stock, prices, price coefficients and restock do. What changed on 2026-12-30 is who can
+buy from him: he sells good complete weapons for GP coins, but a new character does not have him at all, and most of his shop
+waits for levels 2 to 4. In a session that opens every other shop he would be the one closed door. After the shops are in place the
+step therefore:
+
+- sets the requirements of **each of his loyalty levels** to player level 1, no sales and a standing of -1000, in memory. Writing
+  a level into the profile would not last: `TraderHelper.LevelUp` works it out from these requirements at every trader list,
+  purchase and sale, and the client does the same from the served list. So every profile has level 4 with him;
+- empties his **quest locks** (`QuestAssort`), in memory. They hold back six of his 167 offers on SPT 4.1.6;
+- **unlocks** him in the session's copy of the profile, like Jaeger.
+
+SPT merges all quest locks into a map of its own at the first request for a shop, after every load step, so emptying his is enough.
+A mod that asks for a shop during the load before 850000 would keep his six offers locked.
+
+All of it is looked up before the first change, so he is opened or left as he was. If he is not in the server, has no usable loyalty
+levels or no entry in the profile, there is one Warning that names him, and the shops stay.
+
 ## When something fails
 
 No exception leaves either step: it would stop the server start.
@@ -186,7 +206,7 @@ No exception leaves either step: it would stop the server start.
 4. There is one Warning with the reason, the ping says `failed`, and the session strip shows it.
 5. If Fence could not be emptied in the first step, the second publishes nothing and takes the same path.
 
-A failed Jaeger unlock is not a failure of the shops.
+A failed Jaeger unlock, or a Ref who could not be opened, is not a failure of the shops.
 
 One bad item costs that item where a rule above names it. Other broken template data from a mod, for example an empty
 entry in a slot list, can stop all seven shops; the Warning shows the error.
@@ -196,7 +216,7 @@ entry in a slot list, can stop all seven shops; the Warning shows the error.
 - Info, on success: the number of offers and of skipped items.
 - Debug, on success: one line per reason with the item IDs, `Arena shops skipped (<reason>): ...`. This is where to look
   for a missing item.
-- Warning: shops not published, Jaeger still locked, unreadable settings, unreadable ownership.
+- Warning: shops not published, Jaeger still locked, Ref left as he was, unreadable settings, unreadable ownership.
 
 ## The ping and the session strip
 
@@ -251,19 +271,21 @@ is kept. The code has no such store any more. So nothing in SPT brings the old s
   spread between starts. With Arena alone the start took about 0.5 s longer, measured in steps of about 0.5 s; with the
   other mods no difference showed.
 - **Jaeger** can give the session's profile repeatable tasks, since he is unlocked there.
+- **Ref at level 4** also buys from the player at that level's rate, and quests that ask for his level can open in the session's
+  profile. Offers that other mods add to him are opened too. All of it ends with the copy.
 - **SPT's per-profile item blacklist.** For a profile with `BlacklistedItemTemplates`, SPT drops all parts from every
   trader's offers, so weapons and armor appear bare. The stock shops have the same fault.
 - **Flea average price.** On 4.1.6 it reads -1 for an item that only traders offer. 4.1.7 corrected that.
 
 ## Checks
 
-- **`tools/SessionEconomyChecks`:** 73 mutants, each breaks one rule of the shops and a named check has to fail; all
-  are rejected. It also runs the 150 `SessionEconomy*` xunit tests. Its README lists what is real and what stands in:
+- **`tools/SessionEconomyChecks`:** 84 mutants, each breaks one rule of the shops and a named check has to fail; all
+  are rejected. It also runs the 162 `SessionEconomy*` xunit tests. Its README lists what is real and what stands in:
   the ownership question, SPT's two Fence services and a few small types are stand-ins. The session strip is checked in
   `tools/CompactSessionUxChecks`, the ping field in `tools/NativeMenuChecks/Verify-SessionPing.ps1` (17 mutants).
-- **xunit, whole suite:** 5,585 tests, 5,552 passed, 16 skipped, 17 failed. The same 17 fail on `master` on the test
+- **xunit, whole suite:** 5,597 tests, 5,564 passed, 16 skipped, 17 failed. The same 17 fail on `master` on the test
   machine.
-- **Verification runner, `-ChangedSince master`:** 81 harness steps. 48 pass as they are and 7 more with the game path
+- **Verification runner, `-ChangedSince master`:** 81 harness steps, run before Ref was added; after it the steps of the shops and the ping were run again. 48 pass as they are and 7 more with the game path
   variables or run directly. 26 cannot pass on the test machine, and `master` has the same result there: fixed
   `D:\SPT41` paths, missing decompiled sources or game files beside the checkout, one missing third-party release,
   symbolic link rights, a hash that expects CRLF, and one fault of `VerificationRunnerChecks` itself.
@@ -277,7 +299,8 @@ WTT-ServerCommonLib 3.0.8, spt-realism-common-lib-server 1.0.1). The private own
 wrote the lease and the server took it. Only the grant and the request were synthetic, as in the tests. Restock timers
 were shortened to 20 s, Fence's to 15 s; the timings used the normal ones. Jaeger's save, the config page, the timings and
 memory were not repeated after the ID check on preset parts. After the last change, the rules for special equipment, packages
-and keys, the switch-on part was run again: offers, purchases, restock, Fence, flea and log.
+and keys, the switch-on part was run again: offers, purchases, restock, Fence, flea and log. Ref was added after that. His own run is the last part of the table, and offers, purchases, restock, Fence, flea and log
+of the seven shops were run once more.
 
 | Checked | Result, both mod sets |
 |---|---|
@@ -289,7 +312,9 @@ and keys, the switch-on part was run again: offers, purchases, restock, Fence, f
 | Flea | 19 searches, each found the Arena offer from the start, at 1 rouble and without plates. |
 | Marker file without ownership | The server started, the ping has no `sessionEconomy`, and shops, Jaeger and profile are as with the switch off. |
 | Jaeger | Unlocked in the served profile and in the private copy after SPT's own save. The normal tree's profile is byte-identical. |
-| Forced failure (a test mod put an Arena row ID into a `QuestAssort`) | Ping `failed`, one Warning, SPT's seven shops as with the switch off, Fence stocked, Jaeger locked. |
+| Forced failure (a test mod put an Arena row ID into a `QuestAssort`) | Ping `failed`, one Warning, SPT's seven shops as with the switch off, Fence stocked, Jaeger locked. Run before Ref was added; for him the harness covers it. |
+| Ref, for a new character that has him locked, with a standing of -0.5 | Unlocked at level 4. Offers served: 25 with the switch off; 167 with it on, all of the database's (59 and 309 with the other mods). None of his offers seen on the flea is locked. Prices unchanged. |
+| A level 4 offer of Ref bought with GP coins | Accepted. Level 4 holds after it and after a restart. The normal tree's profile is byte-identical. |
 | Config page | Served with the group, the switch (it follows the setting) and the caption. |
 | Log | No Error or Warning line that the run with the switch off does not have. |
 
@@ -340,6 +365,7 @@ skipped; Fence is empty.`
 
 ## Not done
 
+- **The opened Ref** was not looked at in the game yet. Both looks above were before that change.
 - Nothing was run on SPT 4.1.7. Only its source was compared.
 - The session helper is not part of the server runs. Its handover ran in the game only.
 - The client's own cost of the longer lists was not measured.
