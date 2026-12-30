@@ -41,18 +41,34 @@ public class ArenaModeConfig
 
     /// <summary>
     /// Template ids the Gun Game weapon pool and the attachment draw must never
-    /// hand out. Seeded with the game's own placeholders — the eight templates
-    /// whose display name says !!!DO_NOT_USE!!! (one of them !!!DO NOT USE!!!)
-    /// — plus the unfinished items that carry no marker at all; both groups are
-    /// refused by ArenaTemplateEligibility whatever this list says, so they are
-    /// here to be visible and not to be switched off. The list itself is for
-    /// the next one, or for a round that misbehaves for a reason no name
-    /// reveals. The weapon pool reads it at server start; the per-raid
-    /// cartridge draw and the attachment draw at every raid.
+    /// hand out and the Arena shops must never sell. Seeded with the game's own
+    /// placeholders — the eight templates whose display name says
+    /// !!!DO_NOT_USE!!! (one of them !!!DO NOT USE!!!) — plus the unfinished
+    /// items that carry no marker at all; both groups are refused by
+    /// ArenaTemplateEligibility whatever this list says, so they are here to be
+    /// visible and not to be switched off. The list itself is for the next one,
+    /// or for a round that misbehaves for a reason no name reveals. The weapon
+    /// pool reads it at server start; the per-raid cartridge draw and the
+    /// attachment draw at every raid; the Arena shops when the private
+    /// session's server starts (ArenaEarlySettingsReader).
     /// </summary>
     [JsonPropertyName("excludedTemplates")]
     public List<string> ExcludedTemplates { get; set; } = new(Services.ArenaTemplateEligibility.SeededExclusions);
 
+    private ArenaSessionEconomyConfig _sessionEconomy = new();
+
+    /// <summary>
+    /// What a private Arena session changes about the economy. The load steps that act on it run long before
+    /// ConfigLoader, so they read config.json themselves (SessionEconomy.ArenaEarlySettingsReader), not
+    /// ArenaContext.Config. A hand-edited <c>"sessionEconomy": null</c> counts as the default section: the
+    /// key exists, so ConfigStore does not top it up, and the config page binds to the section's members.
+    /// </summary>
+    [JsonPropertyName("sessionEconomy")]
+    public ArenaSessionEconomyConfig SessionEconomy
+    {
+        get => _sessionEconomy;
+        set => _sessionEconomy = value ?? new();
+    }
 
     [JsonPropertyName("maps")]
     public Dictionary<string, ArenaMapConfig> Maps { get; set; } = new()
@@ -193,6 +209,19 @@ public class ArenaModeConfig
         => map != null
            && Maps.TryGetValue(map.ToLowerInvariant(), out var mapConfig)
            && mapConfig.Enabled;
+}
+
+/// <summary>The "sessionEconomy" section of config.json. Every switch is off by default.</summary>
+public class ArenaSessionEconomyConfig
+{
+    /// <summary>
+    /// Arena shops: in a private Arena session, and only there, the shops of Prapor, Therapist, Skier,
+    /// Peacekeeper, Mechanic, Ragman and Jaeger are replaced by Arena's own, at one rouble each, and Ref is
+    /// unlocked at loyalty level 4 with his own stock and prices. A normal server is never changed. Read once
+    /// when the server starts, so a change takes effect at the next Arena start, not in a running one.
+    /// </summary>
+    [JsonPropertyName("arenaShops")]
+    public bool ArenaShops { get; set; } = false;
 }
 
 public class ArenaMapConfig

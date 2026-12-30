@@ -31,6 +31,9 @@ internal static class ArenaSessionBanner
     private static EEftScreenType _lastScreen;
     private static bool _loggedFailure;
     private static float _nextRefresh;
+    // The strip's own asks for the server's ping, counted for the life of the process (Shutdown keeps them).
+    private static int _asks;
+    private static float _lastAsk;
 
     internal static void Tick()
     {
@@ -60,8 +63,20 @@ internal static class ArenaSessionBanner
             }
             _lastScreen = screen;
             _root.SetActive(true);
-            const string status = "ARENA SESSION · FILTERED MODS";
-            if (_status.text != status) _status.text = status;
+            // The strip can be the first to ask. A successful answer also starts SettingsSync's menu poll and its
+            // one-time settings upload, at the first menu of a private session and not at the Arena selection.
+            if (ArenaSessionStripText.AskNow(ArenaServerClient.IsServerModKnownAvailable, _asks, now, _lastAsk))
+            {
+                _asks++;
+                _lastAsk = now;
+                ArenaServerClient.TryRefreshWithin(ArenaWhitelistAdmission.ProbeBudgetMilliseconds);
+            }
+            var (status, size) = ArenaSessionStripText.Status(ArenaServerClient.ArenaShops);
+            if (_status.text != status)
+            {
+                _status.text = status;
+                _status.fontSize = size;
+            }
             _action.interactable = !ArenaSessionSwitch.HelperPending && ProfileId() != null;
             int seconds = Confirmation.SecondsRemaining(now);
             string actionText = ArenaSessionSwitch.HelperPending ? "PREPARING RESTART…"
@@ -185,7 +200,7 @@ internal static class ArenaSessionBanner
         rect.sizeDelta = new Vector2(580f, 36f);
         strip.GetComponent<Image>().color = new Color(.06f, .08f, .10f, .96f);
         strip.GetComponent<Image>().raycastTarget = false;
-        _status = Text(strip.transform, template, "Status", 13f, 10f, 2f, 320f, 32f);
+        _status = Text(strip.transform, template, "Status", ArenaSessionStripText.SingleLineSize, 10f, 2f, 320f, 32f);
         var button = new GameObject("Return to SPT", typeof(RectTransform), typeof(Image), typeof(Button));
         button.transform.SetParent(strip.transform, false);
         Place((RectTransform)button.transform, 340f, 4f, 230f, 28f);

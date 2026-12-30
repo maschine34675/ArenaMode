@@ -72,6 +72,22 @@ to `AGENTS.md`.
    The reusable Translocator uses the same metadata-only boundary; see
    docs/reviews/TRANSLOCATOR-20261115.md. Its one-call player teleport authorization
    requires the exact live device/disc and physical clearance, including on whole maps.
+   The Arena shops (`sessionEconomy.arenaShops`, off by default) are the first
+   feature that changes what traders sell. Two server load steps do it, in memory:
+   `ArenaShopsFenceStep` (699999) empties Fence before SPT generates him, and
+   `ArenaShopsPublishStep` (850000) replaces seven traders' shops, all or none.
+   They cannot reach a normal raid. Both act only while this server process holds
+   the private ownership (`RewardOfflineSession.Owner`), never on the marker file
+   alone, and such a server runs only Arena raids from a disposable profile copy.
+   A normal server keeps its traders, its Fence and its ping. The publishing step
+   also opens Ref: it lowers his loyalty requirements and empties his quest locks, in
+   memory, and leaves his stock and prices alone. The only profile writes are the
+   unlocks of Jaeger and Ref, in that copy, which never comes back to the real profile.
+   The shops rest on SPT's load order (traders 700000, presets 800000, flea 900000),
+   on Fence reading his sizes at every regeneration, on purchases counting down the
+   stock and on a restock that copies the live rows without refilling them. Read
+   that SPT code again for every new SPT version. See
+   docs/reviews/SESSION-ECONOMY-20261225.md.
 
 ### From the handoff (snapshot of 2026-10-29)
 
@@ -229,6 +245,14 @@ file) is neutralised and reported, and an unknown gate position reports every ne
 as having run early. The client and the gate read the policy files only through `ArenaPolicyFiles` (one limit, 256 KB:
 a limit on one side only locks the session out through the policy hash check), and the policy hash covers the user's
 denied names in a whitelist as well.
+
+Read docs/reviews/SESSION-ECONOMY-20261225.md before changing the Arena shops, or before adding anything else that
+changes traders, stash or money of a private session. Gate it on `IArenaPrivateSessionGate`, never on
+`ArenaServerInstance.IsArenaInstance`: a stray marker file passes that one. Take the switch from `IArenaEarlySettings`,
+because `ArenaContext.Config` still holds the defaults when the load steps run. Do everything that can fail before the
+first shop is assigned, let no exception leave a load step, and on a failure give Fence his sizes back before his stock is
+generated again. A row ID must never be a preset ID. The ping and the session strip report what the server did, never the
+setting.
 
 Failed starts queue their native Stop after the startup frame and revoke both
 ambient burst work and the separate managed solo population leases.

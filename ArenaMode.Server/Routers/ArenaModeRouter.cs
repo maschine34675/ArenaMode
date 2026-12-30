@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ArenaMode.Server.Services;
+using ArenaMode.Server.SessionEconomy;
 using ArenaMode.Server.Rewards;
 using ArenaMode.Server.Compat;
 using ArenaMode.Server.Patches;
@@ -914,7 +915,9 @@ public sealed class ArenaModeRouter : StaticRouter
     /// (docs/ARENA-SESSION-20261021.md, section 8); an older server omits both and the client reads
     /// absence as "no session offer" rather than as false/empty. <c>policyHash</c> exists only on the
     /// Arena instance (the hash from its marker, JSON null when the marker gives none), so the ping of
-    /// a normal server stays exactly what it was with the two fields above.
+    /// a normal server stays exactly what it was with the two fields above. <c>sessionEconomy</c> says
+    /// what became of the session economy at this server's start; it exists only when the load steps
+    /// attempted something (an owned private session with a switch on), so a normal server never sends it.
     /// </summary>
     internal static Dictionary<string, object?> BuildPing(ArenaSessionService? sessions, MongoId sessionId)
     {
@@ -933,6 +936,10 @@ public sealed class ArenaModeRouter : StaticRouter
         // older client ignores it; the raid-start refusal below stays the fallback either way.
         if (PostRaidSettleMs(sessions, sessionId) is { } settleMs)
             ping[Protocol.PostRaidSettleField] = settleMs;
+        // The outcome the load steps recorded, never the setting: the client's strip tells the player
+        // whether the shops are really there, and a switch that is on says nothing about that.
+        if (ArenaSessionEconomyOutcome.PingValue() is { } economy)
+            ping[Protocol.SessionEconomyField] = economy;
         return ping;
     }
 }

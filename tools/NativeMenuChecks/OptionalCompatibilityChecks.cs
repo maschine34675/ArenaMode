@@ -79,8 +79,9 @@ internal static partial class Program
     }
 
     // Arena session spec, sections 7 and 8: the ping may carry arenaInstance (bool), serverMods
-    // ([{guid,name,version,folder,dependencies}]) and, on the Arena instance, policyHash (string). Absent means an
-    // older server; malformed parts are ignored.
+    // ([{guid,name,version,folder,dependencies}]), on the Arena instance policyHash (string) and, when the server
+    // attempted the Arena shops, sessionEconomy ({arenaShops: "active"|"failed"}). Absent means an older server
+    // or nothing to report; malformed parts are ignored.
     private static void CheckSessionPingFields()
     {
         var oldGet = RequestHandler.Get;
@@ -163,14 +164,49 @@ internal static partial class Program
                 && ArenaServerClient.ServerMods == null,
                 "arenaInstance that is not a boolean and serverMods that is not an array count as absent");
 
+            foreach (string outcome in new[] { "active", "failed" })
+            {
+                RequestHandler.Get = route => route == ArenaMode.Shared.Protocol.PingRoute
+                    ? "{\"version\":\"0.1.3\",\"arenaInstance\":true,\"serverMods\":[],\"sessionEconomy\":{\"arenaShops\":\"" + outcome + "\"}}"
+                    : oldGet(route);
+                Assert(ArenaServerClient.RefreshAvailability() && ArenaServerClient.ArenaShops == outcome,
+                    "what the server did about the Arena shops is read from its ping (" + outcome + ")");
+            }
+
             RequestHandler.Get = route => route == ArenaMode.Shared.Protocol.PingRoute
-                ? "{\"version\":\"0.1.3\",\"arenaInstance\":true,\"policyHash\":\"3755e0db97983440\",\"serverMods\":[{\"guid\":\"a\"}]}" : oldGet(route);
+                ? "{\"version\":\"0.1.3\",\"arenaInstance\":true,\"serverMods\":[]}" : oldGet(route);
+            Assert(ArenaServerClient.RefreshAvailability() && ArenaServerClient.ArenaShops == null,
+                "a ping without the sessionEconomy member does not keep the earlier shops outcome");
+            RequestHandler.Get = route => route == ArenaMode.Shared.Protocol.PingRoute
+                ? "{\"version\":\"0.1.3\",\"sessionEconomy\":{\"arenaShops\":\"active\"}}" : oldGet(route);
+            Assert(ArenaServerClient.RefreshAvailability() && ArenaServerClient.ArenaShops == "active",
+                "the shops outcome is read even from a ping without a server mod list");
+
+            foreach (string member in new[]
+            {
+                "null", "7", "true", "\"active\"", "[\"active\"]", "{}", "{\"arenaShops\":null}", "{\"arenaShops\":7}",
+                "{\"arenaShops\":[\"active\"]}", "{\"arenaShops\":{\"x\":1}}", "{\"arenaShops\":\"\"}",
+                "{\"arenaShops\":\"Active\"}", "{\"arenaShops\":\"pending\"}",
+            })
+            {
+                RequestHandler.Get = route => route == ArenaMode.Shared.Protocol.PingRoute
+                    ? "{\"version\":\"0.1.3\",\"arenaInstance\":true,\"serverMods\":[{\"guid\":\"a\"}],\"sessionEconomy\":" + member + "}"
+                    : oldGet(route);
+                Assert(ArenaServerClient.RefreshAvailability() && ArenaServerClient.ArenaShops == null
+                    && ArenaServerClient.IsArenaInstance && ArenaServerClient.ServerMods.Count == 1,
+                    "a sessionEconomy member that says nothing usable reads as absent and leaves the ping readable (" + member + ")");
+            }
+
+            RequestHandler.Get = route => route == ArenaMode.Shared.Protocol.PingRoute
+                ? "{\"version\":\"0.1.3\",\"arenaInstance\":true,\"policyHash\":\"3755e0db97983440\",\"serverMods\":[{\"guid\":\"a\"}],"
+                    + "\"sessionEconomy\":{\"arenaShops\":\"active\"}}" : oldGet(route);
             ArenaServerClient.RefreshAvailability();
             generation = ArenaServerClient.PingGeneration;
             RequestHandler.Get = route => throw new InvalidOperationException("transport unavailable");
             Assert(!ArenaServerClient.RefreshAvailability() && ArenaServerClient.PingGeneration == generation + 1
                 && !ArenaServerClient.SessionFieldsPresent && !ArenaServerClient.IsArenaInstance
-                && ArenaServerClient.ServerMods == null && ArenaServerClient.PolicyHash == null,
+                && ArenaServerClient.ServerMods == null && ArenaServerClient.PolicyHash == null
+                && ArenaServerClient.ArenaShops == null,
                 "a failed ping forgets the previous session fields and still counts as a new generation");
         }
         finally

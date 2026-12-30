@@ -144,6 +144,14 @@ normal SPT prepares and saves the profile before transfer, even with rewards off
 The direct helper requires the local SPT installation; it does not manage a
 server running on another machine. [Direct-start details](docs/reviews/DIRECT-START-20261028.md).
 
+**Arena shops** (optional, off by default): in this private session the traders can sell
+weapons, gear and ammunition for 1 rouble each, the weakest items at Prapor and the best at Jaeger.
+Ref keeps his own stock and GP prices, all open at loyalty level 4.
+Switch it on at `https://127.0.0.1:6969/arenamode` **before** you start Arena,
+save, and close that page: while it is open, Arena cannot switch over. Your normal
+traders do not change, and what you buy lasts only for that session.
+[Details](docs/reviews/SESSION-ECONOMY-20261225.md).
+
 The shipped `arena-whitelist.json` records reviewed mods and versions. Recognized
 versions that differ are still attempted in direct play and new private sessions;
 the tooltip/log advisory does not exclude them. Identity, dependencies, deny

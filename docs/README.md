@@ -81,7 +81,7 @@ Marks in the lists below: *(superseded)* means a newer document replaces this on
 - [Release 0.1.2: Arena availability notice, per-mod adapters and verification boundaries](RELEASE-0.1.2.md)
 - [Release 0.1.1: compatibility changes and verification boundaries](RELEASE-0.1.1.md)
 
-## Feature reviews and contracts (224)
+## Feature reviews and contracts (226)
 
 Sorted by file name.
 
@@ -266,6 +266,7 @@ Sorted by file name.
 - [Human PMC scoreboard role correction from profile faction](reviews/ROLE-LABEL-REVIEW.md)
 - [Arena scoreboard (F9): identity, scoring and lifecycle rules](reviews/SCOREBOARD-REVIEW.md)
 - [Own-grenade text taunt and announcer delivery](reviews/SELF-GRENADE-TAUNT-REVIEW.md)
+- [Arena shops: one-rouble traders in the private Arena session, gate, tiers, exclusions and failure path](reviews/SESSION-ECONOMY-20261225.md)
 - [Quiet successful client-settings polls: server adapter contract and checks](reviews/SETTINGS-POLL-LOGGING-20261018.md)
 - [Shared body-replacement adapters in Redeploy.Core 1.0.9](reviews/SHARED-BODY-COMPAT-20261023.md)
 - [Shot-time announcer awards (AIRBORNE, NO SCOPE): behavior and checks](reviews/SHOT-AWARDS-REVIEW.md)

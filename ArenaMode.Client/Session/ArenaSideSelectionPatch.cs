@@ -285,8 +285,10 @@ internal static class ArenaSideSelectionPatch
         }
 
         // Selecting asks the server several times without a time limit, as a click does. Do that on
-        // opening only when the bounded ping at screen open has shown the server to be answering;
-        // otherwise ARENA stays unselected and the player's click (which waits) decides.
+        // opening only when the server has answered a bounded ping: the one at screen open, or in a
+        // private session the earlier one of the session strip. That answer can be minutes old, so a
+        // server that hangs since then holds this screen, as it holds the settings poll.
+        // Otherwise ARENA stays unselected and the player's click (which waits) decides.
         if (!ArenaServerClient.IsServerModKnownAvailable)
         {
             SetNextAvailable(screen, false);

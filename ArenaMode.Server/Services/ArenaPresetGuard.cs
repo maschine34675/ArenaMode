@@ -21,6 +21,10 @@ namespace ArenaMode.Server.Services;
 /// or BuildEntry, or to a build the client demonstrably cannot complete; a rule
 /// that does neither does not belong here.
 ///
+/// The Arena shops (SessionEconomy/ArenaShopBuilder and ArenaShopComposition) use it too, for weapon and gear
+/// presets: of an item's default presets the first without a problem is taken, a preset with one is not sold,
+/// and their walk over the parts relies on rules 1 to 5.
+///
 /// Why it runs on the RAW preset, before the generator keeps one preset per
 /// weapon (Plainer). A check after Plainer would lose a weapon whenever the
 /// plainest preset is the broken one although another preset of it is fine.

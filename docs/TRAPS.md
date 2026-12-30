@@ -280,8 +280,9 @@ and their properties rank like anything else — the Cheremukha round was drawn 
 Game ammunition and did not fire. `ArenaTemplateEligibility` is the one answer to "may
 this template be handed out": the pool generator and the offline script apply its name
 rule and the configured list, the attachment draw and the per-raid cartridge draw
-refuse the ids they are handed at every raid, and `excludedTemplates` in the config is
-where the next one goes.
+refuse the ids they are handed at every raid, the Arena shops of a private session apply
+the name rule and the list when their server starts, and `excludedTemplates` in the config
+is where the next one goes.
 
 **`Profile.Clone()` turns "knows every item" into "knows none".** The clone runs through
 `ProfileDescriptor`, whose encyclopedia copy answers a NULL dictionary with an EMPTY one —
