@@ -19,7 +19,7 @@ state. Allowing a mod through the whitelist is not a compatibility guarantee.
   quest or event items are not sold. Set the switch, save and close the page before you start Arena: it applies from that start, and a change to the switch during a private session is not kept. It works only in
   the private session. Your normal traders and your real profile are not touched, and what you buy lasts for that session. A
   second line in the session strip says whether the shops are active; if they could not be set up, SPT's own traders stay
-  and the server log says why. Run in the game with SPT 4.1.6, except for the change to Ref. Requested in
+  and the server log says why. Run in the game with SPT 4.1.6. Requested in
   [issue 4](https://github.com/maschine34675/ArenaMode/issues/4). [Record](docs/reviews/SESSION-ECONOMY-20261225.md)
 
 ## [0.8.1] - 2026-12-23

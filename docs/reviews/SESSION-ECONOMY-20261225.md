@@ -271,6 +271,7 @@ is kept. The code has no such store any more. So nothing in SPT brings the old s
   spread between starts. With Arena alone the start took about 0.5 s longer, measured in steps of about 0.5 s; with the
   other mods no difference showed.
 - **Jaeger** can give the session's profile repeatable tasks, since he is unlocked there.
+- **Ref's purchase limits stay.** Every offer of his has one per restock, most of them 1 to 3 pieces.
 - **Ref at level 4** also buys from the player at that level's rate, and quests that ask for his level can open in the session's
   profile. Offers that other mods add to him are opened too. All of it ends with the copy.
 - **SPT's per-profile item blacklist.** For a profile with `BlacklistedItemTemplates`, SPT drops all parts from every
@@ -363,9 +364,16 @@ skipped; Fence is empty.`
 - **Fence** is empty in the Arena session. **Ref** sells his own stock.
 - **Back in normal SPT,** Prapor and Fence show their usual stock and prices.
 
+2026-12-30, a third look, at Ref, with a new level 1 character that had Jaeger and Ref locked in normal SPT. The build was again that of
+`feature/clean-slate` with the clean slate switched off; what it does with Ref is the same code.
+
+- **Ref** is unlocked at loyalty level 4, all his level tabs can be chosen, and the level 4 tab lists his offers at his GP prices.
+- **Jaeger** is unlocked, at loyalty level 1.
+- **Buying from him,** in a later session with the clean slate switched on for its GP coins: a level 4 rifle for 39 GP coins arrived
+  in the stash, and he stayed at level 4. A second one was refused until his restock, by his own purchase limit.
+
 ## Not done
 
-- **The opened Ref** was not looked at in the game yet. Both looks above were before that change.
 - Nothing was run on SPT 4.1.7. Only its source was compared.
 - The session helper is not part of the server runs. Its handover ran in the game only.
 - The client's own cost of the longer lists was not measured.
